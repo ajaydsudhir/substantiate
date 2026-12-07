@@ -51,6 +51,9 @@ jobs:
       - name: Type checking
         run: uv run ty check
 
+      - name: Check import architecture
+        run: uv run lint-imports
+
       - name: Run tests
         run: uv run pytest
 
