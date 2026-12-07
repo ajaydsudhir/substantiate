@@ -16,6 +16,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "ruff>=0.17.6",
+    "ty>=1.2.0",
 ]
 
 [tool.ruff]
@@ -32,3 +33,6 @@ select = [
     "SIM",  # flake8-simplify
     "I",    # isort
 ]
+
+[tool.ty.environment]
+python-version = "3.14"
