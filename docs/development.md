@@ -1,0 +1,64 @@
+# Development setup
+
+This page gets a fresh clone to a passing test run.
+
+## Prerequisites
+
+Install these tools first:
+
+- **git**: to clone the repository.
+- **uv**: manages Python and the project's dependencies. The project uses Python 3.14, which `uv` installs for you if needed.
+- **just**: runs the project's commands (see `justfile`).
+- **Docker with Compose**: runs the local Postgres database. Check it with `docker run hello-world`.
+
+## Clone and install
+
+```bash
+git clone <repository-url>
+cd substantiate
+uv sync
+```
+
+`uv sync` creates `.venv/` and installs every dependency group the project uses by default (`app` and `dev`).
+
+## Run the tests
+
+```bash
+just test
+```
+
+A passing run ends with `passed` and no failures. The `live` tests need real API keys, so they are skipped by default.
+
+## Configure the environment
+
+Copy the example file and fill in the values:
+
+```bash
+cp .env.example .env
+```
+
+`.env.example` lists the variable names only:
+
+- `DATABASE_URL`: the connection string the application uses.
+- `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`: the credentials for the local database.
+
+Keep `.env` on your machine. It is git-ignored, and you must never commit it.
+
+## Start the local database
+
+```bash
+just up      # starts Postgres with pgvector
+just down    # stops it; data is kept in a volume
+```
+
+`just up` runs `docker compose up -d`. The first start creates the `persistent` and `session` schemas and the `vector` extension, from `docker/01-init.sql`.
+
+## Checks before a commit
+
+```bash
+just lint       # ruff lint, ruff format check, import contracts
+just typecheck  # ty
+just test       # pytest
+```
+
+The CI workflow runs the same checks on every push and pull request.
