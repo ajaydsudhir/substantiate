@@ -7,8 +7,9 @@ docs/architecture.md
 __pycache__/
 .cache/
 
-# Monitoring
+# Monitoring and testing
 mlruns/
+.coverage
 
 # Secrets
 .env
