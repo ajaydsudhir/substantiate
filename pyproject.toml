@@ -13,7 +13,13 @@ dependencies = []
 requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
 
+[tool.uv]
+default-groups = ["app", "dev"]
+
 [dependency-groups]
+app = [
+    "pydantic-settings>=2.16.4",
+]
 dev = [
     "import-linter>=2.17",
     "pre-commit>=4.7.0",
