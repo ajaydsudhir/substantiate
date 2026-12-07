@@ -1,2 +1,19 @@
+# Documentation
 docs/plan.md
 docs/architecture.md
+
+# Python
+.venv/
+__pycache__/
+.cache/
+
+# Monitoring
+mlruns/
+
+# Secrets
+.env
+
+# Data and models
+data/raw/
+data/pages/
+models/
