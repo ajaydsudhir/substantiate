@@ -19,6 +19,7 @@ default-groups = ["app", "dev"]
 [dependency-groups]
 app = [
     "pydantic-settings>=2.16.4",
+    "structlog>=26.1.0",
 ]
 dev = [
     "import-linter>=2.17",
