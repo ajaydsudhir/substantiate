@@ -3,6 +3,8 @@ name = "substantiate"
 version = "0.1.0"
 description = "Evidence-centric Multimodal Agentic RAG System"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Ajay D. Sudhir", email = "ajaydsudhir@gmail.com" }
 ]
@@ -60,6 +62,15 @@ addopts = [
 markers = [
     "live: marks tests that require live external services",
 ]
+
+[[tool.ty.overrides]]
+# Spike code imports heavy packages (torch, litellm, ...) that CI does not
+# install. Only the import-not-found rule is relaxed for spikes/; every other
+# type error in spike code is still reported.
+include = ["spikes/**"]
+
+[tool.ty.overrides.rules]
+import-not-found = "ignore"
 
 [tool.coverage.run]
 branch = true

@@ -14,7 +14,7 @@ typecheck:
 test:
     uv run pytest
 
-# Start local Postgres (compose.yaml arrives in commit 15)
+# Start local Postgres (see compose.yaml)
 up:
     docker compose up -d
 

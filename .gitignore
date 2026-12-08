@@ -1,6 +1,7 @@
 # Documentation
 docs/plan.md
 docs/architecture.md
+docs/check_plan.py
 
 # Python
 .venv/

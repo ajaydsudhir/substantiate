@@ -53,6 +53,14 @@ just down    # stops it; data is kept in a volume
 
 `just up` runs `docker compose up -d`. The first start creates the `persistent` and `session` schemas and the `vector` extension, from `docker/01-init.sql`.
 
+## Install the git hooks
+
+```bash
+uv run pre-commit install
+```
+
+This runs the file checks, ruff, ty and secret detection before each commit. A commit that contains a secret is blocked. Git does not install hooks on clone, so run this once per clone.
+
 ## Checks before a commit
 
 ```bash
