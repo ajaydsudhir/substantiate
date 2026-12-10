@@ -93,3 +93,49 @@ Findings:
 - **Consequence for the design.** LiteLLM's counter cannot be the investigation budget. The project's own budget (commit 63) must check the estimated cost before each call and record the actual cost from `completion_cost` afterwards. LiteLLM's counter can stay as a process-wide backstop.
 - **`BudgetManager` is not a fit.** In `local` mode it reads and writes `user_cost.json` in the working directory. In `hosted` mode it stores data with a remote service. Neither suits a per-investigation cap.
 - **Proxy budgets do not apply to the SDK.** The key, team and per-model budgets in LiteLLM's documentation belong to the proxy server, which this project does not use.
+
+## 26. vLLM on the RTX 4050
+
+Script: `vllm_bench.py` (standard library only). The server runs in the `vllm/vllm-openai` container.
+
+Prerequisite: the NVIDIA Container Toolkit. On 2026-12-10 `docker info` listed only the `runc` runtime, so `docker run --gpus all` could not work. The toolkit was installed from the NVIDIA install guide and checked with `sudo docker run --rm --runtime=nvidia --gpus all ubuntu nvidia-smi`, which showed the RTX 4050.
+
+Server command (model: `Qwen/Qwen3-4B-AWQ`, Apache-2.0, AWQ 4-bit, native context 32,768; the model page gives no VRAM figure):
+
+```bash
+docker run -d --name vllm-qwen3-4b --runtime nvidia --gpus all \
+    -v ~/.cache/huggingface:/root/.cache/huggingface \
+    -p 8000:8000 --ipc=host \
+    vllm/vllm-openai:latest \
+    --model Qwen/Qwen3-4B-AWQ --quantization awq \
+    --max-model-len 2048 --gpu-memory-utilization 0.80
+```
+
+Bench, once `/health` answers:
+
+```bash
+uv run python spikes/vllm_bench.py
+```
+
+Results (2026-12-10, image `vllm/vllm-openai@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56`, vLLM v0.35.0 as logged):
+
+| Measure | Value |
+|---|---|
+| Context length served | 2048 tokens (4096 failed, see below) |
+| GPU memory in use, whole GPU, after load and after runs | 3965 MiB of 6141 MiB |
+| Weights in memory | 2.5 GiB |
+| KV cache available at 0.80 utilisation | 1.01 GiB |
+| Generation, 5 greedy runs, 252 tokens each | 61.2, 61.8, 61.7, 61.6, 61.4 tokens/s |
+| Time per run, including prompt processing | about 4.1 s |
+| Model load, first start (weights downloaded during it) | 750.9 s |
+| Model load, second start (cache warm) | 5.4 s |
+
+Negative result: with `--max-model-len 4096` the engine stopped during startup with `ValueError: To serve at least one request with the model's max seq len (4096), (0.56 GiB KV cache is needed, which is larger than the available KV cache memory (0.34 GiB))`. The log estimated 2496 tokens as the largest context that fits at 0.80 utilisation. The spike therefore uses 2048.
+
+Notes:
+
+- Measured on one request at a time. The numbers are not a throughput test under concurrent load.
+- The timing includes prompt processing. The first run after load was no slower than the others.
+- Qwen3 answers with its reasoning in the reply, since no reasoning parser is set. Each reply was 252 tokens, below the 256 cap, and this count includes that text.
+- `nvidia-smi` reports the whole GPU, so the 3965 MiB figure includes the desktop's own use. The idle baseline was about 11 MiB.
+- This fits within the 6 GB limit at 2048 tokens. Whether a 4B local tier is worth its cost is decided in ADR 0004 (commit 27).
