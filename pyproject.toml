@@ -20,6 +20,7 @@ default-groups = ["app", "dev"]
 
 [dependency-groups]
 app = [
+    "litellm>=1.112.3",
     "pydantic-settings>=2.16.4",
     "structlog>=26.1.0",
 ]

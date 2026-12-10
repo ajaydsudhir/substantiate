@@ -41,8 +41,11 @@ cp .env.example .env
 
 - `DATABASE_URL`: the connection string the application uses.
 - `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`: the credentials for the local database.
+- `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`: keys for the hosted model providers in use. Leave them empty for setup, tests and CI. Add them only when you run a spike that calls a paid model.
 
-Keep `.env` on your machine. It is git-ignored, and you must never commit it.
+Keep `.env` on your machine. It is git-ignored, and you must never commit it. Before you add a provider key, set a monthly spend limit or prepaid balance on that account.
+
+Spike scripts need no extra step for keys: LiteLLM loads `.env` when it is imported. Spike scripts that call paid models make real charges when keys are set, so run them only when the work needs them.
 
 ## Start the local database
 
