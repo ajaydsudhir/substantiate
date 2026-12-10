@@ -53,3 +53,43 @@ Notes:
 - `claude-haiku-5-5` and `gpt-6-luna` are in LiteLLM's local cost map, both marked `supports_response_schema: True`. The script uses the provider-prefixed names (`anthropic/...`, `openai/...`). An offline run with a fake response returned a cost for both names from the local price table. The live run still has to confirm the cost for the provider's real response.
 - Offline check (no API call): a fake `litellm.completion` covered valid output, malformed output, a provider error, and missing keys. The provider paths behaved as the script's output describes.
 - No sampling parameters are sent, so each provider's default applies.
+
+## 24. LiteLLM fallback and budget behaviour
+
+Script: `litellm_fallback_budget.py`
+
+Command (offline: every deployment answers with `mock_response`, so no provider is called, no key is used and nothing is charged):
+
+```bash
+uv run python spikes/litellm_fallback_budget.py
+```
+
+Output (run offline on 2026-12-10, LiteLLM 1.112.3):
+
+```text
+== router: primary succeeds
+answer: 'answer from primary'
+
+== router: primary rate-limited, fallback set
+answer: 'answer from backup'
+
+== router: primary rate-limited, no fallback
+raised: RateLimitError
+
+== router: primary context too long, fallback set
+answer: 'answer from backup'
+
+== budget: litellm.max_budget
+counter over the limit: blocked before the call (Budget has been exceeded! Current cost: 0.02, Max budget: 0.01)
+counter under the limit: answer 'answer under budget'
+counter after one mocked call: 0.0
+```
+
+Findings:
+
+- **Router fallback works for the errors tested.** `fallbacks` moved a rate-limit error and a context-length error to the backup deployment. With no fallback configured, the error reached the caller. The Router retries twice by default; the spike sets `num_retries=0` so that retries do not hide a failure. Production code must set the retry count on purpose.
+- **The global budget is a process-wide counter, not a per-investigation cap.** `litellm.max_budget` is compared with one shared counter (`litellm._current_cost`) before each call. A call that starts under the cap runs even if its own cost takes the total over it. A later call is then refused. From the source, the check is reactive, so one call can overshoot the cap. The overshoot was not tested live.
+- **The mocked call did not move the counter.** Whether real calls add their cost to it was not tested offline. It needs a live call, which this project does not run during setup.
+- **Consequence for the design.** LiteLLM's counter cannot be the investigation budget. The project's own budget (commit 63) must check the estimated cost before each call and record the actual cost from `completion_cost` afterwards. LiteLLM's counter can stay as a process-wide backstop.
+- **`BudgetManager` is not a fit.** In `local` mode it reads and writes `user_cost.json` in the working directory. In `hosted` mode it stores data with a remote service. Neither suits a per-investigation cap.
+- **Proxy budgets do not apply to the SDK.** The key, team and per-model budgets in LiteLLM's documentation belong to the proxy server, which this project does not use.
