@@ -223,3 +223,58 @@ Both extensions install in one Postgres image.
 - The reranker first stage is bm25s, not the dense or hybrid retriever, so the reranker gain is measured on a weaker candidate set.
 - Speed numbers are one request at a time. They are not throughput.
 - The Qwen3 image-caption pairing mentioned in the plan (MRMR) is not tested.
+
+## 30. PDF parser comparison
+
+Script: `pdf_parser_bench.py`
+
+Commands:
+
+```bash
+uv run --group ml python spikes/pdf_parser_bench.py prepare
+uv run --group ml python spikes/pdf_parser_bench.py run-all
+uv run --group ml python spikes/pdf_parser_bench.py report
+```
+
+Setup, 2026-12-11, RTX 4050 6 GB. Each parser runs in its own process under a 30-minute timeout, so peak memory is measured per parser. Docling and Marker run one at a time. Marker starts a vLLM container for its Surya VLM backend, which needs about 5.6 GB of GPU memory. The first full run failed because that container was still running beside Docling. A stalled Marker worker was also killed in that session, and its container was stopped by hand.
+
+Track A: 20 OmniDocBench page images, sampled with seed 0 from the pages that contain a table. Image input only, so pdfplumber and pypdfium2 were skipped.
+
+| Parser | Normalised text edit distance (lower is better) | Table token recall | s per page | Load s | Peak RSS MiB |
+|---|---|---|---|---|---|
+| Docling | 0.569 | 0.914 | 17.29 | 2.2 | 6455 |
+| Marker | 0.537 | 0.923 | 38.28 | 1.7 | 903 |
+
+Track B: 6 real PDFs, 5 pages each, so 30 pages in total. Two ViDoRe V3 finance reports, two ViDoRe V3 computer science textbooks, and two arXiv papers. No gold text exists for these, so the columns measure yield and cost, not accuracy.
+
+| Parser | Chars per page | Tables found | s per page | Load s | Peak RSS MiB |
+|---|---|---|---|---|---|
+| pdfplumber | 2348 | 2 | 0.07 | 0.0 | 128 |
+| pypdfium2 | 2492 | 0 | 0.05 | 0.0 | 51 |
+| Docling | 2870 | 10 | 1.00 | 2.3 | 3166 |
+| Marker | 3770 | 19 | 14.06 | 2.1 | 1350 |
+
+Notes:
+
+- The edit distance is high for both parsers because the gold text excludes table content, while parser output includes it. Read the two rows relative to each other, not as absolute accuracy.
+- Table token recall is a bag-of-words score on the table text. It is not TEDS, which this spike did not implement.
+- Track B table counts are not verified. The hand check of about 5 pages (see Limits) has not been done yet.
+- Marker's per-page time may include the first start of its Surya vLLM container. The spike does not separate that cost.
+- Docling's Track A OCR output has no empty pages (minimum 611 characters per page), so the earlier RapidOCR warnings did not blank any page.
+
+Licences (checked from primary pages on 2026-12-11):
+
+- Docling code: MIT. Docling model weights: `docling-models` is CDLA-Permissive-2.0 and Apache-2.0. `docling-layout-heron` is Apache-2.0.
+- Marker code: Apache-2.0. Marker weights: modified AI Pubs OpenRAIL-M. The README says free for research, personal use and startups under $5M funding or revenue, with paid terms above that. This is a risk for a public demo, and ADR 0006 has to decide it.
+- pdfplumber: MIT. pypdfium2: BSD-3-Clause and Apache-2.0. rapidfuzz: MIT.
+- OmniDocBench data: no licence tag. The card says "for research purposes only and not for commercial use".
+- ViDoRe V3 computer science and finance: `cc-by-4.0` dataset tag. Each source PDF keeps its own licence, listed in `pdfs/metadata.csv` (not checked per file).
+- arXiv 1706.03762 (Attention Is All You Need): arXiv non-exclusive distribution licence, from the page's licence link. arXiv 2407.01449 (ColPali): CC0 1.0.
+- UniDoc-Bench: not used. The Hugging Face dataset returned HTTP 401 without a token, so its licence and files were not checked.
+
+Limits:
+
+- One run per parser. Speed is one document at a time, not throughput.
+- Track A covers 20 pages and two parsers only. The sample is seeded and biased toward pages with tables.
+- TEDS and per-cell accuracy were not measured. Track B has no accuracy measure at all until the hand check is done.
+- UniDoc-Bench is missing, so the plan's "about 20 pages from ViDoRe V3, UniDoc-Bench and two AI/ML papers" is covered by ViDoRe V3 (finance and computer science) and two arXiv papers.
