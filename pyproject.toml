@@ -33,6 +33,11 @@ dev = [
     "ty>=1.2.0",
 ]
 ml = [
+    "bm25s>=0.3.17",
+    "datasets>=5.2.0",
+    "psycopg[binary]>=3.3.10",
+    "pystemmer>=3.2.1",
+    "sentence-transformers>=6.3.0",
     "torch>=2.15.0",
 ]
 

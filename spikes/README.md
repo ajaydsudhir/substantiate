@@ -139,3 +139,87 @@ Notes:
 - Qwen3 answers with its reasoning in the reply, since no reasoning parser is set. Each reply was 252 tokens, below the 256 cap, and this count includes that text.
 - `nvidia-smi` reports the whole GPU, so the 3965 MiB figure includes the desktop's own use. The idle baseline was about 11 MiB.
 - This fits within the 6 GB limit at 2048 tokens. Whether a 4B local tier is worth its cost is decided in ADR 0004 (commit 27).
+
+## 28. Retrieval stack on 6 GB
+
+Scripts: `beir_data.py` (shared loader and metrics), `embedder_bench.py`, `keyword_bench.py`, `reranker_bench.py`, and the image in `postgres-textsearch/Dockerfile`.
+
+Commands:
+
+```bash
+uv run --group ml python spikes/embedder_bench.py --dataset scifact
+uv run --group ml python spikes/embedder_bench.py --dataset scidocs
+uv run --group ml python spikes/keyword_bench.py --dataset scifact --method bm25s
+uv run --group ml python spikes/keyword_bench.py --dataset scifact --method pg_textsearch --dsn postgresql://postgres:spike@127.0.0.1:55433/postgres
+uv run --group ml python spikes/keyword_bench.py --dataset scifact --method pg_search --dsn postgresql://postgres:spike@127.0.0.1:55432/postgres
+uv run --group ml python spikes/reranker_bench.py
+```
+
+Setup, 2026-12-10 and 2026-12-11, RTX 4050 6 GB, fp16:
+
+- Subsets: the first 100 test queries with relevant documents. SciFact uses its full corpus (5183 documents). SCIDOCS is too large to encode three models, so its corpus is the 464 relevant documents for those queries plus 5000 seeded distractors (5464 documents). SCIDOCS numbers are therefore higher than full-corpus numbers would be.
+- Each model is run once. With 100 queries, differences below about 0.02 nDCG@10 are likely noise.
+
+### Dense embedders
+
+| Dataset | Model | nDCG@10 | Recall@10 | Corpus encode (s) | Peak GPU (MiB) | Dim |
+|---|---|---|---|---|---|---|
+| SciFact | `Qwen/Qwen3-Embedding-0.6B` | 0.7165 | 0.8267 | 351.6 | 1613 | 1024 |
+| SciFact | `BAAI/bge-m3` | 0.6571 | 0.7927 | 219.2 | 1479 | 1024 |
+| SciFact | `intfloat/multilingual-e5-large-instruct` | 0.7355 | 0.8650 | 223.2 | 2547 | 1024 |
+| SCIDOCS | `Qwen/Qwen3-Embedding-0.6B` | 0.3663 | 0.3685 | 381.5 | 1610 | 1024 |
+| SCIDOCS | `BAAI/bge-m3` | 0.2590 | 0.2640 | 185.1 | 1476 | 1024 |
+| SCIDOCS | `intfloat/multilingual-e5-large-instruct` | 0.3166 | 0.3220 | 186.5 | 2545 | 1024 |
+
+The SciFact rows for these models match the first run (before the shared loader), except corpus encode time, which varies between runs.
+
+### Keyword search
+
+| Dataset | Method | nDCG@10 | Recall@10 | Recall@100 | Index build (s) | Index (MiB) | ms per query |
+|---|---|---|---|---|---|---|---|
+| SciFact | bm25s, in-app, stemmed | 0.7311 | 0.8478 | 0.9450 | 0.49 | 4.0 | 0.08 |
+| SciFact | `pg_textsearch` BM25 | 0.7255 | 0.8503 | 0.9517 | 0.91 | 3.65 | 0.40 |
+| SciFact | `pg_search` BM25 (ParadeDB) | 0.7339 | 0.8553 | 0.9530 | 0.36 | 5.5 | 1.35 |
+| SciFact | `ts_rank_cd`, OR query | 0.3619 | 0.5883 | 0.8143 | 1.06 | 4.38 | 444.55 |
+| SCIDOCS | bm25s, in-app, stemmed | 0.2669 | 0.2725 | 0.4865 | 0.43 | 3.54 | 0.10 |
+| SCIDOCS | `pg_textsearch` BM25 | 0.2731 | 0.2765 | 0.4885 | 0.76 | 3.01 | 0.38 |
+| SCIDOCS | `pg_search` BM25 (ParadeDB) | 0.2625 | 0.2640 | 0.4845 | 0.31 | 5.28 | 0.92 |
+| SCIDOCS | `ts_rank_cd`, OR query | 0.0921 | 0.1165 | 0.3535 | 0.86 | 3.53 | 337.51 |
+
+Notes:
+
+- `ts_rank_cd` was run with an OR of the query's words. Cover-density ranking favours long documents that repeat common words, so it scores far below BM25 on this query form. An AND variant (`plainto_tsquery`) was not tested, so this is not a verdict on `ts_rank_cd` in general.
+- The three BM25 methods are within about 0.01 nDCG@10 of each other on both datasets. Speed and index size separate them, not quality.
+- Index size is the memory measure for keyword search. For bm25s it is the sum of the NumPy arrays of the index.
+
+### Rerankers
+
+First stage is bm25s top 30 per query, on SciFact, 100 queries, so each reranker scores 3000 pairs. Recall@30 of the first stage is 0.9097, the ceiling for any reranker here.
+
+| Model | nDCG@10 | Recall@10 | ms per pair | Peak GPU (MiB) |
+|---|---|---|---|---|
+| First stage, bm25s (no reranker) | 0.7311 | 0.8478 | — | — |
+| `BAAI/bge-reranker-v2-m3` | 0.7930 | 0.8777 | 48.88 | 1444 |
+| `cross-encoder/ms-marco-MiniLM-L6-v2` | 0.7189 | 0.8247 | 2.83 | 1270 |
+
+`ms-marco-MiniLM` is trained on MS MARCO and is English-only. It is a cheap reference, not a candidate for the multilingual setting.
+
+### Postgres images
+
+Both extensions install in one Postgres image.
+
+- **pg_textsearch on pgvector.** `postgresql-18-pg-textsearch` 1.6.1 from the PGDG apt repository, added to `pgvector/pgvector:0.8.7-pg18-trixie`, with `shared_preload_libraries=pg_textsearch`. `CREATE EXTENSION vector` and `pg_textsearch` both work. Licence: PostgreSQL (permissive).
+- **pg_search on ParadeDB.** `paradedb/paradedb:latest-pg18` contains `pg_search` 0.28.0 and `vector` 0.8.7. Licence: AGPL-3.0-or-later (`/usr/share/doc/postgresql-18-pg-search/copyright`). Using it as a service without modification is not the same as shipping modified AGPL code, but it needs an ADR decision before use.
+- The two BM25 access methods are both named `bm25`, so they cannot be loaded in the same database (noted in the Tiger Data docs and by one community image).
+
+### Licences
+
+- Models: Qwen3-Embedding-0.6B Apache-2.0, bge-m3 MIT, multilingual-e5-large-instruct MIT, bge-reranker-v2-m3 Apache-2.0, ms-marco-MiniLM-L6-v2 Apache-2.0 (checked on the Hugging Face model pages).
+- Data: BeIR/scifact and BeIR/scidocs are CC BY-SA 4.0. Used for evaluation only, not redistributed. Record in notices (commit 218).
+
+### Limits
+
+- One dataset pair, 100 queries, one run per model. Only SciFact and SCIDOCS are tested, and SCIDOCS is a subset.
+- The reranker first stage is bm25s, not the dense or hybrid retriever, so the reranker gain is measured on a weaker candidate set.
+- Speed numbers are one request at a time. They are not throughput.
+- The Qwen3 image-caption pairing mentioned in the plan (MRMR) is not tested.
