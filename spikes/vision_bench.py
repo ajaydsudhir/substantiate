@@ -126,8 +126,25 @@ def relaxed_match(prediction: str, gold: str) -> bool:
         return p == g
 
 
+def image_mime(data: bytes) -> str:
+    """Return the MIME type from the file signature; fail on anything unknown."""
+    signatures = {
+        b"\x89PNG\r\n\x1a\n": "image/png",
+        b"\xff\xd8\xff": "image/jpeg",
+        b"GIF8": "image/gif",
+    }
+    for signature, mime in signatures.items():
+        if data.startswith(signature):
+            return mime
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    raise ValueError("unknown image format; add its signature to image_mime")
+
+
 def ask(model: str, item: Item) -> tuple[str, float, int, int]:
-    data_uri = "data:image/png;base64," + base64.b64encode(item.image).decode()
+    data_uri = (
+        f"data:{image_mime(item.image)};base64," + base64.b64encode(item.image).decode()
+    )
     messages = [
         {
             "role": "user",
