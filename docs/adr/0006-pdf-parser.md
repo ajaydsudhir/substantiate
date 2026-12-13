@@ -10,7 +10,7 @@ Ingestion (phase 5, commit 94) needs a parser that turns PDFs and page images in
 * Marker (`marker-pdf`, Datalab)
 * pdfplumber, with pypdfium2 for text
 * PyMuPDF (AGPL-3.0 or commercial), not tested because of its licence
-* MinerU, not evaluated: its licence is not checked yet, and the plan requires that check before it is considered
+* MinerU, not evaluated for quality. Licence checked in step 32: the code is Apache-2.0 with added terms, but the MinerU2.5 model weights are AGPL-3.0. A public demo that serves the weights would fall under AGPL, so MinerU is excluded for the demo. See `spikes/README.md` section 32
 
 ## Decision Outcome
 
