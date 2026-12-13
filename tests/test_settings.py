@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -18,3 +20,12 @@ def test_database_url_is_read_from_environment(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setenv("DATABASE_URL", url)
 
     assert Settings(_env_file=None).database_url == url
+
+
+def test_env_file_with_unrelated_keys_still_loads(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "DATABASE_URL=postgresql://user:pw@localhost/db\nOPENAI_API_KEY=placeholder\n"
+    )
+
+    assert Settings(_env_file=env_file).database_url.startswith("postgresql://")
