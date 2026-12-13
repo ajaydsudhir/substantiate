@@ -361,3 +361,20 @@ Tavily's pay-as-you-go price is $0.008 per credit. OpenAlex's budget is in dolla
 * Semantic Scholar's limit on `/paper/search` specifically. The quoted figure is the site-wide statement.
 * OpenAlex filter and semantic costs. The page does not state them; the [example costs page](https://help.openalex.org/access/example-costs/) is the next source.
 * The Tavily search response fields. Only costs and limits were read.
+
+## 39. PaperQA2 as an external baseline
+
+Status: code ready, paid run pending. No model or embedding call has been made.
+
+Setup, done on 2026-12-13:
+* A separate environment in `spikes/paperqa2/` (`pyproject.toml`, `uv.lock`). It is not a dependency of the main project, and `src/` never imports it.
+* `uv sync` installed `paper-qa` 2026.8.12 on Python 3.12.16 with no errors. Python 3.14 was not tested here. The pin is `>=3.11`, which is what paper-qa requires.
+* `spikes/paperqa2/run_baseline.py` runs 10 QASPER dev questions (seed 0, answerable gold only) through PaperQA2's agent. It records answer, status, contexts, tokens, cost and time per question in `spikes/paperqa2/results.csv`. Its total cost cap is 5 USD. The cap is checked before each question.
+* Models: LLM `anthropic/claude-haiku-5-5` and embedding `text-embedding-3-small` (OpenAI). Anthropic has no embedding model, so the run needs both keys.
+* The dry run (no flag) lists the keys and the plan. It made no download and no call. The offline checks for question selection, gold-answer parsing and settings passed.
+
+Not done:
+* The paid run (`--run`) and its results table. Step 39's Done-when is "Run recorded", so the step stays open until the run is done.
+* The 5 gap-set candidates. The gap set is not drafted yet (commits 199 and 200).
+* Setup effort in minutes. It was not timed.
+* The ADR. It is written only if PaperQA2 is ruled out after the run.
