@@ -1,0 +1,73 @@
+from datetime import datetime
+from decimal import Decimal
+from enum import StrEnum
+from typing import Self
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+
+from substantiate.domain.enums import QueryType
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class InvestigationStatus(StrEnum):
+    RUNNING = "running"
+    ANSWERED = "answered"
+    FAILED = "failed"
+
+
+class Stage(StrEnum):
+    INTERPRET = "interpret"
+    DECOMPOSE = "decompose"
+    PLAN = "plan"
+    RETRIEVE = "retrieve"
+    INGEST = "ingest"
+    VERIFY = "verify"
+    ASSESS = "assess"
+    INVESTIGATE = "investigate"
+    REFRESH = "refresh"
+    ANSWER = "answer"
+
+
+class Investigation(_Model):
+    id: UUID
+    session_id: UUID
+    query: str = Field(min_length=1)
+    query_type: QueryType | None = None
+    status: InvestigationStatus = InvestigationStatus.RUNNING
+    created_at: datetime
+
+    @model_validator(mode="after")
+    def require_timezone(self) -> Self:
+        if self.created_at.tzinfo is None:
+            raise ValueError("created_at must be timezone-aware")
+        return self
+
+
+class TraceEvent(_Model):
+    """One recorded decision. Events are ordered by sequence within an investigation."""
+
+    id: UUID
+    investigation_id: UUID
+    sequence: int = Field(ge=0)
+    stage: Stage
+    decision: dict[str, JsonValue]
+    cost_usd: Decimal = Field(default=Decimal(0), ge=0)
+
+
+class EvidenceBundle(_Model):
+    """What one worker returns: evidence references and a short reason only."""
+
+    investigation_id: UUID
+    worker: str = Field(min_length=1)
+    evidence_ids: tuple[UUID, ...]
+    rationale: str = Field(max_length=500)
+
+    @model_validator(mode="after")
+    def check_unique_ids(self) -> Self:
+        if len(set(self.evidence_ids)) != len(self.evidence_ids):
+            raise ValueError("evidence_ids must not repeat")
+        return self
