@@ -3868,6 +3868,7 @@ ml = [
     { name = "rapidfuzz" },
     { name = "sentence-transformers" },
     { name = "torch" },
+    { name = "zss" },
 ]
 
 [package.metadata]
@@ -3899,6 +3900,7 @@ ml = [
     { name = "rapidfuzz", specifier = ">=3.14.7" },
     { name = "sentence-transformers", specifier = ">=6.3.0" },
     { name = "torch", specifier = ">=2.15.0" },
+    { name = "zss", specifier = ">=1.2.0" },
 ]
 
 [[package]]
@@ -4701,6 +4703,15 @@ sdist = { url = "https://files.pythonhosted.org/packages/18/05/ba1458dee0ac485b2
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b8/44/7bd2007260da11cccca29ba2d4c345f1287aa663db38ee7cefeabf6386a5/zipp-4.1.2-py3-none-any.whl", hash = "sha256:b30cb6cd253122169c47de245ca24a86bac2a5d3802ba15bf7ba6414eb9e144d", size = 10581, upload-time = "2026-10-21T18:57:03.79Z" },
 ]
+
+[[package]]
+name = "zss"
+version = "1.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "six" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/1e/d1/ed34d12f55d07cc1efb61d74fb2f64f46a705557f5bdd1ef1b810f0e2ec5/zss-1.2.0.tar.gz", hash = "sha256:07bb937441929ccb82961f4f7b80fbce9e2b20d0e46ddcbcbc1fcb094f585b50", size = 9790, upload-time = "2018-03-12T15:02:20.208Z" }
 
 [[package]]
 name = "zstandard"

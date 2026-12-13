@@ -378,3 +378,47 @@ Not done:
 * The 5 gap-set candidates. The gap set is not drafted yet (commits 199 and 200).
 * Setup effort in minutes. It was not timed.
 * The ADR. It is written only if PaperQA2 is ruled out after the run.
+\n
+## 32a. Deferred checks from steps 30 and 32, run during the phase 1 review
+
+Run on 2026-12-13 for the phase 1 review (step 41). No paid model or embedding call was made.
+
+### Table TEDS on OmniDocBench (`spikes/teds_check.py`)
+
+* Sample: the same 20 pages as step 30 (seed 0). The script checks that the page ids match `omni_gold.json`. Gold tables are the `html` field of `OmniDocBench.json`. The flattened text in `omni_gold.json` was not used, because it has no table structure.
+* Parser: Docling (`DocumentConverter` on the page images), tables rebuilt from `TableData` with row and column spans.
+* Metric: TEDS as a normalised tree edit distance over table, row and cell. A cell's label is its spans and text. Different spans cost 1. Text costs the normalised Levenshtein distance (rapidfuzz). `th` and `td` count as the same cell. This is not the official OmniDocBench scoring code, so the numbers are not comparable with published TEDS values.
+* Result: 28 gold tables on 20 pages. Docling found 24 and missed 4. Mean TEDS over all 28 gold tables: 0.676. Over the 24 found: 0.789. Two pages had no predicted table, and one of them held 3 gold tables.
+* Limit: pairing is by reading order within each page, so a wrong order would lower the score. Sizes of the tables were not checked by hand.
+
+### Licence checks (primary sources, GET requests only)
+
+| Item | Result | Consequence |
+|---|---|---|
+| MinerU code | Apache-2.0 with additional terms (usage cap, notice for online services) | Code is usable with conditions |
+| MinerU2.5 weights (`opendatalab/MinerU2.5-2509-1.2B`) | `agpl-3.0` in the card metadata | Excluded from the public demo. ADR 0006 updated |
+| DocLayNet | CDLA-Permissive-1.0 (repository licence header). Hugging Face tag is `other` | Confirms the architecture document. Full licence text not read |
+| HotpotQA | cc-by-sa-4.0 | Eval use. ShareAlike applies to redistributed adapted data |
+| HoVer | cc-by-sa-4.0 in metadata; card body says the licence section needs more information | Eval use only, until the card is clarified |
+| FEVEROUS | cc-by-sa-3.0 (Wikipedia-derived) | Eval use with attribution |
+| AVeriTeC | CC BY-NC 4.0 (repository README) | Offline evaluation only, unless a free demo is accepted as non-commercial |
+| AVerImaTeC | No licence stated on the Hugging Face card | UNVERIFIED. Deferred check D4 |
+| LAB-Bench (FigQA, TableQA) | cc-by-sa-4.0 | Eval use, ShareAlike on redistribution |
+| QAMPARI | No official repository found; community uploads have no licence | UNVERIFIED. Deferred check D4 |
+| ChartQAPro | MIT on the Hugging Face card and the GitHub repository. Source images may carry terms from their own sources | Usable for code and annotations. Image residual risk noted |
+
+### Not run
+
+* DocLayNet layout check: the dataset is distributed as a loading script that points to large image archives. No parquet copy exists on Hugging Face. A sample needs either a multi-gigabyte download or a targeted range request. Deferred check D6.
+* UniDoc-Bench pages: the dataset is gated on Hugging Face and needs the owner's token. Deferred check D5.
+
+## 34. Vision model comparison (status)
+
+Status: script built and tested without keys. The paid comparison is deferred check D1 (plan section 4).
+
+* `spikes/vision_bench.py` compares `gemini/gemini-2.5-flash-lite` with `deepinfra/Qwen/Qwen3-VL-8B-Instruct` on 20 SciClaimEval tables, 20 SciClaimEval figures and 20 ChartQAPro charts (seed 0).
+* Without `--run` it makes no download and no call. With `--run` it downloads the samples and calls each model whose key is set.
+* Image MIME type is read from the file signature (PNG, JPEG, GIF, WebP). An unknown format raises an error and is not sent.
+* Offline checks passed: relaxed numeric match, image signature detection, the structured-output path, and rejection of malformed labels and empty replies. A real model reply was not checked.
+* Model ids: Gemini `gemini-2.5-flash-lite` is the AI Studio id. The DeepInfra id is in the public model list, but its price is not on the pricing page (see ADR 0008).
+* Not done: the paid run, the hand check of the 20 charts, the comparison table, and the first check of the SciClaimEval figure paths.
