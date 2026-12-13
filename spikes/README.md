@@ -278,3 +278,35 @@ Limits:
 - Track A covers 20 pages and two parsers only. The sample is seeded and biased toward pages with tables.
 - TEDS and per-cell accuracy were not measured. Track B has no accuracy measure at all until the hand check is done.
 - UniDoc-Bench is missing, so the plan's "about 20 pages from ViDoRe V3, UniDoc-Bench and two AI/ML papers" is covered by ViDoRe V3 (finance and computer science) and two arXiv papers.
+
+## 32. Dataset access, licences and page format
+
+No model API calls were made for this step. Checks used Hugging Face model cards and their API (`/api/datasets/<id>`, which returns the licence tag) and the upstream GitHub repositories, on 2026-12-13. Data was not downloaded; the samples are still to be pulled by the scripts in step 33 or later.
+
+Decision rule: a dataset is **core** if its licence allows a public, free demo and it fits the claim-verification scope. **Eval-only** means it is used offline for measurement, never shipped or redistributed. **Dropped** means it is not needed or its licence cannot be established.
+
+| Dataset | Licence (source) | Size | Format | OCR or VLM needed | Decision |
+|---|---|---|---|---|---|
+| ViDoRe V3 | `cc-by-4.0` for annotations and qrels (HF card). Each document keeps its own licence in `documents_metadata["license"]` | 13,568 rows (finance_en subset); corpus subset 2.94k rows | PDFs in `pdfs/`, OCR markdown text per page, page images | No, OCR markdown is provided | Core (retrieval, evidence location). Documents are fetched by script, per-document licence checked before any reuse |
+| UniDoc-Bench | `cc-by-nc-4.0` (HF card). Card also says: "generated using GPT-4.1 and should not be used to develop models that compete with OpenAI" | 1.6k questions, 8 domains, 3 to 30 page images per question | Per-page PNG, parquet metadata | Yes, for text answers from page images. Image-only | Eval-only, optional. Non-commercial terms conflict with a public demo. Needs a Hugging Face token (HTTP 401 without one) |
+| MMDocRAG | HF main branch: `apache-2.0`. Upstream repo (`mmdocrag/mmdocir`): data is `CC BY-NC 4.0`, "intended and licensed for research use only", and "should abide by the policy of OpenAI". The two sources conflict | 4,055 QA pairs; 220 PDFs; 14,826 JPEG quotes | PDFs zip, JPEG zip, JSONL with text quotes | No, quotes are stored as text | Eval-only until the conflict is resolved. Treated as research-only, following the stricter upstream statement |
+| SciClaimEval | `cc-by-4.0` (project site, licence field in the claim entries) | 1,664 samples from 180 papers (paper); dev set 352 pairs (shared task). The two counts differ | Tables and figures as PNG, optional LaTeX and HTML for tables; claims as JSON | Figures are image-only, so a VLM tier is needed. Tables do not need OCR, they have source | Core (table and figure claim verification) |
+| SciVer | `cc-by-4.0` (HF card) | About 3,000 expert-annotated examples from 1,113 papers; four reasoning subsets | Evidence format not stated on card; check at download | Unknown until downloaded | Core. Format to confirm in step 33 |
+| MuSciClaims | No licence tag and no licence text on HF or GitHub. Treated as all rights reserved | 1,515 rows in `test_set.jsonl`, test split only; figures in `paper_figures/` | JSONL with figure files (PNG and JPG) | Figures are image-only, so a VLM tier is needed | Dropped. Unlicensed, and physics, chemistry and biology rather than AI/ML. SciVer and SciClaimEval cover figure claims |
+| SciFact | `cc-by-nc-2.0` (allenai card, cites its LICENSE.md). The BEIR mirror of SciFact is tagged `cc-by-sa-4.0`, which conflicts; the source card is used | Train 1,261, validation 450, test 300 claims | JSON with abstracts and rationale sentences | No, text | Eval-only (verifier calibration). The card does not say that test labels are hidden; the architecture doc says so, unverified |
+| QASPER | `cc-by-4.0` (HF card) | 5,049 questions over 1,585 NLP papers | `full_text` from S2ORC, JSON. The HF repo still ships a loading script, which current `datasets` versions do not run; load the raw files instead | No, text | Core (domain fit, B-PQA corpus) |
+| WikiContradict | `mit` (HF card, `ibm/Wikipedia_contradict_benchmark`). Paper lists 253 instances | Under 1K rows; CSV and JSON | Text passages | No, text | Core (conflicting-evidence handling) |
+| FreshQA | Repository code `apache-2.0`. The data is a Google Sheet with no data licence; maintainers ask for corrections by comment or email | Question count not stated on the page | CSV export of the sheet | No, text | Eval-only (temporal relevance). Keep a dated snapshot. Ask maintainers about data terms |
+| PAT-Questions | No licence on the GitHub repo. Files: `PAT-data/Dec2021/` and `Dec2023/` (single and multi-hop JSON) | 6,172 pairs (paper) | JSON | No, text | Dropped. Unlicensed, templated from Wikidata, and overlaps FreshQA's role |
+| MRMR | `mit` on the `knowledge` subset README only. Other subsets (`corpus`, `query`, `qrels`) not checked | 1,435 examples (v2 paper) or 1,502 (v1). 23 domains | Images and text, subsets | Depends on subset | Supplementary only, not in the MVP. Its fit is weak: multimodal retrieval over 23 domains, with contradiction retrieval as one task |
+
+BEIR SciFact and SCIDOCS (text-only sanity sets, already used in step 28): the BeIR mirror tags both `cc-by-sa-4.0`. No licence text is given. They stay in `spikes/` only and never ship.
+
+Parsing checks (deferred from step 30, not run in this step): table TEDS on an OmniDocBench sample; DocLayNet layout check; MinerU licence check. Licence tags seen so far: DocLayNet is tagged `other` on HF (the architecture doc says CDLA-Permissive-1.0, not yet confirmed from its source); OmniDocBench has no licence field, and its card says research only (step 30 notes).
+
+Open items:
+- SciVer evidence format and SciClaimEval's sample count need a look at the actual files (step 33).
+- SciFact test-label availability needs a look at the download.
+- Supplementary datasets (HotpotQA, HoVer, FEVEROUS, AVeriTeC, LAB-Bench, ChartQAPro, QAMPARI) were not checked here. The architecture still marks their licences as "verify".
+
+OCR result: no OCR is needed for the text sets (QASPER, WikiContradict, SciFact, MMDocRAG quotes) or for ViDoRe V3, which ships OCR markdown. Image-only evidence (SciClaimEval figures, UniDoc-Bench pages) needs a VLM or OCR path. That is decided in ADR 0007 (step 33) and ADR 0008 (step 35).
