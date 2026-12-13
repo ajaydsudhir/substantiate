@@ -1,0 +1,69 @@
+from datetime import date
+from typing import Self
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from substantiate.domain.enums import (
+    Modality,
+    RelationshipType,
+    VerificationMethod,
+    VerificationStatus,
+)
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class TemporalScope(_Model):
+    """Period the claim is about. Open ends mean no limit on that side."""
+
+    start: date | None = None
+    end: date | None = None
+
+    @model_validator(mode="after")
+    def check_order(self) -> Self:
+        if self.start is not None and self.end is not None and self.start > self.end:
+            raise ValueError("temporal scope starts after it ends")
+        return self
+
+
+class RequiredEvidence(_Model):
+    """What the evidence must look like before a claim can be called supported."""
+
+    modalities: frozenset[Modality] = frozenset({Modality.TEXT})
+    min_independent_sources: int = Field(default=1, ge=1)
+
+
+class Claim(_Model):
+    id: UUID
+    investigation_id: UUID
+    text: str = Field(min_length=1)
+    claim_type: str = Field(min_length=1)
+    temporal_scope: TemporalScope = TemporalScope()
+    required_evidence: RequiredEvidence = RequiredEvidence()
+    verification_status: VerificationStatus = VerificationStatus.PENDING
+
+
+class EvidenceRelationship(_Model):
+    claim_id: UUID
+    evidence_id: UUID
+    relationship_type: RelationshipType
+    explanation: str = Field(min_length=1)
+    verification_method: VerificationMethod
+    verification_status: VerificationStatus
+    verifier_model: str | None = None
+    prompt_version: str | None = None
+
+    @model_validator(mode="after")
+    def check_model_provenance(self) -> Self:
+        # A model verdict must name the model and prompt that produced it,
+        # so a later run can be compared with it.
+        if self.verification_method is VerificationMethod.MODEL and not (
+            self.verifier_model and self.prompt_version
+        ):
+            raise ValueError(
+                "model verification needs verifier_model and prompt_version"
+            )
+        return self
