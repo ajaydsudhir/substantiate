@@ -310,3 +310,54 @@ Open items:
 - Supplementary datasets (HotpotQA, HoVer, FEVEROUS, AVeriTeC, LAB-Bench, ChartQAPro, QAMPARI) were not checked here. The architecture still marks their licences as "verify".
 
 OCR result: no OCR is needed for the text sets (QASPER, WikiContradict, SciFact, MMDocRAG quotes) or for ViDoRe V3, which ships OCR markdown. Image-only evidence (SciClaimEval figures, UniDoc-Bench pages) needs a VLM or OCR path. That is decided in ADR 0007 (step 33) and ADR 0008 (step 35).
+
+## 38. Search and scholarly API behaviour
+
+No API calls were made for this step. Limits and costs come from the providers' documentation, read on 2026-12-13. The requests were not replayed, so every figure below is a documented value, not a measured one. Live checks belong to the provider commits (116 to 120) and to the first live test of each provider.
+
+### Costs
+
+| Provider | Call type | Cost | Source |
+|---|---|---|---|
+| Tavily | Search, basic | 1 credit | [Tavily API credits](https://docs.tavily.com/documentation/api-credits) |
+| Tavily | Search, advanced | 2 credits | same |
+| Tavily | Extract, basic or advanced | 1 or 2 credits per 5 successful URL extractions | same |
+| Tavily | Map | 1 credit per 10 successful pages; 2 per 10 with `instructions` | same |
+| Tavily | Crawl | Map cost plus extract cost | same |
+| Tavily | Research | `mini`: 4 to 110 credits; `pro`: 15 to 250 credits per request | same |
+| Tavily | Plan and price | 1,000 free credits a month, no card. Pay as you go: $0.008 per credit after the plan limit | same |
+| OpenAlex | Singleton lookup | $0 | [OpenAlex rate limits](https://help.openalex.org/how-to-use-the-api/rate-limits-and-authentication) |
+| OpenAlex | List | $0.0001 (1 credit) | same |
+| OpenAlex | Search | $0.001 (10 credits) | same |
+| OpenAlex | Filter, semantic | Not stated on the page | same |
+| arXiv, Semantic Scholar, Crossref, GitHub | All calls | No charge stated | see below |
+
+Tavily's pay-as-you-go price is $0.008 per credit. OpenAlex's budget is in dollars and has no per-credit price on its page.
+
+### Limits
+
+| Provider | Limit | Source |
+|---|---|---|
+| arXiv API | One request every 3 seconds, one connection at a time, across all machines under the same control. No caching rules stated. Must not store or serve e-prints unless the licence allows it | [arXiv API terms of use](https://info.arxiv.org/help/api/tou.html) |
+| Semantic Scholar | Without a key, the page reports 1000 requests per second shared by all unauthenticated users. With a key, the introductory limit is 1 request per second on all endpoints. The page does not say which endpoints need a key | [Semantic Scholar API](https://www.semanticscholar.org/product/api). Paper search endpoint: `/paper/search`, with `fields` and the `x-api-key` header ([search results](https://webflow.semanticscholar.org/product/api/tutorial)) |
+| OpenAlex | No key: 10 requests per second, $0.10 a day (1,000 credits). Free key: 30 per second, $1 a day (10,000 credits). Member: 50 per second and $20 a day. A free key is needed for cursor paging past the first page | [OpenAlex rate limits](https://help.openalex.org/how-to-use-the-api/rate-limits-and-authentication) |
+| Crossref, public pool | DOI lookup 5 per second, concurrency 1. Filters and queries 1 per second, concurrency 1 | [Crossref access and authentication](https://crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication/) |
+| Crossref, polite pool | Add `mailto` (or an `agent` header). DOI lookup 10 per second, concurrency 3. Filters and queries 3 per second, concurrency 3 | same |
+| GitHub REST | Unauthenticated 60 requests per hour per IP. Authenticated 5,000 per hour. Secondary limits: 100 concurrent requests, 900 points per minute, about 80 content-creating requests per minute | [GitHub rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) |
+| Tavily | 100 requests per minute on the free Researcher plan; 1,000 on PAYGO and the Project and Bootstrap plans. `/crawl` and `/map` 100 per minute; `/research` 20 per minute | [Tavily rate limits](https://docs.tavily.com/documentation/rate-limits) |
+
+### What this means for the providers
+
+* Tavily is the only provider with a per-call price in these sources. The credit cap in commit 115 should count credits by call type, using the table above. A map call costs a tenth of a credit per page, so crawl is the expensive call.
+* OpenAlex's keyless budget is 1,000 credits a day. A list call costs 1 credit, a search 10. A search-heavy run without a key runs out after about 100 searches a day. Commit 118 should record the credit balance from the response headers and stop at the cap.
+* arXiv allows one request every 3 seconds. Commit 116 needs a limiter at that rate; a burst of parallel workers would break it.
+* Crossref's polite pool needs a `mailto`, so commit 119 must use a contact address from configuration, not a value in the code.
+* GitHub's unauthenticated limit (60 per hour) is too low for a worker. Commit 120 needs a read-only token from section 4.
+* Semantic Scholar's per-endpoint key rules are not stated on the page. Check them before commit 117.
+
+### Not verified in this step
+
+* Fields returned by arXiv (Atom feed), OpenAlex works, Crossref works and GitHub README or release endpoints. These are checked against a fixture in the provider commits (116 to 120), not here.
+* Semantic Scholar's limit on `/paper/search` specifically. The quoted figure is the site-wide statement.
+* OpenAlex filter and semantic costs. The page does not state them; the [example costs page](https://help.openalex.org/access/example-costs/) is the next source.
+* The Tavily search response fields. Only costs and limits were read.
