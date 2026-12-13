@@ -20,12 +20,18 @@ default-groups = ["app", "dev"]
 
 [dependency-groups]
 app = [
+    "alembic>=1.20.1",
     "langgraph>=1.3.3",
     "litellm>=1.112.3",
+    "pgvector>=0.5.1",
+    "psycopg[binary]>=3.3.10",
+    "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.10",
     "structlog>=26.1.0",
 ]
 dev = [
+    "hypothesis>=6.173.2",
     "import-linter>=2.17",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
@@ -39,7 +45,6 @@ ml = [
     "docling>=2.158.0",
     "marker-pdf>=2.2.1",
     "pdfplumber>=0.11.10",
-    "psycopg[binary]>=3.3.10",
     "pypdfium2>=5.10.1",
     "pystemmer>=3.2.1",
     "rapidfuzz>=3.14.7",
