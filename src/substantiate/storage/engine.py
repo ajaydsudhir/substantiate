@@ -1,0 +1,15 @@
+from sqlalchemy import Engine, create_engine
+
+
+def to_sqlalchemy_url(url: str) -> str:
+    """Select the psycopg 3 driver for a plain postgresql:// URL.
+
+    SQLAlchemy would otherwise pick psycopg2, which the project does not install.
+    """
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url.removeprefix("postgresql://")
+    return url
+
+
+def make_engine(url: str) -> Engine:
+    return create_engine(to_sqlalchemy_url(url))

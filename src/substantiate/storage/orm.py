@@ -1,0 +1,154 @@
+"""SQLAlchemy models for the two schemas.
+
+`persistent` holds sources, evidence, vectors and full-text index: kept across sessions.
+`session` holds investigations, claims, relationships and trace: purged per session.
+"""
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from pgvector.sqlalchemy import VECTOR
+from sqlalchemy import (
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    MetaData,
+    Numeric,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+PERSISTENT = "persistent"
+SESSION = "session"
+EMBEDDING_DIMENSION = 1024  # Qwen3-Embedding-0.6B, ADR 0005
+
+NAMING_CONVENTION = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class SourceRow(Base):
+    __tablename__ = "sources"
+    __table_args__ = {"schema": PERSISTENT}
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    source_type: Mapped[str] = mapped_column(Text)
+    origin: Mapped[str] = mapped_column(Text)
+    # One row per work: copies and spellings of one origin share this key.
+    lineage_key: Mapped[str] = mapped_column(Text, unique=True)
+    publisher: Mapped[str | None] = mapped_column(Text)
+    published_on: Mapped[date | None] = mapped_column(Date)
+    version: Mapped[str | None] = mapped_column(Text)
+    credibility_tier: Mapped[str | None] = mapped_column(Text)
+    credibility_rationale: Mapped[str | None] = mapped_column(Text)
+
+
+class EvidenceRow(Base):
+    __tablename__ = "evidence"
+    __table_args__ = (
+        Index(
+            "ix_evidence_content_fts",
+            text("to_tsvector('english', content)"),
+            postgresql_using="gin",
+        ),
+        Index(
+            "ix_evidence_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+        {"schema": PERSISTENT},
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    source_id: Mapped[UUID] = mapped_column(
+        ForeignKey(f"{PERSISTENT}.sources.id"), index=True
+    )
+    parent_element_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey(f"{PERSISTENT}.evidence.id")
+    )
+    content: Mapped[str] = mapped_column(Text)
+    modality: Mapped[str] = mapped_column(Text)
+    location: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    bbox: Mapped[dict[str, float] | None] = mapped_column(JSONB)
+    extraction_method: Mapped[str] = mapped_column(Text)
+    content_hash: Mapped[str] = mapped_column(Text, unique=True)
+    embedding: Mapped[list[float] | None] = mapped_column(VECTOR(EMBEDDING_DIMENSION))
+
+
+class InvestigationRow(Base):
+    __tablename__ = "investigations"
+    __table_args__ = {"schema": SESSION}
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    session_id: Mapped[UUID] = mapped_column(index=True)
+    query: Mapped[str] = mapped_column(Text)
+    query_type: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ClaimRow(Base):
+    __tablename__ = "claims"
+    __table_args__ = {"schema": SESSION}
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    investigation_id: Mapped[UUID] = mapped_column(
+        ForeignKey(f"{SESSION}.investigations.id", ondelete="CASCADE"), index=True
+    )
+    text: Mapped[str] = mapped_column(Text)
+    claim_type: Mapped[str] = mapped_column(Text)
+    temporal_scope: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    required_evidence: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    verification_status: Mapped[str] = mapped_column(Text)
+
+
+class EvidenceRelationshipRow(Base):
+    __tablename__ = "evidence_relationships"
+    __table_args__ = {"schema": SESSION}
+
+    # Composite key: one verdict per claim and evidence pair.
+    claim_id: Mapped[UUID] = mapped_column(
+        ForeignKey(f"{SESSION}.claims.id", ondelete="CASCADE"), primary_key=True
+    )
+    evidence_id: Mapped[UUID] = mapped_column(
+        ForeignKey(f"{PERSISTENT}.evidence.id"), primary_key=True
+    )
+    relationship_type: Mapped[str] = mapped_column(Text)
+    explanation: Mapped[str] = mapped_column(Text)
+    verification_method: Mapped[str] = mapped_column(Text)
+    verification_status: Mapped[str] = mapped_column(Text)
+    verifier_model: Mapped[str | None] = mapped_column(Text)
+    prompt_version: Mapped[str | None] = mapped_column(Text)
+
+
+class TraceEventRow(Base):
+    __tablename__ = "trace_events"
+    __table_args__ = (
+        UniqueConstraint("investigation_id", "sequence"),
+        {"schema": SESSION},
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    investigation_id: Mapped[UUID] = mapped_column(
+        ForeignKey(f"{SESSION}.investigations.id", ondelete="CASCADE"), index=True
+    )
+    sequence: Mapped[int] = mapped_column(Integer)
+    stage: Mapped[str] = mapped_column(Text)
+    decision: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), default=Decimal(0))
