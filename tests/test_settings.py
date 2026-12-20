@@ -22,7 +22,12 @@ def test_database_url_is_read_from_environment(monkeypatch: pytest.MonkeyPatch) 
     assert Settings(_env_file=None).database_url == url
 
 
-def test_env_file_with_unrelated_keys_still_loads(tmp_path: Path) -> None:
+def test_env_file_with_unrelated_keys_still_loads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Importing litellm copies the project .env into os.environ, and environment
+    # variables outrank the env file, so clear it for this test.
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     env_file = tmp_path / ".env"
     env_file.write_text(
         "DATABASE_URL=postgresql://user:pw@localhost/db\nOPENAI_API_KEY=placeholder\n"

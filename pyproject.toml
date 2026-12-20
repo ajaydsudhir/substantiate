@@ -27,8 +27,11 @@ app = [
     "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "httpx>=0.29.0",
+    "pyyaml>=6.0.4",
     "sqlalchemy>=2.1.10",
     "structlog>=26.1.0",
+    "tenacity>=9.0.0",
 ]
 dev = [
     "hypothesis>=6.173.2",
@@ -38,6 +41,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
     "ty>=1.2.0",
+    "types-pyyaml>=6.0.12.20261217",
 ]
 ml = [
     "bm25s>=0.3.17",
@@ -75,6 +79,7 @@ python-version = "3.14"
 testpaths = ["tests"]
 addopts = [
     "-ra",
+    "-m", "not live",
     "--strict-markers",
     "--strict-config",
     "--cov=substantiate",
@@ -110,4 +115,18 @@ source_modules = [
 ]
 forbidden_modules = [
     "substantiate.**",
+]
+
+[[tool.importlinter.contracts]]
+id = "litellm"
+name = "Only the llm package imports litellm"
+type = "forbidden"
+source_modules = [
+    "substantiate",
+]
+forbidden_modules = [
+    "litellm",
+]
+ignore_imports = [
+    "substantiate.llm.** -> litellm",
 ]
