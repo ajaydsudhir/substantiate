@@ -19,3 +19,4 @@ mlruns/
 data/raw/
 data/pages/
 models/
+data/runs/
