@@ -17,7 +17,7 @@ services:
       retries: 10
 
   mlflow:
-    image: ghcr.io/mlflow/mlflow:v3.18.2
+    build: ./docker/mlflow
     command:
       - mlflow
       - server
@@ -28,17 +28,18 @@ services:
       - --allowed-hosts
       - "localhost:*,127.0.0.1:*"
       - --backend-store-uri
-      - sqlite:////mlflow/db/mlflow.db
+      - postgresql+psycopg://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/mlflow
       - --artifacts-destination
       - /mlflow/artifacts
       - --serve-artifacts
     ports:
       - "127.0.0.1:5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
     volumes:
-      - mlflow-db:/mlflow/db
       - mlflow-artifacts:/mlflow/artifacts
 
 volumes:
   postgres-data:
-  mlflow-db:
   mlflow-artifacts:
