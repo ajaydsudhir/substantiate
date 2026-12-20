@@ -1,0 +1,16 @@
+# Model ids for each tier, in fallback order. Ids use LiteLLM provider prefixes.
+# These are the starting choices from architecture section 7. Measured choices
+# replace them (plan commit 141, ADR 0012). The local tier is absent until the
+# bake-off in ADR 0004 passes.
+tiers:
+  cheap:
+    models:
+      - gemini/gemini-2.5-flash-lite
+  vision:
+    models:
+      - gemini/gemini-2.5-flash-lite
+  strong:
+    models:
+      - anthropic/claude-haiku-5-5
+      # Id from spike 23. Not yet confirmed by a live call.
+      - openai/gpt-6-luna
