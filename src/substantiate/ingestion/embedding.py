@@ -110,6 +110,17 @@ class SentenceTransformerEmbedder(BatchedEmbedder):
             )
             return [[float(x) for x in row] for row in vectors]
 
+        def encode_query(text: str) -> list[float]:
+            # Qwen3-Embedding ships a "query" prompt. The spike (ADR 0005) encoded
+            # queries with it, so retrieval must too; passages above do not use it.
+            row = model.encode(
+                [text],
+                prompt_name="query",
+                normalize_embeddings=True,
+                convert_to_numpy=True,
+            )[0]
+            return [float(x) for x in row]
+
         def peak_mib() -> float | None:
             if device != "cuda" or not torch.cuda.is_available():
                 return None
@@ -120,3 +131,13 @@ class SentenceTransformerEmbedder(BatchedEmbedder):
             batch_size=batch_size,
             peak_memory_mib=peak_mib,
         )
+        self._encode_query = encode_query
+
+    def embed_query(self, text: str) -> list[float]:
+        """One query vector, encoded with the model's query prompt."""
+        vector = self._encode_query(text)
+        if len(vector) != self.dimension:
+            raise EmbeddingError(
+                f"expected dimension {self.dimension}, got {len(vector)}"
+            )
+        return vector

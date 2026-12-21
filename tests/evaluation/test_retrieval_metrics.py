@@ -37,3 +37,15 @@ def test_default_cutoffs_are_five_and_ten() -> None:
     scores = retrieval_scores(qrels={"q": {"d": 1}}, run={"q": {"d": 1.0}})
 
     assert set(scores) == {"recall@5", "recall@10", "ndcg@5", "ndcg@10", "mrr"}
+
+
+def test_per_query_scores_count_a_missing_query_as_zero() -> None:
+    from substantiate.evaluation.retrieval_metrics import per_query_scores
+
+    qrels = {"q1": {"d1": 1}, "q2": {"d2": 1}}
+    run = {"q1": {"d1": 0.9}}  # q2 has no results
+
+    scores = per_query_scores(qrels, run, "ndcg@10")
+
+    assert scores["q1"] == pytest.approx(1.0)
+    assert scores["q2"] == pytest.approx(0.0)

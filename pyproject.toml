@@ -21,6 +21,7 @@ default-groups = ["app", "dev"]
 [dependency-groups]
 app = [
     "alembic>=1.20.1",
+    "bm25s>=0.3.17",
     "langgraph>=1.3.4",
     "litellm>=1.114.0",
     "pgvector>=0.5.1",
@@ -32,6 +33,7 @@ app = [
     "huggingface-hub>=1.33.0",
     "mlflow>=3.18.2",
     "pyarrow>=26.0.1",
+    "pystemmer>=3.2.1",
     "ranx>=0.3.21",
     "sqlalchemy>=2.1.10",
     "structlog>=26.1.0",
@@ -48,13 +50,11 @@ dev = [
     "types-pyyaml>=6.0.12.20261217",
 ]
 ml = [
-    "bm25s>=0.3.17",
     "datasets>=5.2.0",
     "docling>=2.159.1",
     "marker-pdf>=2.2.1",
     "pdfplumber>=0.11.10",
     "pypdfium2>=5.10.1",
-    "pystemmer>=3.2.1",
     "rapidfuzz>=3.14.7",
     "sentence-transformers>=6.3.0",
     "torch>=2.16.0",
@@ -104,6 +104,7 @@ include = [
     "src/substantiate/ingestion/pdf*.py",
     "tests/ingestion/test_pdf*.py",
     "src/substantiate/ingestion/embedding.py",
+    "src/substantiate/retrieval/rerank.py",
     "tests/ingestion/test_embedding*.py",
 ]
 
@@ -132,6 +133,7 @@ forbidden_modules = [
     "substantiate.llm",
     "substantiate.logging_setup",
     "substantiate.orchestration",
+    "substantiate.retrieval",
     "substantiate.settings",
     "substantiate.storage",
 ]

@@ -20,3 +20,10 @@ def retrieval_scores(
     if not isinstance(scores, dict):
         raise TypeError("ranx returned a single float for a list of metrics")
     return {name: float(value) for name, value in scores.items()}
+
+
+def per_query_scores(qrels: Judgments, run: Scores, metric: str) -> dict[str, float]:
+    """One score per query in qrels. A query with no run entry scores 0 (ranx)."""
+    run_object = Run.from_dict(run)
+    evaluate(Qrels.from_dict(qrels), run_object, [metric], make_comparable=True)
+    return {query: float(score) for query, score in run_object.scores[metric].items()}
