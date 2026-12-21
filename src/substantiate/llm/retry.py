@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from pydantic import BaseModel
 from tenacity import (
     Retrying,
@@ -40,6 +42,7 @@ class RetryingCompleter:
         prompt: str,
         schema: type[BaseModel],
         max_output_tokens: int,
+        images: Sequence[bytes] = (),
     ) -> RawCompletion:
         return self._retrying(
             self._inner.complete,
@@ -47,4 +50,5 @@ class RetryingCompleter:
             prompt=prompt,
             schema=schema,
             max_output_tokens=max_output_tokens,
+            images=images,
         )

@@ -1,3 +1,5 @@
+import base64
+from collections.abc import Sequence
 from decimal import Decimal
 
 import litellm
@@ -14,6 +16,30 @@ _TRANSIENT_ERRORS = (
     litellm.ServiceUnavailableError,
     litellm.InternalServerError,
 )
+
+
+_IMAGE_MIME = {b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg"}
+
+
+def _content(prompt: str, images: Sequence[bytes]) -> str | list[dict[str, object]]:
+    """Plain text when there are no images; otherwise text plus data-URI images.
+
+    Only PNG and JPEG are accepted, detected from the file signature.
+    """
+    if not images:
+        return prompt
+    parts: list[dict[str, object]] = [{"type": "text", "text": prompt}]
+    for image in images:
+        mime = next(
+            (m for sig, m in _IMAGE_MIME.items() if image.startswith(sig)), None
+        )
+        if mime is None:
+            raise ValueError("only PNG and JPEG images are supported")
+        data = base64.b64encode(image).decode("ascii")
+        parts.append(
+            {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data}"}}
+        )
+    return parts
 
 
 class LiteLLMCompleter:
@@ -33,11 +59,12 @@ class LiteLLMCompleter:
         prompt: str,
         schema: type[BaseModel],
         max_output_tokens: int,
+        images: Sequence[bytes] = (),
     ) -> RawCompletion:
         try:
             response = litellm.completion(
                 model=model,
-                messages=[{"role": "user", "content": prompt}],
+                messages=[{"role": "user", "content": _content(prompt, images)}],
                 response_format=schema,
                 max_tokens=max_output_tokens,
                 timeout=self._timeout_seconds,

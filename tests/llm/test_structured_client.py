@@ -271,3 +271,21 @@ def test_malformed_reply_does_not_fall_back_to_another_model() -> None:
         client.generate(prompt="p", schema=Verdict, tier=Tier.STRONG, budget=BUDGET)
 
     assert {call.model for call in completer.calls} == {"a"}
+
+
+def test_images_reach_the_completer_and_are_counted_in_the_estimate() -> None:
+    completer = ScriptedCompleter(['{"label": "a", "reason": "r"}'])
+    client = StructuredClient(
+        completer=completer,
+        models={Tier.VISION: ["fake/vision"]},
+    )
+
+    client.generate(
+        prompt="Describe.",
+        schema=Verdict,
+        tier=Tier.VISION,
+        budget=BUDGET,
+        images=(b"\x89PNG\r\n\x1a\nxx",),
+    )
+
+    assert completer.calls[0].image_count == 1

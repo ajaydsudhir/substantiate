@@ -30,6 +30,7 @@ log = structlog.get_logger()
 # Rough token estimate for the pre-call check. English text is about four
 # characters per token. The estimate is conservative and is not used for billing.
 CHARS_PER_TOKEN = 4
+IMAGE_TOKEN_ESTIMATE = 2000  # a guess for the pre-call check only
 
 
 class StructuredClient:
@@ -62,6 +63,7 @@ class StructuredClient:
         schema: type[T],
         tier: Tier,
         budget: Budget,
+        images: Sequence[bytes] = (),
     ) -> LLMResult[T]:
         candidates = self._models.get(tier)
         if not candidates:
@@ -71,7 +73,12 @@ class StructuredClient:
         for model in candidates:
             try:
                 return self._generate_with(
-                    tier=tier, model=model, prompt=prompt, schema=schema, budget=budget
+                    tier=tier,
+                    model=model,
+                    prompt=prompt,
+                    schema=schema,
+                    budget=budget,
+                    images=images,
                 )
             except TransientError as error:
                 last_error = error
@@ -86,9 +93,14 @@ class StructuredClient:
         prompt: str,
         schema: type[T],
         budget: Budget,
+        images: Sequence[bytes] = (),
     ) -> LLMResult[T]:
+        # Images cost tokens the text length does not show. The guess is only
+        # for the pre-call check; the provider's usage replaces it after the call.
         estimate = Usage(
-            tokens=len(prompt) // CHARS_PER_TOKEN + self._max_output_tokens,
+            tokens=len(prompt) // CHARS_PER_TOKEN
+            + IMAGE_TOKEN_ESTIMATE * len(images)
+            + self._max_output_tokens,
             calls=1,
         )
         spent = Usage()
@@ -102,6 +114,7 @@ class StructuredClient:
                 prompt=prompt,
                 schema=schema,
                 max_output_tokens=self._max_output_tokens,
+                images=images,
             )
             attempt = raw.usage + Usage(calls=1, seconds=time.monotonic() - started)
             # Logged before the budget check, so a call that crosses the limit is

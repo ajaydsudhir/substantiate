@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Any
 
 import litellm
 import pytest
@@ -83,4 +84,61 @@ def test_unpriced_model_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(LLMError, match="no price for unknown/model"):
         LiteLLMCompleter().complete(
             model="unknown/model", prompt="p", schema=Verdict, max_output_tokens=5
+        )
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"rest-of-image"
+
+
+def _capture_messages(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    seen: dict[str, Any] = {}
+
+    def fake_completion(**kwargs: object) -> litellm.ModelResponse:
+        seen.update(kwargs)
+        return fake_response('{"label": "supports"}', total_tokens=8)
+
+    monkeypatch.setattr(litellm_completer.litellm, "completion", fake_completion)
+    monkeypatch.setattr(litellm_completer.litellm, "completion_cost", lambda **_: 0.0)
+    return seen
+
+
+def test_text_only_request_keeps_plain_string_content(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen = _capture_messages(monkeypatch)
+
+    LiteLLMCompleter().complete(
+        model="m", prompt="Describe it.", schema=Verdict, max_output_tokens=50
+    )
+
+    assert seen["messages"] == [{"role": "user", "content": "Describe it."}]
+
+
+def test_png_is_sent_as_a_base64_data_uri(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = _capture_messages(monkeypatch)
+
+    LiteLLMCompleter().complete(
+        model="m",
+        prompt="Describe it.",
+        schema=Verdict,
+        max_output_tokens=50,
+        images=(PNG,),
+    )
+
+    content = seen["messages"][0]["content"]
+    assert content[0] == {"type": "text", "text": "Describe it."}
+    assert content[1]["type"] == "image_url"
+    assert content[1]["image_url"]["url"].startswith("data:image/png;base64,")
+
+
+def test_unsupported_image_type_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    _capture_messages(monkeypatch)
+
+    with pytest.raises(ValueError, match="PNG and JPEG"):
+        LiteLLMCompleter().complete(
+            model="m",
+            prompt="x",
+            schema=Verdict,
+            max_output_tokens=50,
+            images=(b"GIF89a....",),
         )

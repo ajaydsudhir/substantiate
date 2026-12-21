@@ -15,6 +15,7 @@ class CallRecord:
     prompt: str
     schema_name: str
     max_output_tokens: int
+    image_count: int = 0
 
 
 @dataclass
@@ -42,6 +43,7 @@ class ScriptedCompleter:
         prompt: str,
         schema: type[BaseModel],
         max_output_tokens: int,
+        images: Sequence[bytes] = (),
     ) -> RawCompletion:
         self.calls.append(
             CallRecord(
@@ -49,6 +51,7 @@ class ScriptedCompleter:
                 prompt=prompt,
                 schema_name=schema.__name__,
                 max_output_tokens=max_output_tokens,
+                image_count=len(images),
             )
         )
         if not self._queue:

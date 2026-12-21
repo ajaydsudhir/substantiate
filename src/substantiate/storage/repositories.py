@@ -1,15 +1,21 @@
 """Repositories convert between domain models and rows. They never commit:
 the caller owns the transaction."""
 
-from uuid import UUID
+from collections.abc import Sequence
+from uuid import UUID, uuid4
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from substantiate.domain.evidence import BoundingBox, Evidence, Source
+from substantiate.domain.evidence import BoundingBox, Evidence, Location, Source
 from substantiate.domain.independence import lineage_key
 from substantiate.domain.tiering import assign_tier
-from substantiate.storage.orm import EvidenceRow, SourceRow
+from substantiate.storage.orm import (
+    EMBEDDING_DIMENSION,
+    EvidenceOccurrenceRow,
+    EvidenceRow,
+    SourceRow,
+)
 
 
 def _source_from_row(row: SourceRow) -> Source:
@@ -95,12 +101,20 @@ class EvidenceRepository:
         )
         return _evidence_from_row(row) if row else None
 
-    def get_or_add(self, evidence: Evidence) -> tuple[Evidence, bool]:
+    def get_or_add(
+        self, evidence: Evidence, embedding: Sequence[float] | None = None
+    ) -> tuple[Evidence, bool]:
         """Return the stored evidence with this content hash, adding it if absent.
 
         The bool is True when a new row was added. A repeated passage, for
         example from a mirror of the same document, returns the first copy.
+        `embedding` is stored with a new row; it must have EMBEDDING_DIMENSION
+        values. The full-text index needs no value here: it is built on content.
         """
+        if embedding is not None and len(embedding) != EMBEDDING_DIMENSION:
+            raise ValueError(
+                f"embedding has {len(embedding)} values, expected {EMBEDDING_DIMENSION}"
+            )
         existing = self.get_by_hash(evidence.content_hash)
         if existing is not None:
             return existing, False
@@ -116,10 +130,45 @@ class EvidenceRepository:
                 bbox=_bbox_json(evidence.bbox),
                 extraction_method=evidence.extraction_method,
                 content_hash=evidence.content_hash,
+                embedding=list(embedding) if embedding is not None else None,
             )
         )
         self._session.flush()
         return evidence, True
+
+    def add_occurrence(
+        self,
+        evidence_id: UUID,
+        source_id: UUID,
+        location: Location,
+        bbox: BoundingBox | None,
+    ) -> bool:
+        """Record one place where stored evidence appears. True if newly recorded.
+
+        One place is (evidence, source, location): re-ingesting the same source
+        adds nothing, while the same text on another page adds a new place.
+        """
+        place = location.model_dump(mode="json")
+        found = self._session.scalar(
+            select(EvidenceOccurrenceRow.id).where(
+                EvidenceOccurrenceRow.evidence_id == evidence_id,
+                EvidenceOccurrenceRow.source_id == source_id,
+                EvidenceOccurrenceRow.location == place,
+            )
+        )
+        if found is not None:
+            return False
+        self._session.add(
+            EvidenceOccurrenceRow(
+                id=uuid4(),
+                evidence_id=evidence_id,
+                source_id=source_id,
+                location=place,
+                bbox=_bbox_json(bbox),
+            )
+        )
+        self._session.flush()
+        return True
 
 
 def _bbox_json(bbox: BoundingBox | None) -> dict[str, float] | None:

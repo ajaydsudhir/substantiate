@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -69,6 +70,7 @@ class Completer(Protocol):
         prompt: str,
         schema: type[BaseModel],
         max_output_tokens: int,
+        images: Sequence[bytes] = (),
     ) -> RawCompletion: ...
 
 
@@ -82,4 +84,5 @@ class LLMClient(Protocol):
         schema: type[T],
         tier: Tier,
         budget: Budget,
+        images: Sequence[bytes] = (),
     ) -> LLMResult[T]: ...

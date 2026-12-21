@@ -52,6 +52,7 @@ class BoundingBox(_Model):
 class Location(_Model):
     page: int | None = Field(default=None, ge=1)
     section: str | None = None
+    image_path: str | None = None  # relative to the page store; resolved in ingestion
 
 
 class Evidence(_Model):

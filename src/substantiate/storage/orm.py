@@ -91,6 +91,28 @@ class EvidenceRow(Base):
     embedding: Mapped[list[float] | None] = mapped_column(VECTOR(EMBEDDING_DIMENSION))
 
 
+class EvidenceOccurrenceRow(Base):
+    """Every place a passage appears. `evidence` keeps one row per content hash."""
+
+    __tablename__ = "evidence_occurrences"
+    __table_args__ = (
+        UniqueConstraint(
+            "evidence_id", "source_id", "location", name="uq_occurrence_place"
+        ),
+        {"schema": PERSISTENT},
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    evidence_id: Mapped[UUID] = mapped_column(
+        ForeignKey(f"{PERSISTENT}.evidence.id", ondelete="CASCADE"), index=True
+    )
+    source_id: Mapped[UUID] = mapped_column(
+        ForeignKey(f"{PERSISTENT}.sources.id"), index=True
+    )
+    location: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    bbox: Mapped[dict[str, float] | None] = mapped_column(JSONB)
+
+
 class InvestigationRow(Base):
     __tablename__ = "investigations"
     __table_args__ = {"schema": SESSION}

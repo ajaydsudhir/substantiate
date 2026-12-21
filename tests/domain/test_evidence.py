@@ -8,6 +8,7 @@ from substantiate.domain.enums import Modality, SourceType
 from substantiate.domain.evidence import (
     BoundingBox,
     Evidence,
+    Location,
     Source,
     content_hash,
     normalise_text,
@@ -104,3 +105,14 @@ def test_hash_ignores_whitespace_changes_only() -> None:
     assert content_hash("a  b\n c") == content_hash("a b c")
     assert content_hash("a b") != content_hash("a c")
     assert normalise_text("  x \t y  ") == "x y"
+
+
+def test_location_can_hold_a_page_store_path() -> None:
+    location = Location(page=3, section="Results", image_path="figures/x/crop.png")
+
+    assert location.image_path == "figures/x/crop.png"
+
+
+def test_location_still_refuses_unknown_fields() -> None:
+    with pytest.raises(ValidationError):
+        Location.model_validate({"page": 1, "unknown": "x"})

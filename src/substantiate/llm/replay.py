@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,15 +21,23 @@ def request_key(
     prompt: str,
     schema: type[BaseModel],
     max_output_tokens: int,
+    images: Sequence[bytes] = (),
 ) -> str:
-    """Hash of everything that can change a reply. Same inputs give the same key."""
+    """Hash of everything that can change a reply. Same inputs give the same key.
+
+    The `images` field is added only when there are images, so keys of text-only
+    requests recorded before images were supported stay valid.
+    """
+    request: dict[str, object] = {
+        "model": model,
+        "prompt": prompt,
+        "schema": schema.model_json_schema(),
+        "max_output_tokens": max_output_tokens,
+    }
+    if images:
+        request["images"] = [hashlib.sha256(image).hexdigest() for image in images]
     canonical = json.dumps(
-        {
-            "model": model,
-            "prompt": prompt,
-            "schema": schema.model_json_schema(),
-            "max_output_tokens": max_output_tokens,
-        },
+        request,
         sort_keys=True,
         separators=(",", ":"),
     )
@@ -58,12 +67,14 @@ class RecordReplayCompleter:
         prompt: str,
         schema: type[BaseModel],
         max_output_tokens: int,
+        images: Sequence[bytes] = (),
     ) -> RawCompletion:
         key = request_key(
             model=model,
             prompt=prompt,
             schema=schema,
             max_output_tokens=max_output_tokens,
+            images=images,
         )
         path = self.directory / f"{key}.json"
         if path.exists():
@@ -76,6 +87,7 @@ class RecordReplayCompleter:
             prompt=prompt,
             schema=schema,
             max_output_tokens=max_output_tokens,
+            images=images,
         )
         _write_atomic(path, raw)
         return raw

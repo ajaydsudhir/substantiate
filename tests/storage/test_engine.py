@@ -14,6 +14,10 @@ from substantiate.storage.engine import to_sqlalchemy_url
             "postgresql+psycopg://u:p@localhost/db",
             "postgresql+psycopg://u:p@localhost/db",
         ),
+        (
+            "postgres://u:p@localhost:5432/db",
+            "postgresql+psycopg://u:p@localhost:5432/db",
+        ),
         ("sqlite:///:memory:", "sqlite:///:memory:"),
     ],
 )
