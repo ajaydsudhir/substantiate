@@ -126,7 +126,14 @@ source_modules = [
     "substantiate.domain",
 ]
 forbidden_modules = [
-    "substantiate.**",
+    "substantiate.evaluation",
+    "substantiate.http_replay",
+    "substantiate.ingestion",
+    "substantiate.llm",
+    "substantiate.logging_setup",
+    "substantiate.orchestration",
+    "substantiate.settings",
+    "substantiate.storage",
 ]
 
 [[tool.importlinter.contracts]]
