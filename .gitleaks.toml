@@ -1,0 +1,7 @@
+# Scoped allowlist. The extended default rules stay on.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Pinned SHA-256 request-cache key in tests/llm/test_replay.py (a hash, not a credential)"
+regexes = ['''80b19e2ef0a7b9e0575338a5d39b85b6bc963de75a2ead67fcc6fe4071cb2621''']
