@@ -38,7 +38,7 @@ app = [
     "tenacity>=9.0.0",
 ]
 dev = [
-    "hypothesis>=6.173.2",
+    "hypothesis>=6.177.1",
     "import-linter>=2.18",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
