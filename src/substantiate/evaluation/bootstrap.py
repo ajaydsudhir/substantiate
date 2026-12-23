@@ -4,7 +4,7 @@ Seeded, so the same inputs and seed give the same interval.
 """
 
 import random
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 
@@ -63,4 +63,45 @@ def paired_bootstrap_difference(
         n_resamples=n_resamples,
         confidence=confidence,
         seed=seed,
+    )
+
+
+def bootstrap_statistic_ci[T](
+    items: Sequence[T],
+    statistic: Callable[[Sequence[T]], float | None],
+    *,
+    n_resamples: int = 2000,
+    confidence: float = 0.95,
+    seed: int = 0,
+) -> Interval:
+    """Percentile interval for any statistic of the items (for example macro-F1).
+
+    A statistic that is undefined for a resample returns None, and that resample
+    is left out. Undefined on the full sample is an error.
+    """
+    if not items:
+        raise ValueError("at least one item is required")
+    if not 0 < confidence < 1:
+        raise ValueError("confidence must be between 0 and 1")
+    point = statistic(items)
+    if point is None:
+        raise ValueError("the statistic is undefined on the full sample")
+    rng = random.Random(seed)
+    n = len(items)
+    defined = [
+        value
+        for value in (
+            statistic([items[rng.randrange(n)] for _ in range(n)])
+            for _ in range(n_resamples)
+        )
+        if value is not None
+    ]
+    if not defined:
+        raise ValueError("no resample defined the statistic")
+    defined.sort()
+    tail = (1 - confidence) / 2
+    return Interval(
+        mean=point,
+        low=_percentile(defined, tail),
+        high=_percentile(defined, 1 - tail),
     )

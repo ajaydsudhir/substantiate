@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 import pytest
 
 from substantiate.evaluation.bootstrap import (
@@ -54,3 +56,15 @@ def test_empty_and_mismatched_inputs_are_rejected() -> None:
         bootstrap_mean_ci([])
     with pytest.raises(ValueError, match="same length"):
         paired_bootstrap_difference([1.0], [1.0, 2.0])
+
+
+def test_statistic_bootstrap_skips_undefined_resamples() -> None:
+    from substantiate.evaluation.bootstrap import bootstrap_statistic_ci
+
+    def mean_if_mixed(values: Sequence[float]) -> float | None:
+        return sum(values) / len(values) if len(set(values)) > 1 else None
+
+    interval = bootstrap_statistic_ci([0.0, 1.0, 1.0, 0.0, 1.0], mean_if_mixed, seed=3)
+    assert interval.low <= interval.mean <= interval.high
+    with pytest.raises(ValueError, match="undefined on the full sample"):
+        bootstrap_statistic_ci([1.0, 1.0], mean_if_mixed)
