@@ -16,6 +16,7 @@ from substantiate.domain.budget import Budget, Usage
 from substantiate.domain.enums import SourceTier
 from substantiate.domain.evidence import Source
 from substantiate.domain.tiering import assign_tier
+from substantiate.llm.guards import neutralise
 from substantiate.llm.types import (
     LLMClient,
     LLMError,
@@ -25,6 +26,7 @@ from substantiate.llm.types import (
 
 PROMPT_VERSION: Final = "credibility-v1"
 NO_RATIONALE: Final = "No model rationale: the model reply was not valid."
+_TAGS: Final = ("source_type", "origin", "publisher")
 
 PROMPT = """Explain in one or two sentences what kind of source this is and why it
 cannot be placed in a credibility tier from its type alone. Do not rate it.
@@ -63,8 +65,8 @@ def assess_source(
         result = client.generate(
             prompt=PROMPT.format(
                 source_type=source.source_type.value,
-                origin=source.origin,
-                publisher=source.publisher or "(none)",
+                origin=neutralise(source.origin, _TAGS),
+                publisher=neutralise(source.publisher or "(none)", _TAGS),
             ),
             schema=SourceRationale,
             tier=Tier.CHEAP,

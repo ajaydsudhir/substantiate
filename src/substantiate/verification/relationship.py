@@ -18,6 +18,7 @@ from substantiate.domain.enums import (
     VerificationStatus,
 )
 from substantiate.domain.evidence import Evidence
+from substantiate.llm.guards import neutralise
 from substantiate.llm.types import (
     LLMClient,
     LLMError,
@@ -33,6 +34,7 @@ PROMPT_VERSION_EVIDENCE_FIRST: Final = "verify-v1-evidence-first"
 # on about a third of SciClaimEval pairs (30/30 parsed at 2048). Failures at
 # the cap are the cap's fault, so the cap is not a candidate-model property.
 VERIFIER_MAX_OUTPUT_TOKENS: Final = 2048
+_TAGS: Final = ("claim", "evidence")
 
 # The status a verdict gives the claim. Only a verdict that states the claim is
 # supported counts as supported; a partial match is reported as partial.
@@ -92,8 +94,9 @@ def prompt_version_for(*, evidence_first: bool) -> str:
 def build_prompt(
     claim: Claim, evidence: Evidence, *, evidence_first: bool = False
 ) -> str:
-    claim_block = f"<claim>{claim.text}</claim>"
-    evidence_block = f"<evidence>{evidence.content}</evidence>"
+    # Fetched text can try to close its block; neutralise() keeps it inside.
+    claim_block = f"<claim>{neutralise(claim.text, _TAGS)}</claim>"
+    evidence_block = f"<evidence>{neutralise(evidence.content, _TAGS)}</evidence>"
     blocks = (
         f"{evidence_block}\n{claim_block}"
         if evidence_first
