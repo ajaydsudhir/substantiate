@@ -23,6 +23,13 @@ Chosen option: "Map binary labels to `supports` and `contradicts`, flag the othe
 | SciClaimEval task 1 | `Supported` | `supports` | Not lossy |
 | SciClaimEval task 1 | `Refuted` | `contradicts` | Lossy, same reason as SciVer |
 | SciClaimEval task 2 | `evidence_id_1` or `evidence_id_2` | not a relationship label | Pairwise evidence selection. A separate task type with its own metric (accuracy), not mapped to the six types |
+| SciFact | `SUPPORT` | `supports` | Not lossy. Rationale sentences are the evidence (phase 7, commit 129) |
+| SciFact | `CONTRADICT` | `contradicts` | Not lossy |
+| SciFact | no evidence (NOT_ENOUGH_INFO in the paper) | not mapped | Skipped, not labelled `insufficient information`: a claim with no rationale has no evidence to pair with. Test labels are hidden, so only train and dev are used |
+
+(Amended in phase 7: the SciFact rows were added when its adapter was built, commit 129. They are direct labels, so no lossy flag applies.)
+
+(Amended in phase 7, commit 128: MuSciClaims has a loader, `evaluation/musciclaims.py`, because plan row 128 asks for one. Its evidence is the figure image only, so the text verifier cannot score any of its pairs. The calibration report lists it with 0 scored pairs and all pairs counted as image-only. Its labels are SUPPORT (direct) and CONTRADICT (lossy: each contradicting claim is an edited copy of a supporting one). Licence is still not established, so MuSciClaims results must not be reported as a benchmark score.)
 
 The four types with no source label (`partially supports`, `contextualizes`, `does not address`, `insufficient information`) are reported as not measured for these datasets. Their absence is a limitation of the calibration, not a result.
 
@@ -40,7 +47,8 @@ The four types with no source label (`partially supports`, `contextualizes`, `do
 | SciFact | Eval-only, verifier calibration | 1,261 / 450 / 300 claims | see licence clauses |
 | FreshQA | Eval-only, temporal relevance | not stated | keep a dated snapshot |
 | MRMR | Supplementary, not in MVP | 1,435 to 1,502 examples | none |
-| MuSciClaims, PAT-Questions | Dropped | not used | licence not established |
+| MuSciClaims | Loader only; reported as 0 scored pairs (amended, see below) | 1,010 labelled pairs (test split) | licence not established |
+| PAT-Questions | Dropped | not used | licence not established |
 
 SciVer's test labels are public in `testset.json`. The benchmark therefore cannot claim a hidden test set. Calibration results must say so.
 
