@@ -148,6 +148,31 @@ source_modules = [
 forbidden_modules = [
     "litellm",
 ]
-ignore_imports = [
+ignored_imports = [
     "substantiate.llm.** -> litellm",
+]
+
+[[tool.importlinter.contracts]]
+id = "langgraph"
+name = "Only the orchestration package imports langgraph"
+type = "forbidden"
+# Direct imports only: evaluation may use orchestration's graph (B4 to B6 are built on
+# it), but no module outside orchestration may import langgraph itself.
+allow_indirect_imports = true
+# Every package except orchestration. A new top-level package must be added here.
+source_modules = [
+    "substantiate.agents",
+    "substantiate.domain",
+    "substantiate.evaluation",
+    "substantiate.http_replay",
+    "substantiate.ingestion",
+    "substantiate.llm",
+    "substantiate.logging_setup",
+    "substantiate.retrieval",
+    "substantiate.settings",
+    "substantiate.storage",
+    "substantiate.verification",
+]
+forbidden_modules = [
+    "langgraph",
 ]

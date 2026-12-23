@@ -1,0 +1,157 @@
+"""Investigation state for the LangGraph graph (ADR 0009).
+
+The orchestrator owns all state. A node returns only the keys it changes.
+Lists that parallel workers write to use `operator.add`, so results join in
+arrival order. Every other key has one writer per step. The domain models are
+the record: this state holds them while a run is in progress, and
+`investigation_from_state` maps the run to the domain `Investigation`.
+
+Only this package imports LangGraph (architecture section 3, import-linter contract).
+"""
+
+import operator
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import Annotated, Final, TypedDict
+from uuid import UUID
+
+from substantiate.agents.interfaces import Finding
+from substantiate.domain.budget import Budget, Limits, Usage
+from substantiate.domain.claims import Claim, EvidenceRelationship
+from substantiate.domain.enums import Modality, QueryType, SourceType
+from substantiate.domain.investigation import (
+    EvidenceBundle,
+    Investigation,
+    InvestigationStatus,
+    TraceEvent,
+)
+
+# The round in which a claim left INSUFFICIENT gets its one retry (sufficiency rule, 1).
+# Dispatch searches it then; assess treats the claim as retried from then on.
+RETRY_ROUND: Final = 2
+
+
+class BudgetExhausted(Exception):
+    """Nothing is left of the investigation limits for another call."""
+
+
+@dataclass(frozen=True)
+class SourceFacts:
+    """What the assess node needs to know about one stored evidence item's source."""
+
+    origin: str
+    source_type: SourceType
+    modality: Modality
+    published_on: date | None
+
+
+def _merge_sources(
+    old: Mapping[UUID, SourceFacts], new: Mapping[UUID, SourceFacts]
+) -> dict[UUID, SourceFacts]:
+    return {**old, **new}
+
+
+class InvestigationState(TypedDict, total=False):
+    investigation_id: UUID
+    session_id: UUID
+    query: str
+    query_type: QueryType
+    claims: list[Claim]
+    limits: Limits
+    iteration: int
+    iteration_limit: int
+    # Each node adds the usage it spent. A reducer keeps parallel updates correct.
+    spent: Annotated[Usage, operator.add]
+    bundles: Annotated[list[EvidenceBundle], operator.add]
+    # (claim id, evidence id) pairs that workers found this run; verify reads them.
+    retrieved: Annotated[list[tuple[UUID, UUID]], operator.add]
+    sources: Annotated[dict[UUID, SourceFacts], _merge_sources]
+    # Claims the investigate node has searched for (contradiction, commit 160).
+    investigated: Annotated[list[UUID], operator.add]
+    # Claims whose newest supporting source is too old. Set by assess each round.
+    stale: list[UUID]
+    # Claims the refresh node has searched for (outdated evidence, commit 161).
+    refreshed: Annotated[list[UUID], operator.add]
+    # Set by the assess node each round: the decision and why.
+    outcome: str
+    # The advisory check's answer from the last assess, or None when it did not run.
+    # The answer node reads it, so a "no" still counts when the loop stops.
+    advisory_passed: bool | None
+    open_gaps: list[str]
+    # Set by the answer node: the status name and the text shown to the user.
+    answer_status: str
+    answer: str
+    # Evidence items this round that were not known before. -1 before round one.
+    new_sources: int
+    findings: Annotated[list[Finding], operator.add]
+    relationships: Annotated[list[EvidenceRelationship], operator.add]
+    gaps: Annotated[list[str], operator.add]
+    trace: Annotated[list[TraceEvent], operator.add]
+
+
+def initial_state(
+    *,
+    investigation_id: UUID,
+    session_id: UUID,
+    query: str,
+    limits: Limits,
+    iteration_limit: int,
+) -> InvestigationState:
+    if iteration_limit < 1:
+        raise ValueError("iteration_limit must be at least 1")
+    if not query.strip():
+        raise ValueError("query must not be blank")
+    return InvestigationState(
+        investigation_id=investigation_id,
+        session_id=session_id,
+        query=query,
+        claims=[],
+        limits=limits,
+        spent=Usage(),
+        iteration=0,
+        iteration_limit=iteration_limit,
+    )
+
+
+def remaining(state: InvestigationState, *, parts: int = 1) -> Budget:
+    """A zero-spend budget for one node: what is left, split into `parts` shares.
+
+    A node spends from this budget and returns its usage as `spent`; the reducer
+    adds it up. Parallel nodes each take one share, so together they cannot pass
+    the investigation limits. Raises BudgetExhausted when a share would be empty.
+    """
+    if parts < 1:
+        raise ValueError("parts must be at least 1")
+    limits = state["limits"]
+    spent = state.get("spent", Usage())
+    tokens = (limits.max_tokens - spent.tokens) // parts
+    calls = (limits.max_calls - spent.calls) // parts
+    cost = (limits.max_cost_usd - spent.cost_usd) / parts
+    seconds = (limits.max_seconds - spent.seconds) / parts
+    if tokens < 1 or calls < 1 or cost <= 0 or seconds <= 0:
+        raise BudgetExhausted("investigation budget is used up")
+    return Budget(
+        limits=Limits(
+            max_tokens=tokens,
+            max_cost_usd=cost,
+            max_calls=calls,
+            max_seconds=seconds,
+        )
+    )
+
+
+def investigation_from_state(
+    state: InvestigationState,
+    *,
+    created_at: datetime,
+    status: InvestigationStatus,
+) -> Investigation:
+    return Investigation(
+        id=state["investigation_id"],
+        session_id=state["session_id"],
+        query=state["query"],
+        query_type=state.get("query_type"),
+        status=status,
+        created_at=created_at,
+    )
