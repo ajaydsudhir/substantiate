@@ -1,0 +1,141 @@
+"""The investigation graph: the nodes of this package, wired as ADR 0009 describes.
+
+    interpret -> decompose -> reuse -> plan
+    plan -> one worker per (open claim, worker) via Send, or straight to assess
+    worker -> verify (plain edges: verify runs once after every worker of the round)
+    verify -> assess
+    assess -> refresh | investigate | plan | answer   (route_after_followups)
+    refresh, investigate -> verify
+    answer -> end
+
+The graph has no model or provider code of its own. Callers pass the client, the
+workers, and the loader, so tests use fakes and the API uses the real ones.
+"""
+
+from collections.abc import Callable, Mapping, Sequence
+from datetime import date
+from typing import Any
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
+
+from substantiate.agents.interfaces import Worker
+from substantiate.domain.claims import EvidenceRelationship
+from substantiate.llm.types import LLMClient
+from substantiate.orchestration.answer import answer_node
+from substantiate.orchestration.assess import (
+    ANSWER_NODE,
+    PLAN_NODE,
+    assess_node,
+    route_after_assess,
+)
+from substantiate.orchestration.contradiction import (
+    INVESTIGATE_NODE,
+    investigate_node,
+)
+from substantiate.orchestration.dispatch import (
+    ASSESS_NODE,
+    TEXT_WORKERS,
+    VISUAL_WORKER,
+    dispatch,
+    plan_node,
+)
+from substantiate.orchestration.intake import decompose_node, interpret_node
+from substantiate.orchestration.refresh import (
+    REFRESH_NODE,
+    refresh_node,
+    route_after_followups,
+    stale_claims,
+)
+from substantiate.orchestration.session_context import reuse_node
+from substantiate.orchestration.state import InvestigationState
+from substantiate.orchestration.work import (
+    EvidenceLoader,
+    VisualFor,
+    verify_node,
+    worker_node,
+)
+
+VERIFY_NODE = "verify"
+REUSE_NODE = "reuse"
+WORKER_NAMES: tuple[str, ...] = (*TEXT_WORKERS, VISUAL_WORKER)
+
+
+def route_without_investigation(state: InvestigationState) -> str:
+    """Route out of assess when the contradiction node is left out."""
+    if stale_claims(state):
+        return REFRESH_NODE
+    return route_after_assess(state)
+
+
+def _add_node(graph: Any, name: str, node: Callable[..., Any]) -> None:
+    # Worker and verify nodes take a Send payload or typed state; ty rejects that
+    # against a TypedDict graph (see spikes/langgraph_worker.py). Runtime is fine.
+    graph.add_node(name, node)
+
+
+def build_graph(
+    *,
+    client: LLMClient,
+    workers: Mapping[str, Worker],
+    load: EvidenceLoader,
+    today: Callable[[], date],
+    prior: Sequence[tuple[str, EvidenceRelationship]] = (),
+    visual_for: VisualFor | None = None,
+    investigate_contradictions: bool = True,
+) -> CompiledStateGraph:
+    """Compile the graph. `workers` needs one worker per name in WORKER_NAMES.
+
+    `investigate_contradictions=False` leaves out the investigate node (B5 in the
+    evaluation); contradicted claims then go straight to the answer.
+    """
+    missing = [name for name in WORKER_NAMES if name not in workers]
+    if missing:
+        raise ValueError(f"no worker for: {', '.join(missing)}")
+    web = workers["web"]
+
+    graph = StateGraph(InvestigationState)  # ty: ignore[invalid-argument-type]
+    _add_node(graph, "interpret", interpret_node(client))
+    _add_node(graph, "decompose", decompose_node(client))
+    _add_node(graph, REUSE_NODE, reuse_node(prior, load))
+    _add_node(graph, PLAN_NODE, plan_node)
+    for name in WORKER_NAMES:
+        _add_node(
+            graph,
+            name,
+            worker_node(
+                workers[name],
+                visual_for=visual_for if name == VISUAL_WORKER else None,
+            ),
+        )
+    _add_node(graph, VERIFY_NODE, verify_node(client, load))
+    _add_node(graph, ASSESS_NODE, assess_node(client, today=today))
+    if investigate_contradictions:
+        _add_node(graph, INVESTIGATE_NODE, investigate_node(web))
+    _add_node(graph, REFRESH_NODE, refresh_node(web))
+    _add_node(graph, ANSWER_NODE, answer_node(today=today))
+
+    graph.add_edge(START, "interpret")
+    graph.add_edge("interpret", "decompose")
+    graph.add_edge("decompose", REUSE_NODE)
+    graph.add_edge(REUSE_NODE, PLAN_NODE)
+    graph.add_conditional_edges(PLAN_NODE, dispatch, [*WORKER_NAMES, ASSESS_NODE])
+    for name in WORKER_NAMES:
+        graph.add_edge(name, VERIFY_NODE)
+    graph.add_edge(VERIFY_NODE, ASSESS_NODE)
+    if investigate_contradictions:
+        graph.add_conditional_edges(
+            ASSESS_NODE,
+            route_after_followups,
+            [REFRESH_NODE, INVESTIGATE_NODE, PLAN_NODE, ANSWER_NODE],
+        )
+        graph.add_edge(INVESTIGATE_NODE, VERIFY_NODE)
+    else:
+        graph.add_conditional_edges(
+            ASSESS_NODE,
+            route_without_investigation,
+            [REFRESH_NODE, PLAN_NODE, ANSWER_NODE],
+        )
+    graph.add_edge(REFRESH_NODE, VERIFY_NODE)
+    graph.add_edge(ANSWER_NODE, END)
+    return graph.compile()

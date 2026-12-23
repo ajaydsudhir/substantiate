@@ -1,0 +1,173 @@
+from datetime import date
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.domain.budget import Budget, Limits, Usage
+from substantiate.domain.enums import (
+    AnswerStatus,
+    Modality,
+    SourceType,
+    VerificationStatus,
+)
+from substantiate.domain.evidence import Evidence, content_hash
+from substantiate.domain.investigation import EvidenceBundle, Stage
+from substantiate.llm.client import StructuredClient
+from substantiate.llm.fake import ScriptedCompleter
+from substantiate.llm.types import Tier
+from substantiate.orchestration.graph import build_graph
+from substantiate.orchestration.run import run_investigation
+from substantiate.orchestration.state import SourceFacts
+
+TODAY = date(2026, 12, 1)
+CHEAP = ("openai/gpt-6-luna",)
+STRONG = ("openai/strong-model",)
+QUERY = "does tool X support JSON output"
+CLAIM = "Tool X supports JSON output."
+PASSAGE = "Tool X returns JSON when asked."
+PASSAGE_2 = "The Tool X manual lists a JSON output option."
+INTERPRET = '{"query_type": "verification", "rationale": "checks a capability"}'
+DECOMPOSE = (
+    '{"claims": [{"text": "Tool X supports JSON output.", "claim_type": "capability"}]}'
+)
+SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
+ADVISORY_YES = '{"answers_query": true, "reason": "the claim answers the query"}'
+LIMITS = Limits(
+    max_tokens=1_000_000,
+    max_cost_usd=Decimal("10"),
+    max_calls=500,
+    max_seconds=1000.0,
+)
+
+
+class FixedWorker:
+    """Returns the given evidence ids (possibly none), charging one call."""
+
+    def __init__(self, name: str, evidence_ids: tuple[UUID, ...]) -> None:
+        self.name = name
+        self._ids = evidence_ids
+
+    def run(self, task: WorkerTask, *, budget: Budget) -> WorkerRun:
+        budget = budget.charge(Usage(calls=1, cost_usd=Decimal("0.01")))
+        bundle = EvidenceBundle(
+            investigation_id=task.investigation_id,
+            worker=self.name,
+            evidence_ids=self._ids,
+            rationale="search",
+        )
+        return WorkerRun(bundle=bundle, budget=budget)
+
+
+def _item(passage: str, origin: str) -> tuple[Evidence, SourceFacts]:
+    item = Evidence(
+        id=uuid4(),
+        source_id=uuid4(),
+        content=passage,
+        modality=Modality.TEXT,
+        extraction_method="test",
+        content_hash=content_hash(passage),
+    )
+    facts = SourceFacts(
+        origin=origin,
+        source_type=SourceType.PEER_REVIEWED_PAPER,
+        modality=Modality.TEXT,
+        published_on=date(2026, 6, 1),
+    )
+    return item, facts
+
+
+def _loader(*items: tuple[Evidence, SourceFacts]):
+    table = {item.id: (item, facts) for item, facts in items}
+
+    def load(ids):
+        return {eid: table[eid] for eid in ids if eid in table}
+
+    return load
+
+
+def _client(replies: list[str]) -> tuple[StructuredClient, ScriptedCompleter]:
+    completer = ScriptedCompleter(replies)
+    client = StructuredClient(
+        completer=completer,
+        models={Tier.CHEAP: CHEAP, Tier.STRONG: STRONG},
+        max_attempts=1,
+    )
+    return client, completer
+
+
+def _workers(web: tuple[UUID, ...], scholarly: tuple[UUID, ...]):
+    return {
+        "web": FixedWorker("web", web),
+        "scholarly": FixedWorker("scholarly", scholarly),
+        "multimodal": FixedWorker("multimodal", ()),
+    }
+
+
+def test_two_independent_sources_run_end_to_end_to_a_strong_answer() -> None:
+    first, first_facts = _item(PASSAGE, "doi:10.1000/tool-x-paper")
+    second, second_facts = _item(PASSAGE_2, "doi:10.1000/tool-x-docs")
+    # interpret, decompose, two cheap verdicts per pair (both orders), advisory
+    client, completer = _client(
+        [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, SUPPORTS, SUPPORTS, ADVISORY_YES]
+    )
+    graph = build_graph(
+        client=client,
+        workers=_workers((first.id,), (second.id,)),
+        load=_loader((first, first_facts), (second, second_facts)),
+        today=lambda: TODAY,
+    )
+
+    result = run_investigation(QUERY, limits=LIMITS, iteration_limit=3, graph=graph)
+
+    assert result.answer_status is AnswerStatus.STRONG
+    assert result.answer.startswith("Verified:")
+    assert CLAIM in result.answer
+    assert result.claims[0].verification_status is VerificationStatus.SUPPORTED
+    assert len(completer.calls) == 7  # every scripted reply was used
+    stages = {event.stage for event in result.trace}
+    assert {
+        Stage.INTERPRET,
+        Stage.DECOMPOSE,
+        Stage.PLAN,
+        Stage.VERIFY,
+        Stage.ASSESS,
+        Stage.ANSWER,
+    } <= stages
+    assert result.spent.calls >= 2  # the two workers that were sent
+
+
+def test_one_source_stops_after_the_round_that_found_nothing_new() -> None:
+    # The verification query needs two independent sources; one is found.
+    only, facts = _item(PASSAGE, "doi:10.1000/tool-x-paper")
+    client, _ = _client([INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS])
+    graph = build_graph(
+        client=client,
+        workers=_workers((only.id,), ()),
+        load=_loader((only, facts)),
+        today=lambda: TODAY,
+    )
+
+    result = run_investigation(QUERY, limits=LIMITS, iteration_limit=5, graph=graph)
+
+    assert result.answer_status is AnswerStatus.LIMITED
+    assert "needs 2 independent sources, has 1" in result.answer
+    rounds = [e for e in result.trace if e.stage is Stage.PLAN]
+    assert len(rounds) == 2  # round 2 searched nothing, so the loop stopped there
+
+
+def test_no_evidence_still_ends_with_an_answer() -> None:
+    # Nothing is found: the loop stalls in round one and the answer says so.
+    client, completer = _client([INTERPRET, DECOMPOSE])
+    graph = build_graph(
+        client=client,
+        workers=_workers((), ()),
+        load=_loader(),
+        today=lambda: TODAY,
+    )
+
+    result = run_investigation(QUERY, limits=LIMITS, iteration_limit=2, graph=graph)
+
+    assert result.answer_status is AnswerStatus.NONE
+    assert result.answer.startswith("No verified answer:")
+    assert len(completer.calls) == 2  # no verification calls were needed
+    assert "Gaps:" in result.answer  # the unanswered claim is listed, not dropped
