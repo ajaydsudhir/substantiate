@@ -327,7 +327,7 @@ def run_dev(
     }
 
 
-def _knowledge_base(
+def knowledge_base(
     session: Session, doc_for_origin: dict[str, str]
 ) -> tuple[list[IndexedEvidence], dict[UUID, str]]:
     """Index every evidence row, and map each row to its `doc|page` key."""
@@ -416,7 +416,7 @@ def main(argv: list[str] | None = None) -> int:
 
     engine = make_engine(Settings().database_url)
     with Session(engine) as session:
-        kb, key_of = _knowledge_base(session, doc_for_origin)
+        kb, key_of = knowledge_base(session, doc_for_origin)
         embedder = SentenceTransformerEmbedder()
         dense = DenseRetriever(session, embedder)
         keyword = Bm25Retriever(kb)
