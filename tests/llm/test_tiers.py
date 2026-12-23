@@ -10,7 +10,8 @@ from substantiate.llm.types import Tier
 def test_shipped_file_maps_hosted_tiers_to_ordered_models() -> None:
     tiers = load_tier_models()
 
-    assert tiers[Tier.CHEAP] == ("gemini/gemini-2.5-flash-lite",)
+    # Cheap tier: ADR 0012 rule applied to the phase 7 verifier comparison.
+    assert tiers[Tier.CHEAP] == ("openai/gpt-6-luna",)
     assert tiers[Tier.STRONG][0] == "anthropic/claude-haiku-5-5"
     assert all(models for models in tiers.values())
 

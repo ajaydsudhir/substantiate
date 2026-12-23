@@ -1,16 +1,17 @@
 # Model ids for each tier, in fallback order. Ids use LiteLLM provider prefixes.
-# These are the starting choices from architecture section 7. Measured choices
-# replace them (plan commit 141, ADR 0012). The local tier is absent until the
-# bake-off in ADR 0004 passes.
+# Cheap and strong are measured choices (plan commit 141, ADR 0012). Vision keeps
+# its starting choice from architecture section 7 (ADR 0008). The local tier is absent
+# until the bake-off in ADR 0004 passes.
 tiers:
   cheap:
+    # Chosen by the rule in ADR 0012 (verifier comparison, docs/results/verifier.md).
     models:
-      - gemini/gemini-2.5-flash-lite
+      - openai/gpt-6-luna
   vision:
     models:
       - gemini/gemini-2.5-flash-lite
   strong:
     models:
       - anthropic/claude-haiku-5-5
-      # Id from spike 23. Not yet confirmed by a live call.
+      # Id from spike 23. Live-confirmed by the phase 7 comparison (210 calls, no failures).
       - openai/gpt-6-luna
