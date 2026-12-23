@@ -1,0 +1,99 @@
+"""Application factory. Routes are added by the modules that own them."""
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from decimal import Decimal
+
+from fastapi import APIRouter, Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import Engine
+
+from substantiate.api.deps import utc_now
+from substantiate.api.export import router as export_router
+from substantiate.api.investigations import router as investigations_router
+from substantiate.api.reading import router as reading_router
+from substantiate.api.security import (
+    BodySizeLimit,
+    RateLimiter,
+    rate_limit,
+    require_api_key,
+)
+from substantiate.api.service import InvestigationService, RunInvestigation
+from substantiate.api.sessions import router as sessions_router
+from substantiate.api.tracing import RequestIdMiddleware
+from substantiate.ingestion.page_store import PageStore
+from substantiate.logging_setup import configure_logging
+
+API_PREFIX = "/v1"
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncGenerator[None]:
+    configure_logging()
+    yield
+
+
+def _health_router() -> APIRouter:
+    router = APIRouter(tags=["health"])
+
+    @router.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return router
+
+
+def create_app(
+    engine: Engine | None = None,
+    *,
+    runner: RunInvestigation | None = None,
+    page_store: PageStore | None = None,
+    api_keys: frozenset[str] = frozenset(),
+    cors_origins: tuple[str, ...] = (),
+    max_body_bytes: int = 16_384,
+    rate_limit_per_minute: int | None = None,
+    investigation_cost_cap_usd: Decimal | None = None,
+) -> FastAPI:
+    """Without an engine, routes that need the database answer 503.
+
+    Without a runner, asking a question answers 503. Without a page store, page
+    images answer 404.
+    """
+    app = FastAPI(
+        title="Substantiate",
+        version="0.1.0",
+        description="Evidence-centric research API: answers with checked citations.",
+        lifespan=_lifespan,
+    )
+    app.state.engine = engine
+    app.state.clock = utc_now
+    app.state.page_store = page_store
+    app.state.api_keys = frozenset(api_keys)
+    app.state.cost_cap_usd = investigation_cost_cap_usd
+    app.state.rate_limiter = (
+        RateLimiter(limit=rate_limit_per_minute)
+        if rate_limit_per_minute is not None
+        else None
+    )
+    if cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(cors_origins),
+            allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+            allow_headers=["Content-Type", "X-API-Key"],
+            expose_headers=["X-Request-ID"],
+        )
+    app.add_middleware(BodySizeLimit, max_bytes=max_body_bytes)
+    app.add_middleware(RequestIdMiddleware)
+    app.state.investigations = (
+        InvestigationService(engine, runner)
+        if engine is not None and runner is not None
+        else None
+    )
+    app.include_router(_health_router(), prefix=API_PREFIX)
+    guarded = [Depends(require_api_key), Depends(rate_limit)]
+    app.include_router(sessions_router, prefix=API_PREFIX, dependencies=guarded)
+    app.include_router(investigations_router, prefix=API_PREFIX, dependencies=guarded)
+    app.include_router(reading_router, prefix=API_PREFIX, dependencies=guarded)
+    app.include_router(export_router, prefix=API_PREFIX, dependencies=guarded)
+    return app
