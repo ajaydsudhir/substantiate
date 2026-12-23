@@ -64,7 +64,7 @@ class AnswerStatus(StrEnum):
 
 
 class QueryType(StrEnum):
-    FACTUAL = "factual"
-    COMPARATIVE = "comparative"
-    TEMPORAL = "temporal"
-    EXPLORATORY = "exploratory"
+    COMPARISON = "comparison"
+    VERIFICATION = "verification"
+    SYNTHESIS = "synthesis"
+    CAPABILITY_CHECK = "capability_check"
