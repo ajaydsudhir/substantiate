@@ -1,0 +1,82 @@
+"""Intake nodes: interpret the query, then decompose it into claims (architecture 4.1).
+
+Both nodes are serial and spend from `remaining(state)`. A model failure is not
+caught here: without a query type or claims the investigation cannot continue,
+so the error reaches the entry point, which records the run as failed.
+"""
+
+from collections.abc import Callable
+from decimal import Decimal
+from typing import Any
+from uuid import uuid4
+
+from substantiate.domain.investigation import Stage, TraceEvent
+from substantiate.llm.types import LLMClient
+from substantiate.orchestration.state import InvestigationState, remaining
+from substantiate.verification.decompose import decompose, to_claims
+from substantiate.verification.interpret import interpret
+
+Node = Callable[[InvestigationState], dict[str, Any]]
+
+
+def trace_event(
+    state: InvestigationState,
+    stage: Stage,
+    decision: dict[str, Any],
+    cost_usd: Decimal,
+) -> TraceEvent:
+    """One decision in the trace. `sequence` follows the trace written so far."""
+    return TraceEvent(
+        id=uuid4(),
+        investigation_id=state["investigation_id"],
+        sequence=len(state.get("trace", [])),
+        stage=stage,
+        decision=decision,
+        cost_usd=cost_usd,
+    )
+
+
+def interpret_node(client: LLMClient) -> Node:
+    def node(state: InvestigationState) -> dict[str, Any]:
+        budget = remaining(state)
+        result = interpret(state["query"], client=client, budget=budget)
+        return {
+            "query_type": result.output.query_type,
+            "spent": result.budget.spent,
+            "trace": [
+                trace_event(
+                    state,
+                    Stage.INTERPRET,
+                    {"query_type": result.output.query_type.value},
+                    result.budget.spent.cost_usd,
+                )
+            ],
+        }
+
+    return node
+
+
+def decompose_node(client: LLMClient) -> Node:
+    def node(state: InvestigationState) -> dict[str, Any]:
+        query_type = state["query_type"]  # set by the interpret node
+        budget = remaining(state)
+        result = decompose(state["query"], query_type, client=client, budget=budget)
+        claims = to_claims(
+            result.output,
+            query_type=query_type,
+            investigation_id=state["investigation_id"],
+        )
+        return {
+            "claims": claims,
+            "spent": result.budget.spent,
+            "trace": [
+                trace_event(
+                    state,
+                    Stage.DECOMPOSE,
+                    {"claims": len(claims)},
+                    result.budget.spent.cost_usd,
+                )
+            ],
+        }
+
+    return node
