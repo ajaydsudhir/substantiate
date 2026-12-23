@@ -38,6 +38,9 @@ app = [
     "sqlalchemy>=2.1.10",
     "structlog>=26.1.0",
     "tenacity>=9.0.0",
+    "fastapi>=0.135",
+    "uvicorn>=0.35",
+    "gradio>=5.50",
 ]
 dev = [
     "hypothesis>=6.177.1",
@@ -162,6 +165,7 @@ allow_indirect_imports = true
 # Every package except orchestration. A new top-level package must be added here.
 source_modules = [
     "substantiate.agents",
+    "substantiate.api",
     "substantiate.domain",
     "substantiate.evaluation",
     "substantiate.http_replay",
@@ -171,6 +175,7 @@ source_modules = [
     "substantiate.retrieval",
     "substantiate.settings",
     "substantiate.storage",
+    "substantiate.ui",
     "substantiate.verification",
 ]
 forbidden_modules = [
