@@ -21,7 +21,7 @@ STATEMENTS: Final[dict[AnswerStatus, str]] = {
     AnswerStatus.STRONG: "Verified: every claim is supported by primary evidence.",
     AnswerStatus.LIMITED: "Partly verified: some claims are not fully supported.",
     AnswerStatus.CONTRADICTORY: (
-        "Sources disagree on at least one claim. Both sides are shown."
+        "Sources disagree on at least one claim. Only supporting sources are cited."
     ),
     AnswerStatus.OUTDATED: (
         "Outdated: the evidence is older than the period the claim covers."
