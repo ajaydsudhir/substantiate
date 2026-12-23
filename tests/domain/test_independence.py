@@ -78,3 +78,15 @@ def test_corroboration_counts_distinct_origins() -> None:
 
     assert corroboration_count(sources) == 3
     assert corroboration_count([]) == 0
+
+
+def test_arxiv_links_with_www_or_no_scheme_are_the_same_work() -> None:
+    # Found by the failure-mode suite: these spellings used to count as two works.
+    keys = {
+        lineage_key("arxiv:2401.00001"),
+        lineage_key("https://arxiv.org/abs/2401.00001"),
+        lineage_key("https://www.arxiv.org/abs/2401.00001"),
+        lineage_key("arxiv.org/pdf/2401.00001"),
+        lineage_key("https://arxiv.org/abs/2401.00001v2"),
+    }
+    assert keys == {"arxiv:2401.00001"}

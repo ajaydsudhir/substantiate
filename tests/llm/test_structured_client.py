@@ -289,3 +289,20 @@ def test_images_reach_the_completer_and_are_counted_in_the_estimate() -> None:
     )
 
     assert completer.calls[0].image_count == 1
+
+
+def test_malformed_reply_error_names_the_field_not_the_reply_text() -> None:
+    import pytest
+    from pydantic import BaseModel
+
+    from substantiate.llm.client import parse_output
+    from substantiate.llm.types import MalformedOutputError
+
+    class Verdict(BaseModel):
+        relationship_type: str
+
+    with pytest.raises(MalformedOutputError) as caught:
+        parse_output('{"relationship_type": 42, "secret": "reply body"}', Verdict)
+    message = str(caught.value)
+    assert "relationship_type" in message
+    assert "reply body" not in message

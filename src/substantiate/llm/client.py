@@ -20,8 +20,13 @@ def parse_output[T: BaseModel](text: str, schema: type[T]) -> T:
     try:
         return schema.model_validate_json(text)
     except ValidationError as error:
+        # Field path and error type only, never the reply text (it may hold content).
+        problems = "; ".join(
+            f"{'.'.join(str(p) for p in e['loc']) or 'root'}: {e['type']}"
+            for e in error.errors()
+        )
         raise MalformedOutputError(
-            f"reply does not match {schema.__name__}: {error.error_count()} error(s)"
+            f"reply does not match {schema.__name__}: {problems}"
         ) from error
 
 

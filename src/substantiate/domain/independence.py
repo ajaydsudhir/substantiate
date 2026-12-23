@@ -8,7 +8,8 @@ _DOI = re.compile(
     r"^(?:https?://(?:dx\.)?doi\.org/|doi:)?(10\.\d{4,9}/\S+)$", re.IGNORECASE
 )
 _ARXIV = re.compile(
-    r"^(?:arxiv:|https?://arxiv\.org/(?:abs|pdf)/)?(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?$",
+    r"^(?:arxiv:|(?:https?://)?(?:www\.)?arxiv\.org/(?:abs|pdf)/)?"
+    r"(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?$",
     re.IGNORECASE,
 )
 
