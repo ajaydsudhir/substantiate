@@ -7,7 +7,13 @@ from sqlalchemy import Engine, inspect
 from substantiate.storage.orm import Base
 
 PERSISTENT_TABLES = {"sources", "evidence", "evidence_occurrences"}
-SESSION_TABLES = {"investigations", "claims", "evidence_relationships", "trace_events"}
+SESSION_TABLES = {
+    "sessions",
+    "investigations",
+    "claims",
+    "evidence_relationships",
+    "trace_events",
+}
 
 
 def _tables(engine: Engine, schema: str) -> set[str]:

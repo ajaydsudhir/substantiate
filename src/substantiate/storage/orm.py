@@ -113,6 +113,18 @@ class EvidenceOccurrenceRow(Base):
     bbox: Mapped[dict[str, float] | None] = mapped_column(JSONB)
 
 
+class SessionRow(Base):
+    """One user session. Its investigations, claims and trace are purged on close."""
+
+    __tablename__ = "sessions"
+    __table_args__ = {"schema": SESSION}
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class InvestigationRow(Base):
     __tablename__ = "investigations"
     __table_args__ = {"schema": SESSION}
@@ -123,6 +135,15 @@ class InvestigationRow(Base):
     query_type: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Run state, written as the run goes: the last finished graph node, the count
+    # of nodes finished, and the result once the run ends.
+    stage: Mapped[str | None] = mapped_column(Text)
+    steps: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    answer: Mapped[str | None] = mapped_column(Text)
+    answer_status: Mapped[str | None] = mapped_column(Text)
+    gaps: Mapped[list[str] | None] = mapped_column(JSONB)
+    spent_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    failure: Mapped[str | None] = mapped_column(Text)
 
 
 class ClaimRow(Base):

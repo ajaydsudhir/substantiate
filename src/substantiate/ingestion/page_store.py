@@ -14,7 +14,11 @@ import os
 from pathlib import Path
 from uuid import UUID
 
+from substantiate.domain.evidence import Location
+
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+# Page images are rendered at this multiple of PDF points. A bbox maps to pixels by it.
+PAGE_RENDER_SCALE = 1.5
 
 
 class PageStoreError(Exception):
@@ -62,3 +66,16 @@ class PageStore:
         temporary.write_bytes(png)
         os.replace(temporary, target)
         return relative
+
+
+def image_path_for(source_id: UUID, location: Location) -> str | None:
+    """Relative path of the image that shows a piece of evidence, or None.
+
+    A figure crop names its own image. Text and table evidence on a paged document
+    shows the whole page, so its image is the page image.
+    """
+    if location.image_path is not None:
+        return location.image_path
+    if location.page is not None:
+        return f"{source_id}/page-{location.page:04d}.png"
+    return None

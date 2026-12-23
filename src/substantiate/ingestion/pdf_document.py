@@ -19,14 +19,12 @@ from sqlalchemy.orm import Session
 from substantiate.domain.evidence import Source
 from substantiate.ingestion.elements import Element
 from substantiate.ingestion.embedding import Embedder
-from substantiate.ingestion.page_store import PageStore
+from substantiate.ingestion.page_store import PAGE_RENDER_SCALE, PageStore
 from substantiate.ingestion.pages import PageRoute, route_pages
 from substantiate.ingestion.pdf import convert_pdf, text_elements
 from substantiate.ingestion.pdf_figures import figure_elements
 from substantiate.ingestion.pdf_tables import table_elements
 from substantiate.ingestion.pipeline import IngestReport, ingest_elements
-
-PAGE_RENDER_SCALE = 1.5
 
 
 @dataclass(frozen=True)

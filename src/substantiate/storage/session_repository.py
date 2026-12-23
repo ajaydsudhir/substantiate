@@ -5,24 +5,172 @@ leaves the knowledge base intact. Child rows (claims, relationships, trace)
 go with their investigation through ON DELETE CASCADE in the schema.
 """
 
+from collections.abc import Sequence
+from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from substantiate.domain.claims import Claim, EvidenceRelationship
-from substantiate.domain.investigation import Investigation, TraceEvent
+from substantiate.domain.investigation import (
+    Investigation,
+    InvestigationRecord,
+    InvestigationStatus,
+    TraceEvent,
+)
+from substantiate.domain.sessions import ResearchSession
 from substantiate.storage.orm import (
     ClaimRow,
     EvidenceRelationshipRow,
     InvestigationRow,
+    SessionRow,
     TraceEventRow,
 )
+
+
+def _relationship(row: EvidenceRelationshipRow) -> EvidenceRelationship:
+    return EvidenceRelationship(
+        claim_id=row.claim_id,
+        evidence_id=row.evidence_id,
+        relationship_type=row.relationship_type,
+        explanation=row.explanation,
+        verification_method=row.verification_method,
+        verification_status=row.verification_status,
+        verifier_model=row.verifier_model,
+        prompt_version=row.prompt_version,
+    )
+
+
+def _session_from_row(row: SessionRow) -> ResearchSession:
+    return ResearchSession(
+        id=row.id,
+        created_at=row.created_at,
+        last_seen_at=row.last_seen_at,
+        closed_at=row.closed_at,
+    )
 
 
 class SessionRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
+
+    def open_session(self, session_id: UUID, now: datetime) -> ResearchSession:
+        row = SessionRow(
+            id=session_id, created_at=now, last_seen_at=now, closed_at=None
+        )
+        self._session.add(row)
+        self._session.flush()
+        return _session_from_row(row)
+
+    def get_session(self, session_id: UUID) -> ResearchSession | None:
+        row = self._session.get(SessionRow, session_id)
+        return _session_from_row(row) if row is not None else None
+
+    def stale_session_ids(self, cutoff: datetime) -> list[UUID]:
+        """Open sessions whose last activity is before `cutoff`."""
+        return list(
+            self._session.scalars(
+                select(SessionRow.id).where(
+                    SessionRow.closed_at.is_(None), SessionRow.last_seen_at < cutoff
+                )
+            ).all()
+        )
+
+    def touch(self, session_id: UUID, now: datetime) -> None:
+        """Record activity, which restarts the expiry clock."""
+        row = self._session.get(SessionRow, session_id)
+        if row is not None:
+            row.last_seen_at = now
+            self._session.flush()
+
+    def close(self, session_id: UUID, now: datetime) -> int:
+        """Mark the session closed and purge its data. Returns investigations removed.
+
+        Closing again is harmless: the mark keeps its first time and nothing is left
+        to purge.
+        """
+        row = self._session.get(SessionRow, session_id)
+        if row is not None and row.closed_at is None:
+            row.closed_at = now
+            self._session.flush()
+        return self.purge(session_id)
+
+    def record_stage(self, investigation_id: UUID, stage: str) -> None:
+        """Note that one more graph node finished, and which one it was."""
+        row = self._session.get(InvestigationRow, investigation_id)
+        if row is not None:
+            row.stage = stage
+            row.steps += 1
+            self._session.flush()
+
+    def finish(
+        self,
+        investigation_id: UUID,
+        *,
+        answer: str,
+        answer_status: str,
+        gaps: Sequence[str],
+        spent_usd: Decimal,
+        claims: Sequence[Claim],
+        relationships: Sequence[EvidenceRelationship],
+        trace: Sequence[TraceEvent],
+    ) -> bool:
+        """Store a finished run: its answer, claims, verdicts and trace together.
+
+        Returns False, and stores nothing, when the investigation is gone, for
+        example because its session was closed while the run was going.
+        """
+        row = self._session.get(InvestigationRow, investigation_id)
+        if row is None:
+            return False
+        row.status = InvestigationStatus.ANSWERED.value
+        row.answer = answer
+        row.answer_status = answer_status
+        row.gaps = list(gaps)
+        row.spent_usd = spent_usd
+        for claim in claims:
+            self.add_claim(claim)
+        for relationship in relationships:
+            self.add_relationship(relationship)
+        for event in trace:
+            self.add_trace_event(event)
+        self._session.flush()
+        return True
+
+    def fail(self, investigation_id: UUID, reason: str) -> None:
+        """Mark a run failed. `reason` is a short error name, not a message or a key."""
+        row = self._session.get(InvestigationRow, investigation_id)
+        if row is not None:
+            row.status = InvestigationStatus.FAILED.value
+            row.failure = reason
+            self._session.flush()
+
+    def get_record(self, investigation_id: UUID) -> InvestigationRecord | None:
+        row = self._session.get(InvestigationRow, investigation_id)
+        if row is None:
+            return None
+        investigation = Investigation.model_validate(
+            {
+                "id": row.id,
+                "session_id": row.session_id,
+                "query": row.query,
+                "query_type": row.query_type,
+                "status": row.status,
+                "created_at": row.created_at,
+            }
+        )
+        return InvestigationRecord(
+            investigation=investigation,
+            stage=row.stage,
+            steps=row.steps,
+            answer=row.answer,
+            answer_status=row.answer_status,
+            gaps=tuple(row.gaps or ()),
+            spent_usd=row.spent_usd,
+            failure=row.failure,
+        )
 
     def add_investigation(self, investigation: Investigation) -> None:
         self._session.add(
@@ -123,6 +271,58 @@ class SessionRepository:
             )
             for text, row in rows
         ]
+
+    def list_trace(self, investigation_id: UUID) -> list[TraceEvent]:
+        rows = self._session.scalars(
+            select(TraceEventRow)
+            .where(TraceEventRow.investigation_id == investigation_id)
+            .order_by(TraceEventRow.sequence)
+        ).all()
+        return [
+            TraceEvent(
+                id=row.id,
+                investigation_id=row.investigation_id,
+                sequence=row.sequence,
+                stage=row.stage,
+                decision=row.decision,
+                cost_usd=row.cost_usd,
+            )
+            for row in rows
+        ]
+
+    def list_claims(
+        self, investigation_id: UUID
+    ) -> list[tuple[Claim, list[EvidenceRelationship]]]:
+        """Each claim of the investigation with its verdicts, in creation order."""
+        claim_rows = self._session.scalars(
+            select(ClaimRow)
+            .where(ClaimRow.investigation_id == investigation_id)
+            .order_by(ClaimRow.id)
+        ).all()
+        claims: list[tuple[Claim, list[EvidenceRelationship]]] = []
+        for row in claim_rows:
+            verdicts = self._session.scalars(
+                select(EvidenceRelationshipRow)
+                .where(EvidenceRelationshipRow.claim_id == row.id)
+                .order_by(EvidenceRelationshipRow.evidence_id)
+            ).all()
+            claims.append(
+                (
+                    Claim.model_validate(
+                        {
+                            "id": row.id,
+                            "investigation_id": row.investigation_id,
+                            "text": row.text,
+                            "claim_type": row.claim_type,
+                            "temporal_scope": row.temporal_scope,
+                            "required_evidence": row.required_evidence,
+                            "verification_status": row.verification_status,
+                        }
+                    ),
+                    [_relationship(v) for v in verdicts],
+                )
+            )
+        return claims
 
     def purge(self, session_id: UUID) -> int:
         """Delete every investigation of one session, and everything under it.

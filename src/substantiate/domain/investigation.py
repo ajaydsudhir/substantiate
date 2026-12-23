@@ -71,3 +71,16 @@ class EvidenceBundle(_Model):
         if len(set(self.evidence_ids)) != len(self.evidence_ids):
             raise ValueError("evidence_ids must not repeat")
         return self
+
+
+class InvestigationRecord(_Model):
+    """An investigation as stored: its run state and, once the run ends, its answer."""
+
+    investigation: Investigation
+    stage: str | None = None
+    steps: int = Field(default=0, ge=0)
+    answer: str | None = None
+    answer_status: str | None = None
+    gaps: tuple[str, ...] = ()
+    spent_usd: Decimal | None = Field(default=None, ge=0)
+    failure: str | None = None

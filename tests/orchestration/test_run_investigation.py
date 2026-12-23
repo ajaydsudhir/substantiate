@@ -171,3 +171,36 @@ def test_no_evidence_still_ends_with_an_answer() -> None:
     assert result.answer.startswith("No verified answer:")
     assert len(completer.calls) == 2  # no verification calls were needed
     assert "Gaps:" in result.answer  # the unanswered claim is listed, not dropped
+
+
+def test_streamed_run_reports_each_stage_and_matches_the_plain_run() -> None:
+    first, first_facts = _item(PASSAGE, "doi:10.1000/tool-x-paper")
+    second, second_facts = _item(PASSAGE_2, "doi:10.1000/tool-x-docs")
+    replies = [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, SUPPORTS, SUPPORTS]
+    replies.append(ADVISORY_YES)
+
+    def build():
+        client, _ = _client(list(replies))
+        return build_graph(
+            client=client,
+            workers=_workers((first.id,), (second.id,)),
+            load=_loader((first, first_facts), (second, second_facts)),
+            today=lambda: TODAY,
+        )
+
+    stages: list[str] = []
+    streamed = run_investigation(
+        QUERY,
+        limits=LIMITS,
+        iteration_limit=3,
+        graph=build(),
+        on_stage=stages.append,
+    )
+    plain = run_investigation(QUERY, limits=LIMITS, iteration_limit=3, graph=build())
+
+    assert stages[0] == "interpret"
+    assert stages[-1] == "answer"
+    assert "verify" in stages
+    assert streamed.answer == plain.answer
+    assert streamed.answer_status == plain.answer_status
+    assert len(streamed.relationships) == len(plain.relationships) > 0

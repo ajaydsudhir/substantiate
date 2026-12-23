@@ -31,7 +31,7 @@ def _source_from_row(row: SourceRow) -> Source:
     )
 
 
-def _evidence_from_row(row: EvidenceRow) -> Evidence:
+def evidence_from_row(row: EvidenceRow) -> Evidence:
     return Evidence.model_validate(
         {
             "id": row.id,
@@ -93,13 +93,13 @@ class EvidenceRepository:
 
     def get(self, evidence_id: UUID) -> Evidence | None:
         row = self._session.get(EvidenceRow, evidence_id)
-        return _evidence_from_row(row) if row else None
+        return evidence_from_row(row) if row else None
 
     def get_by_hash(self, content_hash: str) -> Evidence | None:
         row = self._session.scalar(
             select(EvidenceRow).where(EvidenceRow.content_hash == content_hash)
         )
-        return _evidence_from_row(row) if row else None
+        return evidence_from_row(row) if row else None
 
     def get_or_add(
         self, evidence: Evidence, embedding: Sequence[float] | None = None
