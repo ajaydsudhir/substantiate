@@ -24,6 +24,7 @@ Usage (the ml group is needed for the embedder and the cross-encoder):
 """
 
 import argparse
+import importlib
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -32,7 +33,6 @@ from typing import Any
 from uuid import UUID
 
 import numpy as np
-from datasets import load_dataset
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -278,6 +278,10 @@ def run_vidore(
 def _beir_subset(
     name: str,
 ) -> tuple[list[str], list[str], list[str], list[str], dict[str, set[str]]]:
+    # Imported here: `datasets` is in the ml group, which CI and default syncs skip.
+    # importlib keeps ty from resolving it, so the check is the same with or without ml.
+    load_dataset = importlib.import_module("datasets").load_dataset
+
     corpus = load_dataset(f"BeIR/{name}", "corpus", split="corpus")
     queries = load_dataset(f"BeIR/{name}", "queries", split="queries")
     qrels = load_dataset(f"BeIR/{name}-qrels", split="test")
