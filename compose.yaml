@@ -40,6 +40,86 @@ services:
     volumes:
       - mlflow-artifacts:/mlflow/artifacts
 
+  # API image on CPU (demo hosts). Start with: docker compose --profile cpu up -d
+  app-cpu:
+    profiles: ["cpu"]
+    build:
+      context: .
+      args:
+        TORCH_BACKEND: cpu
+    image: substantiate:cpu
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
+      EMBEDDING_DEVICE: cpu
+      PAGE_STORE_DIR: /app/data/pages
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - app-data:/app/data
+
+  # API image with CUDA torch for the embedder. Needs the NVIDIA Container Toolkit.
+  # Start with: docker compose --profile gpu up -d
+  app-gpu:
+    profiles: ["gpu"]
+    build:
+      context: .
+      args:
+        TORCH_BACKEND: cuda
+    image: substantiate:gpu
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
+      EMBEDDING_DEVICE: cuda
+      PAGE_STORE_DIR: /app/data/pages
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - app-data:/app/data
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # Local model tier server (ADR 0004). The app does not call it yet: the local tier
+  # stays out of tiers.yaml until its bake-off passes. Pinned to the image digest
+  # that the step 26 spike ran. Start with: docker compose --profile vllm up -d
+  vllm:
+    profiles: ["vllm"]
+    image: vllm/vllm-openai@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+    command:
+      - --model
+      - Qwen/Qwen3-4B-AWQ
+      - --quantization
+      - awq
+      - --max-model-len
+      - "2048"
+      - --gpu-memory-utilization
+      - "0.80"
+    ports:
+      - "127.0.0.1:8001:8000"
+    ipc: host
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
 volumes:
   postgres-data:
   mlflow-artifacts:
+  app-data:
+  hf-cache:
