@@ -1,0 +1,271 @@
+from datetime import date
+from decimal import Decimal
+from typing import Any
+from uuid import uuid4
+
+from substantiate.domain.budget import Limits, Usage
+from substantiate.domain.claims import Claim, EvidenceRelationship, TemporalScope
+from substantiate.domain.enums import (
+    Modality,
+    RelationshipType,
+    SourceType,
+    VerificationMethod,
+    VerificationStatus,
+)
+from substantiate.domain.investigation import Stage
+from substantiate.orchestration.answer import answer_node
+from substantiate.orchestration.state import (
+    InvestigationState,
+    SourceFacts,
+    initial_state,
+)
+from substantiate.verification.relationship import status_for
+
+TODAY = date(2026, 12, 1)
+RECENT = date(2026, 6, 1)
+OLD = date(2024, 1, 1)
+QUERY = "does tool X support JSON output"
+
+
+def _claim(
+    status: VerificationStatus,
+    text: str = QUERY,
+    scope: TemporalScope | None = None,
+) -> Claim:
+    return Claim(
+        id=uuid4(),
+        investigation_id=uuid4(),
+        text=text,
+        claim_type="capability",
+        verification_status=status,
+        temporal_scope=scope or TemporalScope(),
+    )
+
+
+def _verdict(claim: Claim, evidence_id, kind: RelationshipType) -> EvidenceRelationship:
+    return EvidenceRelationship(
+        claim_id=claim.id,
+        evidence_id=evidence_id,
+        relationship_type=kind,
+        explanation="quoted",
+        verification_method=VerificationMethod.MODEL,
+        verification_status=status_for(kind),
+        verifier_model="m",
+        prompt_version="p",
+    )
+
+
+def _facts(source_type: SourceType, published: date | None) -> SourceFacts:
+    return SourceFacts(
+        origin=f"doi:10.1000/{uuid4().hex[:8]}",
+        source_type=source_type,
+        modality=Modality.TEXT,
+        published_on=published,
+    )
+
+
+def _state(
+    claims: list[Claim],
+    relationships: list[EvidenceRelationship] | None = None,
+    sources: dict | None = None,
+    *,
+    outcome: str = "sufficient",
+) -> InvestigationState:
+    state = initial_state(
+        investigation_id=uuid4(),
+        session_id=uuid4(),
+        query=QUERY,
+        limits=Limits(
+            max_tokens=100_000,
+            max_cost_usd=Decimal("5"),
+            max_calls=50,
+            max_seconds=600.0,
+        ),
+        iteration_limit=3,
+    )
+    state["claims"] = claims
+    state["iteration"] = 1
+    state["new_sources"] = 1
+    state["relationships"] = relationships or []
+    state["sources"] = sources or {}
+    state["outcome"] = outcome
+    state["open_gaps"] = []
+    return state
+
+
+def _answer(state: InvestigationState) -> dict[str, Any]:
+    return answer_node(today=lambda: TODAY)(state)
+
+
+def test_supported_claim_with_a_primary_recent_source_is_strong() -> None:
+    evidence = uuid4()
+    claim = _claim(VerificationStatus.SUPPORTED)
+    state = _state(
+        [claim],
+        [_verdict(claim, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, RECENT)},
+    )
+
+    update = _answer(state)
+
+    assert update["answer_status"] == "strong"
+    assert update["answer"].startswith("Verified:")
+    assert QUERY in update["answer"]
+    assert "Gaps:" not in update["answer"]
+
+
+def test_nothing_verified_gives_none_and_hides_the_body() -> None:
+    claim = _claim(VerificationStatus.PENDING)
+    update = _answer(_state([claim], outcome="stalled"))
+
+    assert update["answer_status"] == "none"
+    assert update["answer"].startswith("No verified answer:")
+    assert QUERY not in update["answer"]
+
+
+def test_contradicted_claim_gives_contradictory() -> None:
+    evidence = uuid4()
+    claim = _claim(VerificationStatus.CONTRADICTED)
+    state = _state(
+        [claim],
+        [_verdict(claim, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, RECENT)},
+    )
+
+    assert _answer(state)["answer_status"] == "contradictory"
+
+
+def test_partly_supported_claim_gives_limited() -> None:
+    evidence = uuid4()
+    claim = _claim(VerificationStatus.PARTIALLY_SUPPORTED)
+    state = _state(
+        [claim],
+        [_verdict(claim, evidence, RelationshipType.PARTIALLY_SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, RECENT)},
+    )
+
+    assert _answer(state)["answer_status"] == "limited"
+
+
+def test_insufficient_claim_gives_insufficient_and_lists_the_gap() -> None:
+    evidence = uuid4()
+    good = _claim(VerificationStatus.SUPPORTED, text="claim one")
+    weak = _claim(VerificationStatus.INSUFFICIENT, text="claim two")
+    state = _state(
+        [good, weak],
+        [_verdict(good, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, RECENT)},
+        outcome="continue",
+    )
+
+    update = _answer(state)
+
+    assert update["answer_status"] == "insufficient"
+    assert "Gaps:" in update["answer"]
+    assert "claim one" in update["answer"]
+
+
+def test_only_tertiary_support_gives_unreliable() -> None:
+    evidence = uuid4()
+    claim = _claim(VerificationStatus.SUPPORTED)
+    state = _state(
+        [claim],
+        [_verdict(claim, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.SOCIAL_POST, RECENT)},
+    )
+
+    assert _answer(state)["answer_status"] == "unreliable"
+
+
+def test_evidence_older_than_the_claim_period_gives_outdated() -> None:
+    evidence = uuid4()
+    claim = _claim(
+        VerificationStatus.SUPPORTED,
+        scope=TemporalScope(start=date(2026, 1, 1), end=date(2026, 12, 31)),
+    )
+    state = _state(
+        [claim],
+        [_verdict(claim, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, OLD)},
+    )
+
+    update = _answer(state)
+
+    assert update["answer_status"] == "outdated"
+    assert update["answer"].startswith("Outdated:")
+
+
+def test_trace_event_records_status_citations_and_zero_cost() -> None:
+    evidence = uuid4()
+    claim = _claim(VerificationStatus.SUPPORTED)
+    state = _state(
+        [claim],
+        [_verdict(claim, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, RECENT)},
+    )
+
+    (event,) = _answer(state)["trace"]
+
+    assert event.stage is Stage.ANSWER
+    assert event.cost_usd == Decimal(0)
+    assert event.decision == {
+        "status": "strong",
+        "sentences": 1,
+        "citations_ok": True,
+        "gaps": 0,
+    }
+
+
+def test_run_gaps_are_listed_in_the_answer() -> None:
+    evidence = uuid4()
+    claim = _claim(VerificationStatus.SUPPORTED)
+    state = _state(
+        [claim],
+        [_verdict(claim, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, RECENT)},
+    )
+    state["gaps"] = ["web failed for claim 1234"]
+
+    update = _answer(state)
+
+    assert "Gaps:" in update["answer"]
+    assert "web failed for claim 1234" in update["answer"]
+
+
+def test_exhausted_budget_is_disclosed_in_the_answer() -> None:
+    evidence = uuid4()
+    claim = _claim(VerificationStatus.SUPPORTED)
+    state = _state(
+        [claim],
+        [_verdict(claim, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, RECENT)},
+    )
+    state["spent"] = Usage(calls=50)  # the run's call limit is used up
+
+    update = _answer(state)
+
+    assert "investigation budget used up before the answer" in update["answer"]
+
+
+def _stopped_at_limit_with_advisory(advisory_passed: bool | None) -> InvestigationState:
+    evidence = uuid4()
+    claim = _claim(VerificationStatus.SUPPORTED)
+    state = _state(
+        [claim],
+        [_verdict(claim, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, RECENT)},
+    )
+    # The last round was the iteration limit, so the loop stops here.
+    state["iteration"] = state["iteration_limit"]
+    state["advisory_passed"] = advisory_passed
+    return state
+
+
+def test_advisory_no_from_the_last_assess_is_kept_when_the_loop_stops() -> None:
+    # Regression: the answer rebuilt its draft check without the advisory result, so
+    # a "no" was lost and a stopped run could still be shown as STRONG.
+    assert _answer(_stopped_at_limit_with_advisory(False))["answer_status"] != "strong"
+
+
+def test_advisory_yes_at_the_limit_keeps_strong() -> None:
+    assert _answer(_stopped_at_limit_with_advisory(True))["answer_status"] == "strong"
