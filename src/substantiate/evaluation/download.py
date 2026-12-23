@@ -10,9 +10,12 @@ each file's hash. Gated sets need a read token, taken from HF_TOKEN.
 
 import argparse
 import os
+import tarfile
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+import httpx
 from huggingface_hub import snapshot_download
 
 
@@ -49,6 +52,42 @@ SPECS: dict[str, Spec] = {
         gated=False,
         note="research use only (upstream); eval use only",
     ),
+    "sciver": Spec(
+        "chengyewang/SciVer",
+        ("valset.json", "testset.json", "papers/*"),
+        gated=False,
+        note="cc-by-4.0; labels public in both splits; images not fetched (image-only)",
+    ),
+    "sciclaimeval": Spec(
+        "alabnii/sciclaimeval-shared-task",
+        (
+            "data/dev_task1_release.json",
+            "data/dev_task2_release.json",
+            "data/tables/dev/*",
+        ),
+        gated=False,
+        note="cc-by-4.0 dataset; samples carry their own licences (ADR 0007)",
+    ),
+    "musciclaims": Spec(
+        "StonyBrookNLP/MuSciClaims",
+        ("test_set.jsonl",),
+        gated=False,
+        note="no licence tag; out of domain; not used in calibration (ADR 0007)",
+    ),
+}
+
+# Archives outside Hugging Face. SciFact's Hugging Face copy is a loading script,
+# so its JSONL files come from the release archive that the repository's
+# download script uses. Only the named members are extracted.
+RAW_ARCHIVES: dict[str, tuple[str, tuple[str, ...]]] = {
+    "scifact": (
+        "https://scifact.s3-us-west-2.amazonaws.com/release/latest/data.tar.gz",
+        ("corpus.jsonl", "claims_train.jsonl", "claims_dev.jsonl"),
+    ),
+    "qasper": (
+        "https://qasper-dataset.s3.us-west-2.amazonaws.com/qasper-train-dev-v0.3.tgz",
+        ("qasper-train-v0.3.json", "qasper-dev-v0.3.json"),
+    ),
 }
 
 
@@ -71,15 +110,44 @@ def download(name: str, *, data_root: Path, token: str | None) -> Path:
     return target
 
 
+def download_raw(name: str, *, data_root: Path) -> Path:
+    """Fetch and unpack a release archive. Members already on disk are not re-read."""
+    url, members = RAW_ARCHIVES[name]
+    target = data_root / name
+    target.mkdir(parents=True, exist_ok=True)
+    if all((target / member).exists() for member in members):
+        return target
+    with tempfile.TemporaryDirectory() as scratch:
+        archive = Path(scratch) / "data.tar.gz"
+        with httpx.stream("GET", url, follow_redirects=True, timeout=120.0) as r:
+            r.raise_for_status()
+            with archive.open("wb") as out:
+                for chunk in r.iter_bytes():
+                    out.write(chunk)
+        wanted = set(members)
+        with tarfile.open(archive, "r:gz") as tar:
+            for member in tar.getmembers():
+                # Match by exact basename; never write a path taken from the archive.
+                leaf = Path(member.name).name
+                if member.isfile() and leaf in wanted:
+                    source = tar.extractfile(member)
+                    assert source is not None
+                    (target / leaf).write_bytes(source.read())
+    return target
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Download benchmark data.")
-    parser.add_argument("names", nargs="+", choices=[*SPECS, "all"])
+    parser.add_argument("names", nargs="+", choices=[*SPECS, *RAW_ARCHIVES, "all"])
     parser.add_argument("--root", type=Path, default=Path("data/raw"))
     args = parser.parse_args(argv)
-    names = list(SPECS) if "all" in args.names else args.names
+    names = list(SPECS) + list(RAW_ARCHIVES) if "all" in args.names else args.names
     token = os.environ.get("HF_TOKEN") or None
     status = 0
     for name in names:
+        if name in RAW_ARCHIVES:
+            print(f"{name}: {download_raw(name, data_root=args.root)}")
+            continue
         try:
             path = download(name, data_root=args.root, token=token)
             print(f"{name}: {path}")
