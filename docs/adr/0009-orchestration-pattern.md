@@ -27,6 +27,12 @@ Dynamic dispatch uses `Send` only where the number of tasks is not fixed. The cl
 * Bad, because the list-edge join waits for every listed node. If a worker is slow, the round is slow. The per-worker timeout (commit 68) is what bounds this, not the graph.
 * Neutral, because state updates from parallel workers merge through a reducer. Each list field in the state needs an explicit reducer, and the spike uses `operator.add` for findings. The evidence list in commit 147 to 158 will need a reducer that keeps the bundle order stable.
 
+### Dispatch with Send (commit 157)
+
+The claim-to-worker assignment uses `Send`, as this ADR planned. Each open claim goes to the text workers (web and scholarly). A claim whose required evidence includes a table, figure or chart also goes to the multimodal worker. A text-only claim never reaches the multimodal worker. The number of sends changes every round, so static edges cannot express it. Each send carries a budget share (what is left, split evenly across the sends), because a `Send` target receives only its payload and not the full state. Code: `orchestration/dispatch.py`, tests: `tests/orchestration/test_dispatch.py`.
+
+The join after the workers uses plain edges from each worker node to the verify node, not a list-edge join. A list-edge join waits for every listed node, and a worker that was not sent this round would never finish, so the run would hang. All `Send` targets of one round run in the same superstep, so the verify node runs once per round after all of them finish. Test: `test_graph_runs_only_the_workers_that_were_sent_to` checks the fan-out, and the verify test in commit 158 checks that the join runs once.
+
 ### Drop condition
 
 Use subgraphs for a worker if its own loop needs a state schema that does not fit the orchestrator state (for example, a multi-step web crawl with its own retry state). Record that change in this ADR before implementing it.
