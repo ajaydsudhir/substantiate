@@ -1,0 +1,236 @@
+"""Request and response bodies. They are the public contract shown in OpenAPI."""
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+
+from substantiate.domain.claims import Claim, EvidenceRelationship
+from substantiate.domain.investigation import InvestigationRecord, TraceEvent
+from substantiate.domain.sessions import ResearchSession
+from substantiate.ingestion.page_store import PAGE_RENDER_SCALE
+from substantiate.storage.views import EvidenceView
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class SessionOut(_Out):
+    id: UUID
+    status: Literal["open", "closed"]
+    created_at: datetime
+    last_seen_at: datetime
+    closed_at: datetime | None
+
+    @classmethod
+    def of(cls, session: ResearchSession) -> SessionOut:
+        return cls(
+            id=session.id,
+            status="open" if session.is_open else "closed",
+            created_at=session.created_at,
+            last_seen_at=session.last_seen_at,
+            closed_at=session.closed_at,
+        )
+
+
+class SessionClosedOut(_Out):
+    id: UUID
+    status: Literal["closed"]
+    purged_investigations: int
+
+
+QUERY_MAX_CHARS = 500
+
+
+class AskIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: str = Field(min_length=1, max_length=QUERY_MAX_CHARS)
+
+    @field_validator("query")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("query must not be blank")
+        return stripped
+
+
+class AskOut(_Out):
+    investigation_id: UUID
+    session_id: UUID
+    status: Literal["running"]
+
+
+class InvestigationOut(_Out):
+    id: UUID
+    session_id: UUID
+    query: str
+    status: Literal["running", "answered", "failed"]
+    stage: str | None
+    steps: int
+    answer: str | None
+    answer_status: str | None
+    gaps: list[str]
+    spent_usd: Decimal | None
+    cost_cap_usd: Decimal | None
+    failure: str | None
+    created_at: datetime
+
+    @classmethod
+    def of(
+        cls, record: InvestigationRecord, *, cost_cap_usd: Decimal | None
+    ) -> InvestigationOut:
+        investigation = record.investigation
+        return cls(
+            cost_cap_usd=cost_cap_usd,
+            id=investigation.id,
+            session_id=investigation.session_id,
+            query=investigation.query,
+            status=investigation.status.value,
+            stage=record.stage,
+            steps=record.steps,
+            answer=record.answer,
+            answer_status=record.answer_status,
+            gaps=list(record.gaps),
+            spent_usd=record.spent_usd,
+            failure=record.failure,
+            created_at=investigation.created_at,
+        )
+
+
+class TraceEventOut(_Out):
+    sequence: int
+    stage: str
+    decision: dict[str, JsonValue]
+    cost_usd: Decimal
+
+    @classmethod
+    def of(cls, event: TraceEvent) -> TraceEventOut:
+        return cls(
+            sequence=event.sequence,
+            stage=event.stage.value,
+            decision=event.decision,
+            cost_usd=event.cost_usd,
+        )
+
+
+class RelationshipOut(_Out):
+    evidence_id: UUID
+    relationship_type: str
+    verification_status: str
+    verification_method: str
+    verifier_model: str | None
+    prompt_version: str | None
+    explanation: str
+
+    @classmethod
+    def of(cls, relationship: EvidenceRelationship) -> RelationshipOut:
+        return cls(
+            evidence_id=relationship.evidence_id,
+            relationship_type=relationship.relationship_type.value,
+            verification_status=relationship.verification_status.value,
+            verification_method=relationship.verification_method.value,
+            verifier_model=relationship.verifier_model,
+            prompt_version=relationship.prompt_version,
+            explanation=relationship.explanation,
+        )
+
+
+class ClaimOut(_Out):
+    id: UUID
+    text: str
+    claim_type: str
+    verification_status: str
+    relationships: list[RelationshipOut]
+
+    @classmethod
+    def of(cls, claim: Claim, relationships: list[EvidenceRelationship]) -> ClaimOut:
+        return cls(
+            id=claim.id,
+            text=claim.text,
+            claim_type=claim.claim_type,
+            verification_status=claim.verification_status.value,
+            relationships=[RelationshipOut.of(r) for r in relationships],
+        )
+
+
+class SourceOut(_Out):
+    id: UUID
+    origin: str
+    source_type: str
+    publisher: str | None
+    published_on: date | None
+    credibility_tier: str | None
+    credibility_rationale: str | None
+
+
+class BoundingBoxOut(_Out):
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+
+
+class LocationOut(_Out):
+    page: int | None
+    section: str | None
+
+
+class ImageOut(_Out):
+    url: str
+    # The evidence box in pixels of the served image. None for a crop, which is the
+    # evidence itself.
+    box_px: BoundingBoxOut | None
+
+
+class EvidenceOut(_Out):
+    id: UUID
+    content: str
+    modality: str
+    extraction_method: str
+    location: LocationOut
+    bbox: BoundingBoxOut | None
+    source: SourceOut
+    image: ImageOut | None
+
+    @classmethod
+    def of(cls, view: EvidenceView, *, has_image: bool) -> EvidenceOut:
+        evidence = view.evidence
+        box = evidence.bbox
+        image = None
+        if has_image:
+            page_box = None
+            if box is not None and evidence.location.image_path is None:
+                page_box = BoundingBoxOut(
+                    x0=box.x0 * PAGE_RENDER_SCALE,
+                    y0=box.y0 * PAGE_RENDER_SCALE,
+                    x1=box.x1 * PAGE_RENDER_SCALE,
+                    y1=box.y1 * PAGE_RENDER_SCALE,
+                )
+            image = ImageOut(url=f"/v1/evidence/{evidence.id}/image", box_px=page_box)
+        return cls(
+            id=evidence.id,
+            content=evidence.content,
+            modality=evidence.modality.value,
+            extraction_method=evidence.extraction_method,
+            location=LocationOut(
+                page=evidence.location.page, section=evidence.location.section
+            ),
+            bbox=BoundingBoxOut(x0=box.x0, y0=box.y0, x1=box.x1, y1=box.y1)
+            if box is not None
+            else None,
+            source=SourceOut(
+                id=view.source.id,
+                origin=view.source.origin,
+                source_type=view.source.source_type,
+                publisher=view.source.publisher,
+                published_on=view.source.published_on,
+                credibility_tier=view.source.credibility_tier,
+                credibility_rationale=view.source.credibility_rationale,
+            ),
+            image=image,
+        )
