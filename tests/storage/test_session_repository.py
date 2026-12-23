@@ -157,3 +157,18 @@ def test_purge_of_unknown_session_deletes_nothing(session: Session) -> None:
 
     assert SessionRepository(session).purge(uuid4()) == 0
     assert _count(session, InvestigationRow) == 1
+
+
+def test_prior_verdicts_returns_only_this_sessions_verdicts(session: Session) -> None:
+    evidence_id = _seed_knowledge(session)
+    mine = uuid4()
+    _seed_session(session, mine, evidence_id)
+    _seed_session(session, uuid4(), evidence_id)
+
+    verdicts = SessionRepository(session).prior_verdicts(mine)
+
+    assert len(verdicts) == 1
+    text, relationship = verdicts[0]
+    assert text == "The operating margin was 14 percent."
+    assert relationship.evidence_id == evidence_id
+    assert relationship.verification_status is VerificationStatus.SUPPORTED

@@ -7,7 +7,7 @@ go with their investigation through ON DELETE CASCADE in the schema.
 
 from uuid import UUID
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from substantiate.domain.claims import Claim, EvidenceRelationship
@@ -95,6 +95,34 @@ class SessionRepository:
             )
         )
         self._session.flush()
+
+    def prior_verdicts(
+        self, session_id: UUID
+    ) -> list[tuple[str, EvidenceRelationship]]:
+        """(claim text, verdict) for each verdict this session has, oldest first."""
+        rows = self._session.execute(
+            select(ClaimRow.text, EvidenceRelationshipRow)
+            .join(ClaimRow, EvidenceRelationshipRow.claim_id == ClaimRow.id)
+            .join(InvestigationRow, ClaimRow.investigation_id == InvestigationRow.id)
+            .where(InvestigationRow.session_id == session_id)
+            .order_by(InvestigationRow.created_at, EvidenceRelationshipRow.claim_id)
+        ).all()
+        return [
+            (
+                text,
+                EvidenceRelationship(
+                    claim_id=row.claim_id,
+                    evidence_id=row.evidence_id,
+                    relationship_type=row.relationship_type,
+                    explanation=row.explanation,
+                    verification_method=row.verification_method,
+                    verification_status=row.verification_status,
+                    verifier_model=row.verifier_model,
+                    prompt_version=row.prompt_version,
+                ),
+            )
+            for text, row in rows
+        ]
 
     def purge(self, session_id: UUID) -> int:
         """Delete every investigation of one session, and everything under it.
