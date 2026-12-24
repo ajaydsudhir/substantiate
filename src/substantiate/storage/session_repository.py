@@ -272,6 +272,26 @@ class SessionRepository:
             for text, row in rows
         ]
 
+    def day_commitment(self, since: datetime) -> tuple[Decimal, int]:
+        """(spent by answered runs, runs still open or failed) since `since`."""
+        rows = self._session.execute(
+            select(InvestigationRow.status, InvestigationRow.spent_usd).where(
+                InvestigationRow.created_at >= since
+            )
+        ).all()
+        spent = sum(
+            (
+                amount
+                for status, amount in rows
+                if status == InvestigationStatus.ANSWERED.value and amount is not None
+            ),
+            Decimal(0),
+        )
+        open_runs = sum(
+            1 for status, _ in rows if status != InvestigationStatus.ANSWERED.value
+        )
+        return spent, open_runs
+
     def list_trace(self, investigation_id: UUID) -> list[TraceEvent]:
         rows = self._session.scalars(
             select(TraceEventRow)

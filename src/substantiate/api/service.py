@@ -8,8 +8,10 @@ still going; their rows stay "running" and are reported as such.
 """
 
 import asyncio
+import threading
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -17,6 +19,7 @@ import structlog
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
+from substantiate.domain.budget import day_has_room
 from substantiate.domain.investigation import Investigation, InvestigationStatus
 from substantiate.logging_setup import bind_log_ids
 from substantiate.orchestration.run import InvestigationResult, StageSink
@@ -37,10 +40,28 @@ class SessionClosed(Exception):
     """The session was closed. A closed session takes no new questions."""
 
 
+class DailyCapReached(Exception):
+    """Starting another run could take the day's spending past its cap."""
+
+
 class InvestigationService:
-    def __init__(self, engine: Engine, run: RunInvestigation) -> None:
+    """`run_cap_usd` and `daily_cap_usd` set the spending limits. Without them the
+    service admits every question. The limits hold for one process: the admission
+    check and the insert run under one lock."""
+
+    def __init__(
+        self,
+        engine: Engine,
+        run: RunInvestigation,
+        *,
+        run_cap_usd: Decimal | None = None,
+        daily_cap_usd: Decimal | None = None,
+    ) -> None:
         self._engine = engine
         self._run = run
+        self._run_cap = run_cap_usd
+        self._daily_cap = daily_cap_usd
+        self._admission = threading.Lock()
         self._tasks: set[asyncio.Task[None]] = set()
 
     def accept(self, session_id: UUID, query: str, now: datetime) -> UUID:
@@ -50,13 +71,14 @@ class InvestigationService:
         `launch` afterwards.
         """
         investigation_id = uuid4()
-        with Session(self._engine) as db:
+        with self._admission, Session(self._engine) as db:
             repo = SessionRepository(db)
             record = repo.get_session(session_id)
             if record is None:
                 raise SessionNotFound(str(session_id))
             if not record.is_open:
                 raise SessionClosed(str(session_id))
+            self._check_daily_cap(repo, now)
             repo.touch(session_id, now)
             repo.add_investigation(
                 Investigation(
@@ -69,6 +91,19 @@ class InvestigationService:
             )
             db.commit()
         return investigation_id
+
+    def _check_daily_cap(self, repo: SessionRepository, now: datetime) -> None:
+        if self._run_cap is None or self._daily_cap is None:
+            return
+        start = now.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+        spent, open_runs = repo.day_commitment(start)
+        if not day_has_room(
+            spent_usd=spent,
+            open_runs=open_runs,
+            run_cap_usd=self._run_cap,
+            daily_cap_usd=self._daily_cap,
+        ):
+            raise DailyCapReached(str(self._daily_cap))
 
     def launch(self, investigation_id: UUID, session_id: UUID, query: str) -> None:
         """Start the run as a background task. Must be called inside a running loop."""

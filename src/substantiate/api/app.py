@@ -53,11 +53,14 @@ def create_app(
     max_body_bytes: int = 16_384,
     rate_limit_per_minute: int | None = None,
     investigation_cost_cap_usd: Decimal | None = None,
+    daily_cost_cap_usd: Decimal | None = None,
+    kill_switch: bool = False,
 ) -> FastAPI:
     """Without an engine, routes that need the database answer 503.
 
     Without a runner, asking a question answers 503. Without a page store, page
-    images answer 404.
+    images answer 404. With `kill_switch`, asking answers 503 and no run starts.
+    `daily_cost_cap_usd` limits one UTC day's spending. It needs the per-run cap too.
     """
     app = FastAPI(
         title="Substantiate",
@@ -70,6 +73,7 @@ def create_app(
     app.state.page_store = page_store
     app.state.api_keys = frozenset(api_keys)
     app.state.cost_cap_usd = investigation_cost_cap_usd
+    app.state.kill_switch = kill_switch
     app.state.rate_limiter = (
         RateLimiter(limit=rate_limit_per_minute)
         if rate_limit_per_minute is not None
@@ -86,7 +90,12 @@ def create_app(
     app.add_middleware(BodySizeLimit, max_bytes=max_body_bytes)
     app.add_middleware(RequestIdMiddleware)
     app.state.investigations = (
-        InvestigationService(engine, runner)
+        InvestigationService(
+            engine,
+            runner,
+            run_cap_usd=investigation_cost_cap_usd,
+            daily_cap_usd=daily_cost_cap_usd,
+        )
         if engine is not None and runner is not None
         else None
     )

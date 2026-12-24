@@ -203,4 +203,6 @@ def production_app() -> FastAPI:
         max_body_bytes=settings.max_body_bytes,
         rate_limit_per_minute=settings.rate_limit_per_minute,
         investigation_cost_cap_usd=settings.investigation_cost_cap_usd,
+        daily_cost_cap_usd=settings.daily_cost_cap_usd,
+        kill_switch=settings.kill_switch,
     )

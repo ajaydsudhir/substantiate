@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     # Spending limits for one investigation. The gateway stops the run at the cap.
     investigation_cost_cap_usd: Decimal = Field(default=Decimal("0.50"), gt=0)
     investigation_iterations: int = Field(default=3, ge=1)
+    # Spending limit for all investigations started in one UTC day. A run counts at its
+    # per-investigation cap until it has finished. Set KILL_SWITCH=true to refuse every
+    # question at once.
+    daily_cost_cap_usd: Decimal = Field(default=Decimal("5.00"), gt=0)
+    kill_switch: bool = False
     # Comma-separated. Empty api_keys leaves the API open: local development only.
     api_keys: str = ""
     cors_origins: str = ""

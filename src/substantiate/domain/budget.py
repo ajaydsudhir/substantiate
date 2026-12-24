@@ -57,3 +57,22 @@ class Budget(_Model):
             if spent > limit:
                 raise BudgetExceeded(dimension, spent, limit)
         return self.model_copy(update={"spent": total})
+
+
+def day_has_room(
+    *,
+    spent_usd: Decimal,
+    open_runs: int,
+    run_cap_usd: Decimal,
+    daily_cap_usd: Decimal,
+) -> bool:
+    """True when one more run can start without the day's commitments passing the cap.
+
+    A finished run commits what it spent. A run that is still open, or that failed
+    without a record of its spending, commits its whole per-run cap. The new run must
+    fit with its own cap reserved.
+    """
+    if run_cap_usd <= 0 or daily_cap_usd <= 0:
+        raise ValueError("caps must be positive")
+    committed = spent_usd + run_cap_usd * open_runs
+    return committed + run_cap_usd <= daily_cap_usd

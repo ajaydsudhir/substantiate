@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from substantiate.api.deps import Now
 from substantiate.api.schemas import AskIn, AskOut, InvestigationOut
 from substantiate.api.service import (
+    DailyCapReached,
     InvestigationService,
     SessionClosed,
     SessionNotFound,
@@ -40,7 +41,12 @@ Service = Annotated[InvestigationService, Depends(get_service)]
 
 
 @router.post("/sessions/{session_id}/ask", status_code=status.HTTP_202_ACCEPTED)
-async def ask(session_id: UUID, body: AskIn, now: Now, service: Service) -> AskOut:
+async def ask(
+    session_id: UUID, body: AskIn, now: Now, service: Service, request: Request
+) -> AskOut:
+    if request.app.state.kill_switch:
+        # Checked first: while the switch is on, no question starts a run.
+        raise HTTPException(status_code=503, detail="investigations are paused")
     try:
         investigation_id = await asyncio.to_thread(
             service.accept, session_id, body.query, now
@@ -49,6 +55,10 @@ async def ask(session_id: UUID, body: AskIn, now: Now, service: Service) -> AskO
         raise HTTPException(status_code=404, detail="session not found") from error
     except SessionClosed as error:
         raise HTTPException(status_code=409, detail="session is closed") from error
+    except DailyCapReached as error:
+        raise HTTPException(
+            status_code=429, detail="daily spending cap reached; try again tomorrow"
+        ) from error
     service.launch(investigation_id, session_id, body.query)
     return AskOut(
         investigation_id=investigation_id, session_id=session_id, status="running"
