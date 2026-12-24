@@ -38,6 +38,7 @@ from substantiate.domain.temporal import (
     assess_temporal,
 )
 from substantiate.domain.tiering import assign_tier
+from substantiate.llm.guards import neutralise
 from substantiate.llm.types import LLMClient, LLMError, MalformedOutputError, Tier
 from substantiate.orchestration.intake import Node, trace_event
 from substantiate.orchestration.state import (
@@ -54,6 +55,7 @@ SUPPORTING: Final = frozenset(
     {VerificationStatus.SUPPORTED, VerificationStatus.PARTIALLY_SUPPORTED}
 )
 CREDIBLE: Final = frozenset({SourceTier.PRIMARY, SourceTier.SECONDARY})
+_TAGS: Final = ("query", "claims")
 # A claim about the present (period still open) is stale when its newest supporting
 # source is older than this. The refresh node then searches for newer sources (161).
 MAX_EVIDENCE_AGE_DAYS: Final = 730
@@ -126,7 +128,10 @@ def _advisory(
     )
     try:
         result = client.generate(
-            prompt=ADVISORY_PROMPT.format(query=state["query"], claims=lines),
+            prompt=ADVISORY_PROMPT.format(
+                query=neutralise(state["query"], _TAGS),
+                claims=neutralise(lines, _TAGS),
+            ),
             schema=AdvisoryCheck,
             tier=Tier.CHEAP,
             budget=budget,

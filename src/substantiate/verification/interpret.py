@@ -13,9 +13,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from substantiate.domain.budget import Budget
 from substantiate.domain.claims import RequiredEvidence
 from substantiate.domain.enums import Modality, QueryType
+from substantiate.llm.guards import neutralise
 from substantiate.llm.types import LLMClient, LLMResult, Tier
 
 PROMPT_VERSION: Final = "interpret-v1"
+_TAGS: Final = ("query",)
 
 # One requirement per query type. A comparison needs evidence on both sides, so
 # two independent sources. A capability check is answered by documentation or
@@ -67,7 +69,7 @@ def interpret(
     if not query.strip():
         raise ValueError("query must not be empty")
     return client.generate(
-        prompt=PROMPT.format(query=query),
+        prompt=PROMPT.format(query=neutralise(query, _TAGS)),
         schema=QueryInterpretation,
         tier=Tier.CHEAP,
         budget=budget,

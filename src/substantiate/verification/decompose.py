@@ -14,10 +14,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from substantiate.domain.budget import Budget
 from substantiate.domain.claims import Claim
 from substantiate.domain.enums import QueryType
+from substantiate.llm.guards import neutralise
 from substantiate.llm.types import LLMClient, LLMResult, Tier
 from substantiate.verification.interpret import requirement_for
 
 PROMPT_VERSION: Final = "decompose-v1"
+_TAGS: Final = ("query",)
 MAX_CLAIMS: Final = 8
 
 PROMPT = """Split the research query into the smallest set of independent claims that,
@@ -58,7 +60,9 @@ def decompose(
         raise ValueError("query must not be empty")
     return client.generate(
         prompt=PROMPT.format(
-            max_claims=MAX_CLAIMS, query=query, query_type=query_type.value
+            max_claims=MAX_CLAIMS,
+            query=neutralise(query, _TAGS),
+            query_type=query_type.value,
         ),
         schema=Decomposition,
         tier=Tier.CHEAP,

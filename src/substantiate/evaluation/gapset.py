@@ -37,6 +37,7 @@ from substantiate.ingestion.addresses import public_only
 from substantiate.ingestion.fetcher import ContentTypeRejected, Fetcher, FetchError
 from substantiate.ingestion.html_parser import parse_html
 from substantiate.llm.client import StructuredClient
+from substantiate.llm.guards import neutralise
 from substantiate.llm.litellm_completer import LiteLLMCompleter
 from substantiate.llm.retry import RetryingCompleter
 from substantiate.llm.tiers import load_tier_models
@@ -45,6 +46,7 @@ from substantiate.llm.types import LLMClient, LLMError, Tier
 DEFAULT_TOPICS = Path("data/gapset/topics.json")
 DEFAULT_ROOT = Path("data/raw/gapset")
 MAX_CHARS_PER_SOURCE = 20_000
+_TAGS = ("source",)
 ITEMS_PER_TOPIC = 2
 MAX_TOKENS = 5_000_000
 MAX_CALLS = 500
@@ -130,10 +132,13 @@ def unsupported_quotes(item: DraftItem, snapshots: Mapping[str, str]) -> list[st
 
 
 def _sources_block(snapshots: Mapping[str, str]) -> str:
-    return "\n".join(
-        f'<source url="{url}">\n{text[:MAX_CHARS_PER_SOURCE]}\n</source>'
-        for url, text in snapshots.items()
-    )
+    # Page text and the url are untrusted: a page could close its own block.
+    blocks = []
+    for url, text in snapshots.items():
+        attr = neutralise(url, _TAGS).replace('"', "%22")
+        body = neutralise(text[:MAX_CHARS_PER_SOURCE], _TAGS)
+        blocks.append(f'<source url="{attr}">\n{body}\n</source>')
+    return "\n".join(blocks)
 
 
 @dataclass

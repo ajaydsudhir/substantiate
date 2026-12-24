@@ -16,6 +16,7 @@ from substantiate.agents.interfaces import Bounds, Finding, WorkerRun, WorkerTas
 from substantiate.agents.tools import BoundExceeded, Tool, ToolRegistry
 from substantiate.domain.budget import Budget, BudgetExceeded
 from substantiate.domain.investigation import EvidenceBundle
+from substantiate.llm.guards import neutralise
 from substantiate.llm.types import (
     LLMClient,
     LLMError,
@@ -25,6 +26,7 @@ from substantiate.llm.types import (
 )
 
 PROMPT_VERSION: Final = "visual-read-v1"
+_TAGS: Final = ("question",)
 
 PROMPT = """Does this page or figure contain evidence for the question? If it does,
 quote the part that decides it in "reading" (at most 300 characters). Give the box
@@ -131,7 +133,7 @@ class MultimodalWorker:
         self, query: str, image: bytes, budget: Budget
     ) -> LLMResult[VisualReading]:
         return self._client.generate(
-            prompt=PROMPT.format(query=query),
+            prompt=PROMPT.format(query=neutralise(query, _TAGS)),
             schema=VisualReading,
             tier=self._tier,
             budget=budget,
