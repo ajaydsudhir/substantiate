@@ -23,9 +23,18 @@ INTRO = (
 )
 
 
-def build_app(api: ApiClient) -> gr.Blocks:
+DEMO_BANNER = (
+    "**Demo.** Each question has a low spending cap and a rate limit. "
+    "Every tier uses the cheap model."
+)
+DEMO_MODE_VALUES = frozenset({"1", "true", "yes", "on"})
+
+
+def build_app(api: ApiClient, *, demo_mode: bool = False) -> gr.Blocks:
     with gr.Blocks(title="Substantiate") as demo:
         gr.Markdown(f"# Substantiate\n{INTRO}")
+        if demo_mode:
+            gr.Markdown(DEMO_BANNER)
         session = gr.State(None)
         evidence_map = gr.State({})
         with gr.Row():
@@ -116,7 +125,10 @@ def main() -> int:
     api_key = os.environ.get("SUBSTANTIATE_API_KEY") or None
     port = int(os.environ.get("SUBSTANTIATE_UI_PORT", DEFAULT_PORT))
     api = ApiClient(httpx.Client(base_url=url, timeout=60.0), api_key=api_key)
-    build_app(api).launch(server_name="127.0.0.1", server_port=port)
+    demo_mode = os.environ.get("DEMO_MODE", "").strip().lower() in DEMO_MODE_VALUES
+    build_app(api, demo_mode=demo_mode).launch(
+        server_name="127.0.0.1", server_port=port
+    )
     return 0
 
 

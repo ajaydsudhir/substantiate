@@ -20,6 +20,13 @@ class _TierFile(BaseModel):
     tiers: dict[Tier, _TierEntry]
 
 
+def demo_tier_models(
+    models: dict[Tier, tuple[str, ...]],
+) -> dict[Tier, tuple[str, ...]]:
+    """Demo mode: the strong tier uses the cheap models. No strong model is called."""
+    return {**models, Tier.STRONG: models[Tier.CHEAP]}
+
+
 def load_tier_models(path: Path = TIERS_PATH) -> dict[Tier, tuple[str, ...]]:
     """Read the tier file. An unknown tier name or an empty model list is an error."""
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))

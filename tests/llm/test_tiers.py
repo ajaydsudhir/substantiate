@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from substantiate.llm.tiers import load_tier_models
+from substantiate.llm.tiers import demo_tier_models, load_tier_models
 from substantiate.llm.types import Tier
 
 
@@ -40,3 +40,14 @@ def test_unexpected_key_is_rejected(tmp_path: Path) -> None:
 
     with pytest.raises(ValidationError):
         load_tier_models(path)
+
+
+def test_demo_tiers_send_the_strong_tier_to_the_cheap_models() -> None:
+    tiers = load_tier_models()
+
+    demo = demo_tier_models(tiers)
+
+    assert demo[Tier.STRONG] == tiers[Tier.CHEAP]
+    assert demo[Tier.CHEAP] == tiers[Tier.CHEAP]
+    assert demo[Tier.VISION] == tiers[Tier.VISION]
+    assert tiers[Tier.STRONG] != tiers[Tier.CHEAP]  # the input is not changed

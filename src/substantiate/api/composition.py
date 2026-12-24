@@ -32,7 +32,7 @@ from substantiate.ingestion.page_store import PageStore
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.litellm_completer import LiteLLMCompleter
 from substantiate.llm.retry import RetryingCompleter
-from substantiate.llm.tiers import load_tier_models
+from substantiate.llm.tiers import demo_tier_models, load_tier_models
 from substantiate.orchestration.graph import build_graph
 from substantiate.orchestration.run import (
     InvestigationResult,
@@ -145,9 +145,12 @@ def evidence_loader(engine: Engine) -> EvidenceLoader:
 
 def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigation:
     """The runner the API uses. Each call builds a graph for that session's history."""
+    models = load_tier_models()
+    if settings.demo_mode:
+        models = demo_tier_models(models)
     llm = StructuredClient(
         completer=RetryingCompleter(LiteLLMCompleter()),
-        models=load_tier_models(),
+        models=models,
         max_output_tokens=2048,
     )
     limits = Limits(
