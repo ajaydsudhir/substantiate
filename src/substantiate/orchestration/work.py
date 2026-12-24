@@ -25,7 +25,11 @@ import structlog
 from substantiate.agents.interfaces import VisualCandidate, Worker, WorkerTask
 from substantiate.domain.budget import BudgetExceeded
 from substantiate.domain.claims import Claim, EvidenceRelationship
-from substantiate.domain.enums import VerificationStatus
+from substantiate.domain.enums import (
+    RelationshipType,
+    VerificationMethod,
+    VerificationStatus,
+)
 from substantiate.domain.evidence import Evidence
 from substantiate.domain.investigation import Stage
 from substantiate.llm.types import LLMClient
@@ -195,6 +199,67 @@ def verify_node(client: LLMClient, load: EvidenceLoader) -> Node:
                     Stage.VERIFY,
                     {"verified": len(new), "gaps": len(gaps)},
                     budget.spent.cost_usd,
+                )
+            ],
+        }
+
+    return node
+
+
+ACCEPT_EXPLANATION = "ablation without verifier: retrieved evidence counted as support"
+
+
+def accept_node(load: EvidenceLoader) -> Node:
+    """Ablation with the verifier removed: no model judges the evidence.
+
+    Each new (claim, evidence) pair becomes a supporting relationship with the
+    method RULE, so the record shows that no verdict was made. Claims are then
+    settled exactly as in verify_node. Used only by the ablation configurations.
+    """
+
+    def node(state: InvestigationState) -> dict[str, Any]:
+        claims = list(state.get("claims", []))
+        existing = list(state.get("relationships", []))
+        known = state.get("sources", {})
+        checked = {(r.claim_id, r.evidence_id) for r in existing}
+        pending = [
+            pair
+            for pair in dict.fromkeys(state.get("retrieved", []))
+            if pair not in checked
+        ]
+        loaded = load(
+            list({eid for _, eid in pending} | {r.evidence_id for r in existing})
+        )
+        known_claims = {claim.id for claim in claims}
+        gaps: list[str] = []
+        new: list[EvidenceRelationship] = []
+        for claim_id, evidence_id in pending:
+            if claim_id not in known_claims or evidence_id not in loaded:
+                gaps.append(f"evidence {evidence_id} not found for verification")
+                continue
+            new.append(
+                EvidenceRelationship(
+                    claim_id=claim_id,
+                    evidence_id=evidence_id,
+                    relationship_type=RelationshipType.SUPPORTS,
+                    explanation=ACCEPT_EXPLANATION,
+                    verification_method=VerificationMethod.RULE,
+                    verification_status=VerificationStatus.SUPPORTED,
+                )
+            )
+        fresh = {eid for _, eid in pending if eid in loaded and eid not in known}
+        return {
+            "claims": settle_claims(claims, existing + new, loaded),
+            "relationships": new,
+            "sources": {eid: facts for eid, (_, facts) in loaded.items()},
+            "new_sources": len(fresh),
+            "gaps": gaps,
+            "trace": [
+                trace_event(
+                    state,
+                    Stage.VERIFY,
+                    {"verified": len(new), "gaps": len(gaps), "method": "rule"},
+                    Decimal(0),
                 )
             ],
         }

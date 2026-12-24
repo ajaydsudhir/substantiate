@@ -1,3 +1,4 @@
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
@@ -51,6 +52,9 @@ def test_all_skips_gated_without_token_and_succeeds(
     tmp_path: Path, calls: list[dict[str, object]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("HF_TOKEN", raising=False)
+    # "all" also fetches release archives and sheets. Stub them: no network in tests.
+    monkeypatch.setattr(module, "download_raw", lambda name, data_root: data_root)
+    monkeypatch.setattr(module, "download_sheet", lambda name, data_root: data_root)
 
     status = module.main(["all", "--root", str(tmp_path)])
 
@@ -71,3 +75,67 @@ def test_naming_gated_dataset_without_token_exits_two(
 def test_unknown_name_is_rejected(calls: list[dict[str, object]]) -> None:
     with pytest.raises(SystemExit):
         module.main(["nonsense"])
+
+
+def test_wikicontradict_downloads_its_single_csv(
+    tmp_path: Path, calls: list[dict[str, object]]
+) -> None:
+    module.download("wikicontradict", data_root=tmp_path, token=None)
+
+    (call,) = calls
+    assert call["repo_id"] == "ibm-research/Wikipedia_contradict_benchmark"
+    assert call["allow_patterns"] == ["WikiContradict_dataset_v1_rag_qa.csv"]
+
+
+class FakeResponse:
+    def __init__(self, body: bytes) -> None:
+        self.content = body
+
+    def raise_for_status(self) -> None:
+        return None
+
+
+@dataclass
+class Sheet:
+    body: bytes = b"banner\n\nid,split\n0,TEST\n"
+    urls: list[str] = field(default_factory=list)
+
+
+@pytest.fixture
+def sheet(monkeypatch: pytest.MonkeyPatch) -> Sheet:
+    served = Sheet()
+
+    def fake_get(url: str, **_: object) -> FakeResponse:
+        served.urls.append(url)
+        return FakeResponse(served.body)
+
+    monkeypatch.setattr(module.httpx, "get", fake_get)
+    return served
+
+
+def test_sheet_export_writes_csv_and_sha256(tmp_path: Path, sheet: Sheet) -> None:
+    target = module.download_sheet("freshqa", data_root=tmp_path)
+
+    assert target == tmp_path / "freshqa"
+    assert (target / "freshqa.csv").read_bytes() == sheet.body
+    snapshot = (target / "SNAPSHOT.txt").read_text(encoding="utf-8")
+    assert "sha256 " in snapshot
+    assert sheet.urls[0].endswith("/export?format=csv")
+
+
+def test_existing_sheet_snapshot_is_kept(tmp_path: Path, sheet: Sheet) -> None:
+    module.download_sheet("freshqa", data_root=tmp_path)
+    sheet.body = b"changed upstream\n"
+
+    module.download_sheet("freshqa", data_root=tmp_path)
+
+    assert (tmp_path / "freshqa" / "freshqa.csv").read_bytes().startswith(b"banner")
+    assert len(sheet.urls) == 1  # no second request
+
+
+def test_html_instead_of_csv_is_refused(tmp_path: Path, sheet: Sheet) -> None:
+    sheet.body = b"<!DOCTYPE html><html>sign in</html>"
+
+    with pytest.raises(module.SheetError, match="share the sheet"):
+        module.download_sheet("freshqa", data_root=tmp_path)
+    assert not (tmp_path / "freshqa" / "freshqa.csv").exists()

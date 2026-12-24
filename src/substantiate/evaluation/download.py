@@ -9,6 +9,7 @@ each file's hash. Gated sets need a read token, taken from HF_TOKEN.
 """
 
 import argparse
+import hashlib
 import os
 import tarfile
 import tempfile
@@ -25,6 +26,7 @@ class Spec:
     patterns: tuple[str, ...]
     gated: bool
     note: str
+    revision: str | None = None  # a branch such as refs/convert/parquet
 
 
 SPECS: dict[str, Spec] = {
@@ -74,6 +76,29 @@ SPECS: dict[str, Spec] = {
         gated=False,
         note="no licence tag; out of domain; not used in calibration (ADR 0007)",
     ),
+    "hotpotqa": Spec(
+        "hotpotqa/hotpot_qa",
+        ("distractor/validation/*",),
+        gated=False,
+        note="cc-by-sa-4.0; out of domain; parquet from the converted branch",
+        revision="refs/convert/parquet",
+    ),
+    "wikicontradict": Spec(
+        "ibm-research/Wikipedia_contradict_benchmark",
+        ("WikiContradict_dataset_v1_rag_qa.csv",),
+        gated=False,
+        note="MIT per dataset card; one CSV of 253 rows (moved from ibm/)",
+    ),
+}
+
+# Google Sheets exported as CSV. A sheet is live, so each download records a
+# SHA-256 snapshot next to the file: the snapshot is what the evaluation cites.
+SHEETS: dict[str, tuple[str, str]] = {
+    # sheet id from freshllms/freshqa README, "FreshQA April 21, 2026"
+    "freshqa": (
+        "1_8mi-yuK30mvoDJu1KQXD6ODem7MKMcIgVAwDSzJkjM",
+        "no data licence; maintainers ask for corrections by comment or email",
+    ),
 }
 
 # Archives outside Hugging Face. SciFact's Hugging Face copy is a loading script,
@@ -106,6 +131,7 @@ def download(name: str, *, data_root: Path, token: str | None) -> Path:
         allow_patterns=list(spec.patterns),
         local_dir=target,
         token=token,
+        revision=spec.revision,
     )
     return target
 
@@ -136,17 +162,54 @@ def download_raw(name: str, *, data_root: Path) -> Path:
     return target
 
 
+class SheetError(Exception):
+    """A sheet export returned HTML, not CSV. The sheet is probably not shared."""
+
+
+def download_sheet(name: str, *, data_root: Path) -> Path:
+    """Export a Google Sheet as CSV, once. An existing snapshot is kept, so a
+    re-run cannot change the data under a finished evaluation. Delete the folder to
+    take a new snapshot."""
+    sheet_id, _note = SHEETS[name]
+    target = data_root / name
+    target.mkdir(parents=True, exist_ok=True)
+    snapshot = target / f"{name}.csv"
+    if snapshot.exists():
+        return target
+    url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv"
+    response = httpx.get(url, follow_redirects=True, timeout=120.0)
+    response.raise_for_status()
+    body = response.content
+    if body.lstrip().startswith(b"<"):
+        raise SheetError(f"{name}: got HTML, not CSV; share the sheet for viewing")
+    snapshot.write_bytes(body)
+    digest = hashlib.sha256(body).hexdigest()
+    (target / "SNAPSHOT.txt").write_text(
+        f"sheet {sheet_id}\nsha256 {digest}\n", encoding="utf-8"
+    )
+    return target
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Download benchmark data.")
-    parser.add_argument("names", nargs="+", choices=[*SPECS, *RAW_ARCHIVES, "all"])
+    parser.add_argument(
+        "names", nargs="+", choices=[*SPECS, *RAW_ARCHIVES, *SHEETS, "all"]
+    )
     parser.add_argument("--root", type=Path, default=Path("data/raw"))
     args = parser.parse_args(argv)
-    names = list(SPECS) + list(RAW_ARCHIVES) if "all" in args.names else args.names
+    names = [*SPECS, *RAW_ARCHIVES, *SHEETS] if "all" in args.names else args.names
     token = os.environ.get("HF_TOKEN") or None
     status = 0
     for name in names:
         if name in RAW_ARCHIVES:
             print(f"{name}: {download_raw(name, data_root=args.root)}")
+            continue
+        if name in SHEETS:
+            try:
+                print(f"{name}: {download_sheet(name, data_root=args.root)}")
+            except SheetError as error:
+                print(f"{name}: {error}")
+                status = 2
             continue
         try:
             path = download(name, data_root=args.root, token=token)

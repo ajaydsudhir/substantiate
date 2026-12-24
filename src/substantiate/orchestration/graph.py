@@ -22,6 +22,7 @@ from langgraph.graph.state import CompiledStateGraph
 from substantiate.agents.interfaces import Worker
 from substantiate.domain.claims import EvidenceRelationship
 from substantiate.llm.types import LLMClient
+from substantiate.orchestration.ablation import FULL, Ablation
 from substantiate.orchestration.answer import answer_node
 from substantiate.orchestration.assess import (
     ANSWER_NODE,
@@ -37,7 +38,7 @@ from substantiate.orchestration.dispatch import (
     ASSESS_NODE,
     TEXT_WORKERS,
     VISUAL_WORKER,
-    dispatch,
+    dispatch_for,
     plan_node,
 )
 from substantiate.orchestration.intake import decompose_node, interpret_node
@@ -52,6 +53,7 @@ from substantiate.orchestration.state import InvestigationState
 from substantiate.orchestration.work import (
     EvidenceLoader,
     VisualFor,
+    accept_node,
     verify_node,
     worker_node,
 )
@@ -83,23 +85,32 @@ def build_graph(
     prior: Sequence[tuple[str, EvidenceRelationship]] = (),
     visual_for: VisualFor | None = None,
     investigate_contradictions: bool = True,
+    ablation: Ablation = FULL,
 ) -> CompiledStateGraph:
     """Compile the graph. `workers` needs one worker per name in WORKER_NAMES.
 
     `investigate_contradictions=False` leaves out the investigate node (B5 in the
-    evaluation); contradicted claims then go straight to the answer.
+    evaluation); contradicted claims then go straight to the answer. `ablation`
+    removes one part of the system (orchestration.ablation); FULL removes nothing.
     """
     missing = [name for name in WORKER_NAMES if name not in workers]
     if missing:
         raise ValueError(f"no worker for: {', '.join(missing)}")
-    web = workers["web"]
+    enabled = [name for name in WORKER_NAMES if name in ablation.workers]
+    web_on = "web" in ablation.workers
+    loop_on = ablation.sufficiency
+    # Refresh and investigation search the web, and only run inside the loop.
+    refresh_on = web_on and loop_on
+    investigate_on = (
+        investigate_contradictions and ablation.contradiction and refresh_on
+    )
 
     graph = StateGraph(InvestigationState)  # ty: ignore[invalid-argument-type]
     _add_node(graph, "interpret", interpret_node(client))
     _add_node(graph, "decompose", decompose_node(client))
     _add_node(graph, REUSE_NODE, reuse_node(prior, load))
     _add_node(graph, PLAN_NODE, plan_node)
-    for name in WORKER_NAMES:
+    for name in enabled:
         _add_node(
             graph,
             name,
@@ -108,34 +119,45 @@ def build_graph(
                 visual_for=visual_for if name == VISUAL_WORKER else None,
             ),
         )
-    _add_node(graph, VERIFY_NODE, verify_node(client, load))
+    verify = verify_node(client, load) if ablation.verifier else accept_node(load)
+    _add_node(graph, VERIFY_NODE, verify)
     _add_node(graph, ASSESS_NODE, assess_node(client, today=today))
-    if investigate_contradictions:
-        _add_node(graph, INVESTIGATE_NODE, investigate_node(web))
-    _add_node(graph, REFRESH_NODE, refresh_node(web))
+    if investigate_on:
+        _add_node(graph, INVESTIGATE_NODE, investigate_node(workers["web"]))
+    if refresh_on:
+        _add_node(graph, REFRESH_NODE, refresh_node(workers["web"]))
     _add_node(graph, ANSWER_NODE, answer_node(today=today))
 
     graph.add_edge(START, "interpret")
     graph.add_edge("interpret", "decompose")
     graph.add_edge("decompose", REUSE_NODE)
     graph.add_edge(REUSE_NODE, PLAN_NODE)
-    graph.add_conditional_edges(PLAN_NODE, dispatch, [*WORKER_NAMES, ASSESS_NODE])
-    for name in WORKER_NAMES:
+    graph.add_conditional_edges(
+        PLAN_NODE, dispatch_for(frozenset(enabled)), [*enabled, ASSESS_NODE]
+    )
+    for name in enabled:
         graph.add_edge(name, VERIFY_NODE)
     graph.add_edge(VERIFY_NODE, ASSESS_NODE)
-    if investigate_contradictions:
+    if not loop_on:
+        graph.add_edge(ASSESS_NODE, ANSWER_NODE)
+    elif investigate_on:
         graph.add_conditional_edges(
             ASSESS_NODE,
             route_after_followups,
             [REFRESH_NODE, INVESTIGATE_NODE, PLAN_NODE, ANSWER_NODE],
         )
         graph.add_edge(INVESTIGATE_NODE, VERIFY_NODE)
-    else:
+    elif refresh_on:
         graph.add_conditional_edges(
             ASSESS_NODE,
             route_without_investigation,
             [REFRESH_NODE, PLAN_NODE, ANSWER_NODE],
         )
-    graph.add_edge(REFRESH_NODE, VERIFY_NODE)
+    else:
+        graph.add_conditional_edges(
+            ASSESS_NODE, route_after_assess, [PLAN_NODE, ANSWER_NODE]
+        )
+    if refresh_on:
+        graph.add_edge(REFRESH_NODE, VERIFY_NODE)
     graph.add_edge(ANSWER_NODE, END)
     return graph.compile()

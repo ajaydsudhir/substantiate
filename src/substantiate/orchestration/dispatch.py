@@ -11,6 +11,7 @@ together. When no claim is open, or nothing is left to spend, dispatch returns
 the name of the assess node so the loop can decide to stop.
 """
 
+from collections.abc import Callable
 from decimal import Decimal
 from typing import Any, Final
 
@@ -67,28 +68,45 @@ def plan_node(state: InvestigationState) -> dict[str, Any]:
     }
 
 
-def dispatch(state: InvestigationState) -> list[Send] | str:
-    """Conditional edge out of plan: one Send per (open claim, worker).
+def dispatch_for(
+    enabled: frozenset[str],
+) -> Callable[[InvestigationState], list[Send] | str]:
+    """Conditional edge out of plan, sending only to the enabled workers.
 
-    A Send target receives only its payload, not the whole state. So each payload
-    carries its own budget share, computed here from the state.
+    The ablation configurations (orchestration.ablation) disable workers; the full
+    system enables all of them, see `dispatch`.
     """
-    claims = open_claims(state, state.get("iteration", 0))
-    pairs = [(claim, worker) for claim in claims for worker in workers_for(claim)]
-    if not pairs:
-        return ASSESS_NODE
-    try:
-        share = remaining(state, parts=len(pairs))
-    except BudgetExhausted:
-        return ASSESS_NODE
-    return [
-        Send(
-            worker,
-            {
-                "investigation_id": state["investigation_id"],
-                "claim": claim,
-                "budget": share,
-            },
-        )
-        for claim, worker in pairs
-    ]
+
+    def route(state: InvestigationState) -> list[Send] | str:
+        claims = open_claims(state, state.get("iteration", 0))
+        pairs = [
+            (claim, worker)
+            for claim in claims
+            for worker in workers_for(claim)
+            if worker in enabled
+        ]
+        if not pairs:
+            return ASSESS_NODE
+        try:
+            share = remaining(state, parts=len(pairs))
+        except BudgetExhausted:
+            return ASSESS_NODE
+        return [
+            Send(
+                worker,
+                {
+                    "investigation_id": state["investigation_id"],
+                    "claim": claim,
+                    "budget": share,
+                },
+            )
+            for claim, worker in pairs
+        ]
+
+    return route
+
+
+ALL_WORKERS: Final = frozenset({*TEXT_WORKERS, VISUAL_WORKER})
+
+# Conditional edge out of plan for the full system (see dispatch_for).
+dispatch = dispatch_for(ALL_WORKERS)
