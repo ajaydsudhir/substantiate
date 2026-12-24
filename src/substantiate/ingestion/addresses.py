@@ -15,6 +15,7 @@ import socket
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
+from substantiate.ingestion import denylist as denylist_module
 from substantiate.ingestion.fetcher import FetchError
 
 ALLOWED_SCHEMES = frozenset({"http", "https"})
@@ -38,10 +39,16 @@ def _is_public(address: str) -> bool:
     return ip.is_global
 
 
-def public_only(url: str, *, resolve: Resolver = _system_resolver) -> None:
+def public_only(
+    url: str,
+    *,
+    resolve: Resolver = _system_resolver,
+    denylist: frozenset[str] | None = None,
+) -> None:
     """Raise UnsafeAddress unless the URL uses http(s) and every address is public.
 
-    `resolve` is replaceable so tests can run without DNS.
+    A host on the denylist is refused before it is resolved. `denylist` defaults to
+    the list in fetch_denylist.txt. `resolve` is replaceable, so tests need no DNS.
     """
     parts = urlsplit(url)
     if parts.scheme not in ALLOWED_SCHEMES:
@@ -49,6 +56,9 @@ def public_only(url: str, *, resolve: Resolver = _system_resolver) -> None:
     host = parts.hostname
     if not host:
         raise UnsafeAddress(f"URL has no host: {url}")
+    hosts = denylist_module.default() if denylist is None else denylist
+    if denylist_module.is_denied(url, hosts):
+        raise denylist_module.DeniedHost(f"{host} is on the fetch denylist")
     port = parts.port or (443 if parts.scheme == "https" else 80)
     try:
         addresses = resolve(host, port)

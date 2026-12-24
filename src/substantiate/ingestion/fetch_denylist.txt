@@ -1,0 +1,3 @@
+# Hosts the fetcher never requests. One host per line; it covers subdomains.
+# Each entry needs a comment above it that gives its reason and its source.
+# The list is empty: no host has been added yet.
