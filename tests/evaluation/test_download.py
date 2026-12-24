@@ -1,3 +1,6 @@
+import hashlib
+import io
+import tarfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -139,3 +142,112 @@ def test_html_instead_of_csv_is_refused(tmp_path: Path, sheet: Sheet) -> None:
     with pytest.raises(module.SheetError, match="share the sheet"):
         module.download_sheet("freshqa", data_root=tmp_path)
     assert not (tmp_path / "freshqa" / "freshqa.csv").exists()
+
+
+def _archive(members: dict[str, bytes]) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+        for name, data in members.items():
+            info = tarfile.TarInfo(name=name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    return buffer.getvalue()
+
+
+@dataclass
+class Archive:
+    """What the fake server sends, and how many times it was asked."""
+
+    body: bytes = b""
+    gets: int = 0
+
+
+class _Streamed:
+    def __init__(self, body: bytes) -> None:
+        self._body = body
+
+    def __enter__(self) -> _Streamed:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def raise_for_status(self) -> None:
+        return None
+
+    def iter_bytes(self) -> list[bytes]:
+        return [self._body]
+
+
+@pytest.fixture
+def release(monkeypatch: pytest.MonkeyPatch) -> Archive:
+    archive = Archive()
+
+    def fake_stream(method: str, url: str, **_: object) -> _Streamed:
+        archive.gets += 1
+        return _Streamed(archive.body)
+
+    monkeypatch.setattr(module.httpx, "stream", fake_stream)
+    return archive
+
+
+def test_release_archive_is_extracted_with_a_manifest(
+    tmp_path: Path, release: Archive
+) -> None:
+    release.body = _archive(
+        {
+            "x/corpus.jsonl": b"{}\n",
+            "x/claims_train.jsonl": b"[]\n",
+            "x/claims_dev.jsonl": b"[]\n",
+            "x/other": b"no",
+        }
+    )
+
+    target = module.download_raw("scifact", data_root=tmp_path)
+
+    assert (target / "corpus.jsonl").read_bytes() == b"{}\n"
+    assert not (target / "other").exists()
+    manifest = (target / module.MANIFEST).read_text(encoding="utf-8")
+    assert f"{hashlib.sha256(b'{}' + b'\n').hexdigest()}  corpus.jsonl" in manifest
+    assert not list(target.glob("*.part"))
+
+
+def test_intact_release_is_not_downloaded_again(
+    tmp_path: Path, release: Archive
+) -> None:
+    release.body = _archive(
+        {
+            "corpus.jsonl": b"a\n",
+            "claims_train.jsonl": b"b\n",
+            "claims_dev.jsonl": b"c\n",
+        }
+    )
+    module.download_raw("scifact", data_root=tmp_path)
+    module.download_raw("scifact", data_root=tmp_path)
+
+    assert release.gets == 1
+
+
+def test_altered_member_is_extracted_again(tmp_path: Path, release: Archive) -> None:
+    release.body = _archive(
+        {
+            "corpus.jsonl": b"a\n",
+            "claims_train.jsonl": b"b\n",
+            "claims_dev.jsonl": b"c\n",
+        }
+    )
+    target = module.download_raw("scifact", data_root=tmp_path)
+    (target / "corpus.jsonl").write_bytes(b"corrupted\n")
+
+    module.download_raw("scifact", data_root=tmp_path)
+
+    assert release.gets == 2
+    assert (target / "corpus.jsonl").read_bytes() == b"a\n"
+
+
+def test_archive_missing_a_member_is_an_error(tmp_path: Path, release: Archive) -> None:
+    release.body = _archive({"corpus.jsonl": b"a\n"})
+
+    with pytest.raises(RuntimeError, match="lacks"):
+        module.download_raw("scifact", data_root=tmp_path)
+    assert not (tmp_path / "scifact" / module.MANIFEST).exists()

@@ -136,13 +136,46 @@ def download(name: str, *, data_root: Path, token: str | None) -> Path:
     return target
 
 
+MANIFEST = "SHA256SUMS"
+
+
+def _write_atomic(path: Path, data: bytes) -> None:
+    """Write beside the target, then rename: a crash never leaves a partial file."""
+    part = path.with_name(path.name + ".part")
+    part.write_bytes(data)
+    os.replace(part, path)
+
+
+def _manifest(target: Path) -> dict[str, str]:
+    """leaf name -> SHA-256 recorded when the member was extracted."""
+    path = target / MANIFEST
+    if not path.exists():
+        return {}
+    rows = (line.split(maxsplit=1) for line in path.read_text("utf-8").splitlines())
+    return {leaf: digest for digest, leaf in rows if len(digest) == 64}
+
+
+def _intact(target: Path, members: tuple[str, ...]) -> bool:
+    """True when every member is on disk and still matches its recorded hash."""
+    recorded = _manifest(target)
+    for member in members:
+        path = target / member
+        if member not in recorded or not path.exists():
+            return False
+        if hashlib.sha256(path.read_bytes()).hexdigest() != recorded[member]:
+            return False
+    return True
+
+
 def download_raw(name: str, *, data_root: Path) -> Path:
-    """Fetch and unpack a release archive. Members already on disk are not re-read."""
+    """Fetch and unpack a release archive. Members whose hash still matches the
+    manifest are kept; anything else is extracted again."""
     url, members = RAW_ARCHIVES[name]
     target = data_root / name
     target.mkdir(parents=True, exist_ok=True)
-    if all((target / member).exists() for member in members):
+    if _intact(target, members):
         return target
+    extracted: dict[str, bytes] = {}
     with tempfile.TemporaryDirectory() as scratch:
         archive = Path(scratch) / "data.tar.gz"
         with httpx.stream("GET", url, follow_redirects=True, timeout=120.0) as r:
@@ -158,7 +191,18 @@ def download_raw(name: str, *, data_root: Path) -> Path:
                 if member.isfile() and leaf in wanted:
                     source = tar.extractfile(member)
                     assert source is not None
-                    (target / leaf).write_bytes(source.read())
+                    extracted[leaf] = source.read()
+    missing = wanted - extracted.keys()
+    if missing:
+        raise RuntimeError(f"{name}: archive lacks {sorted(missing)}")
+    for leaf, data in extracted.items():
+        _write_atomic(target / leaf, data)
+    # The manifest is written last: a crash before it forces a fresh extraction.
+    lines = "".join(
+        f"{hashlib.sha256(extracted[leaf]).hexdigest()}  {leaf}\n"
+        for leaf in sorted(extracted)
+    )
+    _write_atomic(target / MANIFEST, lines.encode("utf-8"))
     return target
 
 
@@ -182,10 +226,11 @@ def download_sheet(name: str, *, data_root: Path) -> Path:
     body = response.content
     if body.lstrip().startswith(b"<"):
         raise SheetError(f"{name}: got HTML, not CSV; share the sheet for viewing")
-    snapshot.write_bytes(body)
     digest = hashlib.sha256(body).hexdigest()
-    (target / "SNAPSHOT.txt").write_text(
-        f"sheet {sheet_id}\nsha256 {digest}\n", encoding="utf-8"
+    _write_atomic(snapshot, body)
+    _write_atomic(
+        target / "SNAPSHOT.txt",
+        f"sheet {sheet_id}\nsha256 {digest}\n".encode(),
     )
     return target
 
