@@ -130,3 +130,76 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose --profile cpu down -v
+
+  supply-chain:
+    name: Dependency audit and licence policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: true
+          cache-dependency-glob: |
+            **/pyproject.toml
+            **/uv.lock
+            **/.python-version
+
+      - name: Install Python
+        run: uv python install
+
+      # The packages the CPU image ships: the app and ml groups, without the CUDA
+      # wheels (the same filter as the Dockerfile for TORCH_BACKEND=cpu).
+      - name: Export shipped requirements
+        run: |
+          uv export --locked --no-emit-project --no-hashes --no-default-groups \
+            --group app --group ml --format requirements-txt \
+            | grep -vE '^(nvidia-|triton|cuda-)' > "$RUNNER_TEMP/requirements.txt"
+
+      # Each ignored advisory has no fixed release that the locked set can take, so it
+      # cannot be upgraded away. Accepted risk, to be reviewed when a fix exists:
+      #   PYSEC-2026-4403 to 4406 (orjson 3.13.0): reached through ranx, which reads
+      #     only this project's own evaluation files.
+      #   CVE-2026-137940 (pillow 13.0.0): reached through gradio and matplotlib; the
+      #     crafted-TIFF ImageMath path is not used by this project.
+      #   CVE-2026-145808 (transformers 5.24.1): the fix, 5.25.0, needs a newer
+      #     huggingface-hub than the lock allows.
+      - name: Audit known vulnerabilities
+        run: |
+          uvx pip-audit==2.10.1 --strict \
+            -r "$RUNNER_TEMP/requirements.txt" \
+            --ignore-vuln PYSEC-2026-4403 \
+            --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 \
+            --ignore-vuln PYSEC-2026-4406 \
+            --ignore-vuln CVE-2026-137940 \
+            --ignore-vuln CVE-2026-145808
+
+      # Metadata is read from an environment that matches the image. The CPU torch
+      # wheel comes from the PyTorch index; everything else is installed as listed.
+      - name: Install shipped packages for licence metadata
+        run: |
+          uv venv --quiet "$RUNNER_TEMP/licence-venv"
+          uv pip install --quiet --python "$RUNNER_TEMP/licence-venv/bin/python" \
+            --index-url https://download.pytorch.org/whl/cpu \
+            "$(grep -E '^torch==' "$RUNNER_TEMP/requirements.txt" | cut -d';' -f1)" \
+            "$(grep -E '^torchvision==' "$RUNNER_TEMP/requirements.txt" | cut -d';' -f1)"
+          uv pip install --quiet --python "$RUNNER_TEMP/licence-venv/bin/python" \
+            --no-deps -r "$RUNNER_TEMP/requirements.txt" pip-licenses==6.0.2
+
+      # Fails on a GPL or AGPL component, or on a licence nobody has reviewed. The
+      # rules are in scripts/check_licences.py. The job summary gets the counts.
+      - name: Licence policy and summary
+        run: |
+          "$RUNNER_TEMP/licence-venv/bin/pip-licenses" --from=mixed --format=json \
+            > "$RUNNER_TEMP/licences.json"
+          uv run --no-project python scripts/check_licences.py "$RUNNER_TEMP/licences.json"
+          {
+            echo "## Licences (shipped packages)"
+            "$RUNNER_TEMP/licence-venv/bin/pip-licenses" --from=mixed --summary --format=markdown
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -41,3 +41,26 @@ openapi:
 # Download benchmark data into data/raw (git-ignored). Gated sets need HF_TOKEN.
 data *names="all":
     uv run python -m substantiate.evaluation.download {{names}}
+
+# Audit and licence policy for the packages the CPU image ships (as in CI)
+supply-chain:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir=.cache/supply-chain
+    mkdir -p "$dir"
+    uv export --locked --no-emit-project --no-hashes --no-default-groups \
+        --group app --group ml --format requirements-txt \
+        | grep -vE '^(nvidia-|triton|cuda-)' > "$dir/requirements.txt"
+    uvx pip-audit==2.10.1 --strict -r "$dir/requirements.txt" \
+        --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
+        --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406 \
+        --ignore-vuln CVE-2026-137940 --ignore-vuln CVE-2026-145808
+    uv venv --quiet --allow-existing "$dir/venv"
+    uv pip install --quiet --python "$dir/venv/bin/python" \
+        --index-url https://download.pytorch.org/whl/cpu \
+        "$(grep -E '^torch==' "$dir/requirements.txt" | cut -d';' -f1)" \
+        "$(grep -E '^torchvision==' "$dir/requirements.txt" | cut -d';' -f1)"
+    uv pip install --quiet --python "$dir/venv/bin/python" \
+        --no-deps -r "$dir/requirements.txt" pip-licenses==6.0.2
+    "$dir/venv/bin/pip-licenses" --from=mixed --format=json > "$dir/licences.json"
+    uv run --no-project python scripts/check_licences.py "$dir/licences.json"
