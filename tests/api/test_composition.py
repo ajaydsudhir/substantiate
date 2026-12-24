@@ -1,7 +1,11 @@
 import pytest
 from sqlalchemy import Engine
 
-from substantiate.api.composition import _MissingSearchKey, build_run_investigation
+from substantiate.api.composition import (
+    _MissingSearchKey,
+    build_run_investigation,
+    production_app,
+)
 from substantiate.retrieval.providers.base import ProviderError
 from substantiate.settings import Settings
 
@@ -17,3 +21,13 @@ def test_runner_builds_without_network_or_keys(migrated_engine: Engine) -> None:
     runner = build_run_investigation(settings, migrated_engine)
 
     assert callable(runner)
+
+
+def test_production_refuses_to_start_without_api_keys(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@127.0.0.1:1/substantiate")
+    monkeypatch.setenv("API_KEYS", "")  # an empty value overrides any .env entry
+
+    with pytest.raises(RuntimeError, match="API_KEYS is not set"):
+        production_app()

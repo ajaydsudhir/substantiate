@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
@@ -24,6 +24,7 @@ from substantiate.storage.session_repository import SessionRepository
 
 router = APIRouter(tags=["investigations"])
 
+SESSION_HEADER = "X-Session-ID"
 POLL_SECONDS = 0.5
 MAX_STREAM_SECONDS = 900.0
 
@@ -78,11 +79,17 @@ def _engine_of(request: Request) -> Engine:
 
 
 def require_investigation(
-    investigation_id: UUID, request: Request
+    investigation_id: UUID,
+    request: Request,
+    session_id: Annotated[UUID, Header(alias=SESSION_HEADER)],
 ) -> InvestigationRecord:
-    """Dependency: 404 before any response starts, including for the event stream."""
+    """Dependency: 404 before any response starts, including for the event stream.
+
+    The caller must name the session the investigation belongs to. Any other session
+    gets the same 404 as a missing investigation, so ids cannot be probed.
+    """
     record = _read(_engine_of(request), investigation_id)
-    if record is None:
+    if record is None or record.investigation.session_id != session_id:
         raise HTTPException(status_code=404, detail="investigation not found")
     return record
 

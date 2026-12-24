@@ -1,5 +1,6 @@
 """Application factory. Routes are added by the modules that own them."""
 
+import threading
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from decimal import Decimal
@@ -13,6 +14,7 @@ from substantiate.api.export import router as export_router
 from substantiate.api.investigations import router as investigations_router
 from substantiate.api.reading import router as reading_router
 from substantiate.api.security import (
+    AUTH_FAILURES_PER_MINUTE,
     BodySizeLimit,
     RateLimiter,
     rate_limit,
@@ -62,16 +64,25 @@ def create_app(
     images answer 404. With `kill_switch`, asking answers 503 and no run starts.
     `daily_cost_cap_usd` limits one UTC day's spending. It needs the per-run cap too.
     """
+    # With keys set (production), the interactive docs and the schema URL are off.
+    # Without keys (local development and tests), they stay on.
+    docs_on = not api_keys
     app = FastAPI(
         title="Substantiate",
         version="0.1.0",
         description="Evidence-centric research API: answers with checked citations.",
         lifespan=_lifespan,
+        docs_url="/docs" if docs_on else None,
+        redoc_url="/redoc" if docs_on else None,
+        openapi_url="/openapi.json" if docs_on else None,
     )
     app.state.engine = engine
     app.state.clock = utc_now
     app.state.page_store = page_store
     app.state.api_keys = frozenset(api_keys)
+    app.state.auth_failures = RateLimiter(limit=AUTH_FAILURES_PER_MINUTE)
+    # Shared by asks and session closes, so the two cannot interleave.
+    app.state.admission = threading.Lock()
     app.state.cost_cap_usd = investigation_cost_cap_usd
     app.state.kill_switch = kill_switch
     app.state.rate_limiter = (
@@ -95,6 +106,7 @@ def create_app(
             runner,
             run_cap_usd=investigation_cost_cap_usd,
             daily_cap_usd=daily_cost_cap_usd,
+            admission=app.state.admission,
         )
         if engine is not None and runner is not None
         else None

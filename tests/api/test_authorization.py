@@ -12,9 +12,12 @@ from uuid import UUID, uuid4
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
+from sqlalchemy.orm import Session
 
 from substantiate.api.app import create_app
+from substantiate.api.investigations import SESSION_HEADER
 from substantiate.orchestration.run import InvestigationResult
+from substantiate.storage.orm import InvestigationRow
 
 KEY = "k-auth-current-0123456789abcdef"
 WRONG = "k-auth-not-a-key-0123456789abcdef"
@@ -57,7 +60,9 @@ def test_every_route_but_health_rejects_missing_and_wrong_keys(
         for method, path in routes:
             for headers in ({}, {"X-API-Key": WRONG}):
                 response = client.request(method, _concrete(path), headers=headers)
-                assert response.status_code == 401, (method, path, headers)
+                # 429 means the guard itself refused after repeated failed keys
+                # (see AUTH_FAILURES_PER_MINUTE); it is still a guard refusal.
+                assert response.status_code in (401, 429), (method, path, headers)
 
 
 def test_valid_key_passes_the_guard(migrated_engine: Engine) -> None:
@@ -111,8 +116,9 @@ def test_closing_another_session_leaves_this_sessions_record(
         assert closed["purged_investigations"] == 0
 
         investigation = f"/v1/investigations/{seeded['investigation']}"
-        assert client.get(investigation, headers=headers).status_code == 200
-        claims = client.get(f"{investigation}/claims", headers=headers)
+        owner = {**headers, SESSION_HEADER: str(seeded["session"])}
+        assert client.get(investigation, headers=owner).status_code == 200
+        claims = client.get(f"{investigation}/claims", headers=owner)
         assert claims.status_code == 200
         assert claims.json()
 
@@ -121,10 +127,28 @@ def test_closing_a_session_purges_its_own_investigation(
     migrated_engine: Engine, seeded: dict[str, UUID]
 ) -> None:
     headers = {"X-API-Key": KEY}
+    with Session(migrated_engine) as db:
+        row = db.get(InvestigationRow, seeded["investigation"])
+        assert row is not None
+        row.status = "answered"
+        db.commit()
     with TestClient(_app(migrated_engine)) as client:
         closed = client.delete(f"/v1/sessions/{seeded['session']}", headers=headers)
         assert closed.json()["purged_investigations"] == 1
         gone = client.get(
-            f"/v1/investigations/{seeded['investigation']}", headers=headers
+            f"/v1/investigations/{seeded['investigation']}",
+            headers={**headers, SESSION_HEADER: str(seeded["session"])},
         )
     assert gone.status_code == 404
+
+
+def test_investigation_read_under_another_sessions_header_is_404(
+    migrated_engine: Engine, seeded: dict[str, UUID]
+) -> None:
+    headers = {"X-API-Key": KEY, SESSION_HEADER: str(uuid4())}
+    with TestClient(_app(migrated_engine)) as client:
+        response = client.get(
+            f"/v1/investigations/{seeded['investigation']}", headers=headers
+        )
+
+    assert response.status_code == 404

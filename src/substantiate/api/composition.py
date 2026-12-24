@@ -193,12 +193,19 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
 def production_app() -> FastAPI:
     """Factory for `uvicorn substantiate.api.composition:production_app --factory`."""
     settings = Settings()
+    keys = settings.key_set()
+    if not keys:
+        # The API spends money. It must not start open.
+        raise RuntimeError(
+            "API_KEYS is not set. Add at least one key to .env. "
+            "See docs/development.md."
+        )
     engine = make_engine(settings.database_url)
     return create_app(
         engine,
         runner=build_run_investigation(settings, engine),
         page_store=PageStore(settings.page_store_dir),
-        api_keys=settings.key_set(),
+        api_keys=keys,
         cors_origins=settings.origin_list(),
         max_body_bytes=settings.max_body_bytes,
         rate_limit_per_minute=settings.rate_limit_per_minute,

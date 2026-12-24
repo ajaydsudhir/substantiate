@@ -17,22 +17,30 @@ from sqlalchemy.orm import Session
 
 from substantiate.settings import Settings
 from substantiate.storage.engine import make_engine
-from substantiate.storage.session_repository import SessionRepository
+from substantiate.storage.session_repository import SessionBusy, SessionRepository
 
 log = structlog.get_logger()
 
 
 def expire_sessions(engine: Engine, *, ttl: timedelta, now: datetime) -> int:
-    """Close every open session last seen before `now - ttl`. Returns the count."""
+    """Close every open session last seen before `now - ttl`. Returns the count.
+
+    A session with a question still running is left open for the next run.
+    """
     if ttl <= timedelta(0):
         raise ValueError("ttl must be positive")
+    closed = 0
     with Session(engine) as db:
         repo = SessionRepository(db)
-        stale = repo.stale_session_ids(now - ttl)
-        for session_id in stale:
-            repo.close(session_id, now)
+        for session_id in repo.stale_session_ids(now - ttl):
+            try:
+                repo.close(session_id, now)
+            except SessionBusy:
+                log.info("session busy, not expired", session_id=str(session_id))
+                continue
+            closed += 1
         db.commit()
-    return len(stale)
+    return closed
 
 
 def main(argv: list[str] | None = None) -> int:

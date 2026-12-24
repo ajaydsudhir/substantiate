@@ -2,11 +2,11 @@
 
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 
 from substantiate.api.deps import DbSession, Now
 from substantiate.api.schemas import SessionClosedOut, SessionOut
-from substantiate.storage.session_repository import SessionRepository
+from substantiate.storage.session_repository import SessionBusy, SessionRepository
 
 router = APIRouter(tags=["sessions"])
 
@@ -24,12 +24,20 @@ def close_session(
     session_id: UUID,
     db: DbSession,
     now: Now,
+    request: Request,
 ) -> SessionClosedOut:
     repo = SessionRepository(db)
-    if repo.get_session(session_id) is None:
-        raise HTTPException(status_code=404, detail="session not found")
-    purged = repo.close(session_id, now)
-    db.commit()
+    with request.app.state.admission:
+        if repo.get_session(session_id) is None:
+            raise HTTPException(status_code=404, detail="session not found")
+        try:
+            purged = repo.close(session_id, now)
+        except SessionBusy as error:
+            raise HTTPException(
+                status_code=409,
+                detail="a question is still running; close the session after it ends",
+            ) from error
+        db.commit()
     return SessionClosedOut(
         id=session_id, status="closed", purged_investigations=purged
     )

@@ -9,6 +9,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from substantiate.api.app import create_app
+from substantiate.api.investigations import SESSION_HEADER
 from substantiate.api.service import RunInvestigation
 from substantiate.domain.budget import Usage
 from substantiate.domain.enums import AnswerStatus
@@ -67,9 +68,14 @@ def _open_session(client: TestClient) -> str:
     return client.post("/v1/sessions").json()["id"]
 
 
-def _wait_until_finished(client: TestClient, investigation_id: str) -> dict:
+def _wait_until_finished(
+    client: TestClient, session_id: str, investigation_id: str
+) -> dict:
     for _ in range(200):
-        body = client.get(f"/v1/investigations/{investigation_id}").json()
+        body = client.get(
+            f"/v1/investigations/{investigation_id}",
+            headers={SESSION_HEADER: session_id},
+        ).json()
         if body["status"] != "running":
             return body
         sleep(0.05)
@@ -85,7 +91,7 @@ def test_ask_returns_202_and_the_answer_is_stored(client: TestClient) -> None:
 
     assert response.status_code == 202
     investigation_id = response.json()["investigation_id"]
-    body = _wait_until_finished(client, investigation_id)
+    body = _wait_until_finished(client, session_id, investigation_id)
     assert body["status"] == "answered"
     assert body["answer"] == "Verified: done."
     assert body["answer_status"] == "strong"
@@ -102,7 +108,7 @@ def test_failed_run_records_only_the_error_name(make_client) -> None:
         f"/v1/sessions/{session_id}/ask", json={"query": "q"}
     ).json()["investigation_id"]
 
-    body = _wait_until_finished(client, investigation_id)
+    body = _wait_until_finished(client, session_id, investigation_id)
 
     assert body["status"] == "failed"
     assert body["failure"] == "RuntimeError"
@@ -134,8 +140,14 @@ def test_bad_query_is_rejected(client: TestClient, query: str) -> None:
 
 
 def test_unknown_investigation_is_404(client: TestClient) -> None:
-    assert client.get(f"/v1/investigations/{uuid4()}").status_code == 404
-    assert client.get(f"/v1/investigations/{uuid4()}/events").status_code == 404
+    headers = {SESSION_HEADER: str(uuid4())}
+    assert (
+        client.get(f"/v1/investigations/{uuid4()}", headers=headers).status_code == 404
+    )
+    assert (
+        client.get(f"/v1/investigations/{uuid4()}/events", headers=headers).status_code
+        == 404
+    )
 
 
 def test_event_stream_reports_progress_then_done(client: TestClient) -> None:
@@ -143,9 +155,13 @@ def test_event_stream_reports_progress_then_done(client: TestClient) -> None:
     investigation_id = client.post(
         f"/v1/sessions/{session_id}/ask", json={"query": "q"}
     ).json()["investigation_id"]
-    _wait_until_finished(client, investigation_id)
+    _wait_until_finished(client, session_id, investigation_id)
 
-    with client.stream("GET", f"/v1/investigations/{investigation_id}/events") as r:
+    with client.stream(
+        "GET",
+        f"/v1/investigations/{investigation_id}/events",
+        headers={SESSION_HEADER: session_id},
+    ) as r:
         assert r.headers["content-type"].startswith("text/event-stream")
         text = r.read().decode()
 
@@ -186,6 +202,6 @@ def test_record_reports_the_configured_cost_cap(migrated_engine: Engine) -> None
         investigation_id = client.post(
             f"/v1/sessions/{session_id}/ask", json={"query": "q"}
         ).json()["investigation_id"]
-        body = _wait_until_finished(client, investigation_id)
+        body = _wait_until_finished(client, session_id, investigation_id)
 
     assert Decimal(body["cost_cap_usd"]) == Decimal("0.50")

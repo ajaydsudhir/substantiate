@@ -12,6 +12,7 @@ from sqlalchemy import Engine
 from structlog.contextvars import clear_contextvars
 
 from substantiate.api.app import create_app
+from substantiate.api.investigations import SESSION_HEADER
 from substantiate.api.tracing import RequestIdMiddleware
 from substantiate.logging_setup import configure_logging
 from substantiate.orchestration.run import InvestigationResult
@@ -115,7 +116,10 @@ def test_worker_log_carries_request_and_investigation_ids(
         )
         investigation_id = response.json()["investigation_id"]
         for _ in range(200):
-            status = client.get(f"/v1/investigations/{investigation_id}").json()
+            status = client.get(
+                f"/v1/investigations/{investigation_id}",
+                headers={SESSION_HEADER: session_id},
+            ).json()
             if status["status"] != "running":
                 break
             sleep(0.05)

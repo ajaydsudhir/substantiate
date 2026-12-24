@@ -8,6 +8,15 @@ from sqlalchemy import Engine
 from substantiate.api.app import create_app
 
 
+def _owner(seeded: dict[str, UUID]) -> dict[str, str]:
+    """The header the investigation routes need: the session that owns the run."""
+    return {"X-Session-ID": str(seeded["session"])}
+
+
+def _stranger() -> dict[str, str]:
+    return {"X-Session-ID": str(uuid4())}
+
+
 @pytest.fixture
 def client(migrated_engine: Engine) -> Iterator[TestClient]:
     with TestClient(create_app(engine=migrated_engine)) as test_client:
@@ -19,7 +28,8 @@ def test_json_export_holds_the_whole_record(
 ) -> None:
 
     response = client.get(
-        f"/v1/investigations/{seeded['investigation']}/export?format=json"
+        f"/v1/investigations/{seeded['investigation']}/export?format=json",
+        headers=_owner(seeded),
     )
 
     assert response.status_code == 200
@@ -37,7 +47,8 @@ def test_markdown_export_numbers_its_citations(
 ) -> None:
 
     response = client.get(
-        f"/v1/investigations/{seeded['investigation']}/export?format=markdown"
+        f"/v1/investigations/{seeded['investigation']}/export?format=markdown",
+        headers=_owner(seeded),
     )
 
     assert response.status_code == 200
@@ -57,7 +68,8 @@ def test_unknown_format_is_rejected(
 ) -> None:
 
     response = client.get(
-        f"/v1/investigations/{seeded['investigation']}/export?format=pdf"
+        f"/v1/investigations/{seeded['investigation']}/export?format=pdf",
+        headers=_owner(seeded),
     )
 
     assert response.status_code == 422
@@ -65,4 +77,9 @@ def test_unknown_format_is_rejected(
 
 def test_unknown_investigation_is_404(client: TestClient) -> None:
 
-    assert client.get(f"/v1/investigations/{uuid4()}/export").status_code == 404
+    assert (
+        client.get(
+            f"/v1/investigations/{uuid4()}/export", headers=_stranger()
+        ).status_code
+        == 404
+    )

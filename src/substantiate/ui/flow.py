@@ -65,7 +65,7 @@ def ask_stream(
         investigation_id = api.ask(session, text)
         record: dict[str, Any] = {}
         while True:
-            record = api.investigation(investigation_id)
+            record = api.investigation(investigation_id, session)
             if record["status"] != "running":
                 break
             stage = record["stage"] or "starting"
@@ -99,7 +99,7 @@ def _answered(
     chat: list[dict[str, str]],
     question: str,
 ) -> Snapshot:
-    claims = api.claims(investigation_id)
+    claims = api.claims(investigation_id, session)
     evidence = {
         verdict["evidence_id"]: api.evidence(verdict["evidence_id"])
         for claim in claims
@@ -115,7 +115,7 @@ def _answered(
         claims=claim_rows(claims, evidence),
         choices=evidence_choices(evidence),
         cost=cost_summary(record["spent_usd"], record["cost_cap_usd"]),
-        trace=trace_rows(api.trace(investigation_id)),
+        trace=trace_rows(api.trace(investigation_id, session)),
         session_id=session,
         evidence=evidence,
         chat=[

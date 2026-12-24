@@ -8,7 +8,7 @@ from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from substantiate.api.app import create_app
-from substantiate.domain.investigation import Investigation
+from substantiate.domain.investigation import Investigation, InvestigationStatus
 from substantiate.storage.orm import InvestigationRow, SessionRow, SourceRow
 from substantiate.storage.session_repository import SessionRepository
 
@@ -22,7 +22,13 @@ def client(migrated_engine: Engine) -> Iterator[TestClient]:
 
 
 def _investigation(session_id: UUID) -> Investigation:
-    return Investigation(id=uuid4(), session_id=session_id, query="q", created_at=NOW)
+    return Investigation(
+        id=uuid4(),
+        session_id=session_id,
+        query="q",
+        status=InvestigationStatus.ANSWERED,
+        created_at=NOW,
+    )
 
 
 def test_create_session_returns_an_open_session(client: TestClient) -> None:
@@ -97,3 +103,32 @@ def test_create_session_commits_before_it_returns() -> None:
     create_session(db, NOW)
 
     db.commit.assert_called_once()
+
+
+def test_close_is_refused_with_409_while_a_question_runs(
+    client: TestClient, migrated_engine: Engine
+) -> None:
+    # Regression: closing during a run purged it, and its spend left the daily total.
+    sid = uuid4()
+    with Session(migrated_engine) as db:
+        db.add(SessionRow(id=sid, created_at=NOW, last_seen_at=NOW))
+        db.flush()
+        SessionRepository(db).add_investigation(
+            Investigation(
+                id=uuid4(),
+                session_id=sid,
+                query="q",
+                status=InvestigationStatus.RUNNING,
+                created_at=NOW,
+            )
+        )
+        db.commit()
+
+    response = client.delete(f"/v1/sessions/{sid}")
+
+    assert response.status_code == 409
+    with Session(migrated_engine) as db:
+        assert db.scalar(select(func.count()).select_from(InvestigationRow)) == 1
+        row = db.get(SessionRow, sid)
+        assert row is not None
+        assert row.closed_at is None

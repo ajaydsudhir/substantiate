@@ -4,6 +4,9 @@ from pathlib import Path
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Generate one with: python -c "import secrets; print(secrets.token_urlsafe(32))"
+MIN_KEY_LENGTH = 32
+
 
 class Settings(BaseSettings):
     # .env also holds provider keys and other variables this class does not read.
@@ -34,7 +37,14 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = Field(default=60, gt=0)
 
     def key_set(self) -> frozenset[str]:
-        return frozenset(k.strip() for k in self.api_keys.split(",") if k.strip())
+        """The configured API keys. Each must be at least MIN_KEY_LENGTH characters."""
+        keys = frozenset(k.strip() for k in self.api_keys.split(",") if k.strip())
+        # The message names the rule, never the key.
+        if any(len(key) < MIN_KEY_LENGTH for key in keys):
+            raise ValueError(
+                f"every API key must be at least {MIN_KEY_LENGTH} characters"
+            )
+        return keys
 
     def origin_list(self) -> tuple[str, ...]:
         return tuple(o.strip() for o in self.cors_origins.split(",") if o.strip())

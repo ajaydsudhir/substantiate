@@ -8,6 +8,8 @@ from typing import Any
 import httpx
 
 API_KEY_HEADER = "X-API-Key"
+# The API refuses an investigation read unless this matches its session.
+SESSION_HEADER = "X-Session-ID"
 # The API limits requests per minute. A 429 is retried after its Retry-After wait,
 # up to this many times, and no single wait is longer than MAX_WAIT_SECONDS.
 MAX_RETRIES = 5
@@ -79,12 +81,19 @@ class ApiClient:
         body = self._post(f"/v1/sessions/{session_id}/ask", {"query": question})
         return str(body["investigation_id"])
 
-    def investigation(self, investigation_id: str) -> dict[str, Any]:
-        return dict(self._get(f"/v1/investigations/{investigation_id}"))
+    def _session_get(self, path: str, session_id: str) -> Any:
+        headers = {**self._headers, SESSION_HEADER: session_id}
+        return self._check(self._send(lambda: self._http.get(path, headers=headers)))
+
+    def investigation(self, investigation_id: str, session_id: str) -> dict[str, Any]:
+        return dict(
+            self._session_get(f"/v1/investigations/{investigation_id}", session_id)
+        )
 
     def wait(
         self,
         investigation_id: str,
+        session_id: str,
         *,
         on_progress: Callable[[dict[str, Any]], None] | None = None,
         poll_seconds: float = 2.0,
@@ -94,7 +103,7 @@ class ApiClient:
         deadline = time.monotonic() + timeout_seconds
         last: tuple[object, object] | None = None
         while True:
-            record = self.investigation(investigation_id)
+            record = self.investigation(investigation_id, session_id)
             marker = (record["stage"], record["steps"])
             if on_progress is not None and marker != last:
                 on_progress(record)
@@ -105,11 +114,19 @@ class ApiClient:
                 raise ApiError("investigation did not finish in time")
             time.sleep(poll_seconds)
 
-    def trace(self, investigation_id: str) -> list[dict[str, Any]]:
-        return list(self._get(f"/v1/investigations/{investigation_id}/trace"))
+    def trace(self, investigation_id: str, session_id: str) -> list[dict[str, Any]]:
+        return list(
+            self._session_get(
+                f"/v1/investigations/{investigation_id}/trace", session_id
+            )
+        )
 
-    def claims(self, investigation_id: str) -> list[dict[str, Any]]:
-        return list(self._get(f"/v1/investigations/{investigation_id}/claims"))
+    def claims(self, investigation_id: str, session_id: str) -> list[dict[str, Any]]:
+        return list(
+            self._session_get(
+                f"/v1/investigations/{investigation_id}/claims", session_id
+            )
+        )
 
     def evidence(self, evidence_id: str) -> dict[str, Any]:
         return dict(self._get(f"/v1/evidence/{evidence_id}"))

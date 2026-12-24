@@ -6,19 +6,21 @@ from sqlalchemy.orm import Session
 
 from substantiate.api.expiry import expire_sessions
 from substantiate.domain.investigation import Investigation, InvestigationStatus
-from substantiate.storage.orm import InvestigationRow
+from substantiate.storage.orm import InvestigationRow, SessionRow
 from substantiate.storage.session_repository import SessionRepository
 
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
 TTL = timedelta(hours=1)
 
 
-def _investigation(session_id: UUID) -> Investigation:
+def _investigation(
+    session_id: UUID, status: InvestigationStatus = InvestigationStatus.ANSWERED
+) -> Investigation:
     return Investigation(
         id=uuid4(),
         session_id=session_id,
         query="q",
-        status=InvestigationStatus.RUNNING,
+        status=status,
         created_at=NOW,
     )
 
@@ -66,3 +68,23 @@ def test_a_second_pass_finds_nothing_new(migrated_engine: Engine) -> None:
 
     assert expire_sessions(migrated_engine, ttl=TTL, now=NOW) == 1
     assert expire_sessions(migrated_engine, ttl=TTL, now=NOW) == 0
+
+
+def test_a_busy_session_is_left_open_for_the_next_run(migrated_engine: Engine) -> None:
+    busy = uuid4()
+    with Session(migrated_engine) as db:
+        SessionRepository(db).open_session(busy, NOW - timedelta(hours=2))
+        db.commit()
+    with Session(migrated_engine) as db:
+        SessionRepository(db).add_investigation(
+            _investigation(busy, InvestigationStatus.RUNNING)
+        )
+        db.commit()
+
+    closed = expire_sessions(migrated_engine, ttl=TTL, now=NOW)
+
+    assert closed == 0
+    with Session(migrated_engine) as db:
+        row = db.get(SessionRow, busy)
+        assert row is not None
+        assert row.closed_at is None

@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 
 from substantiate.api.app import create_app
+from substantiate.api.investigations import SESSION_HEADER
 
 QUERY = "does tool X support JSON output"
 PAPER = "Tool X returns JSON when asked."
@@ -40,21 +41,30 @@ def test_question_to_answer_to_evidence_trace(
     assert asked.status_code == 202
     investigation_id = asked.json()["investigation_id"]
 
-    with client.stream("GET", f"/v1/investigations/{investigation_id}/events") as r:
+    headers = {SESSION_HEADER: session_id}
+    with client.stream(
+        "GET", f"/v1/investigations/{investigation_id}/events", headers=headers
+    ) as r:
         stream = r.read().decode()
     assert "event: done" in stream
 
-    answer = client.get(f"/v1/investigations/{investigation_id}").json()
+    answer = client.get(
+        f"/v1/investigations/{investigation_id}", headers=headers
+    ).json()
     assert answer["status"] == "answered"
     assert answer["answer_status"] == "strong"
     assert answer["answer"].startswith("Verified:")
     assert "Tool X supports JSON output." in answer["answer"]
 
-    trace = client.get(f"/v1/investigations/{investigation_id}/trace").json()
+    trace = client.get(
+        f"/v1/investigations/{investigation_id}/trace", headers=headers
+    ).json()
     stages = [event["stage"] for event in trace]
     assert stages[0] == "interpret" and stages[-1] == "answer"
 
-    claims = client.get(f"/v1/investigations/{investigation_id}/claims").json()
+    claims = client.get(
+        f"/v1/investigations/{investigation_id}/claims", headers=headers
+    ).json()
     cited = {
         verdict["evidence_id"] for claim in claims for verdict in claim["relationships"]
     }
@@ -66,7 +76,8 @@ def test_question_to_answer_to_evidence_trace(
         assert evidence["source"]["credibility_tier"]
 
     markdown = client.get(
-        f"/v1/investigations/{investigation_id}/export?format=markdown"
+        f"/v1/investigations/{investigation_id}/export?format=markdown",
+        headers=headers,
     )
     assert "[1]" in markdown.text and "[2]" in markdown.text
 
@@ -78,12 +89,22 @@ def test_closing_the_session_purges_the_run_but_keeps_evidence(
     investigation_id = client.post(
         f"/v1/sessions/{session_id}/ask", json={"query": QUERY}
     ).json()["investigation_id"]
-    client.get(f"/v1/investigations/{investigation_id}")  # let the run start
-    with client.stream("GET", f"/v1/investigations/{investigation_id}/events") as r:
+    headers = {SESSION_HEADER: session_id}
+    client.get(
+        f"/v1/investigations/{investigation_id}", headers=headers
+    )  # let it start
+    with client.stream(
+        "GET", f"/v1/investigations/{investigation_id}/events", headers=headers
+    ) as r:
         r.read()
 
     closed = client.delete(f"/v1/sessions/{session_id}")
 
     assert closed.json()["purged_investigations"] == 1
-    assert client.get(f"/v1/investigations/{investigation_id}").status_code == 404
+    assert (
+        client.get(
+            f"/v1/investigations/{investigation_id}", headers=headers
+        ).status_code
+        == 404
+    )
     assert client.get(f"/v1/evidence/{stored[0]}").status_code == 200

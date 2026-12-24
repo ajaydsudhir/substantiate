@@ -34,3 +34,26 @@ def test_env_file_with_unrelated_keys_still_loads(
     )
 
     assert Settings(_env_file=env_file).database_url.startswith("postgresql://")
+
+
+def test_short_api_key_is_refused_without_echoing_it() -> None:
+    settings = Settings(
+        _env_file=None,
+        database_url="postgresql://u:p@localhost/substantiate",
+        api_keys="short-secret-key",
+    )
+
+    with pytest.raises(ValueError, match="at least 32 characters") as error:
+        settings.key_set()
+    assert "short-secret-key" not in str(error.value)
+
+
+def test_long_api_keys_are_read_as_a_set() -> None:
+    key_a, key_b = "a" * 32, "b" * 40
+    settings = Settings(
+        _env_file=None,
+        database_url="postgresql://u:p@localhost/substantiate",
+        api_keys=f" {key_a} , {key_b} ,",
+    )
+
+    assert settings.key_set() == frozenset({key_a, key_b})

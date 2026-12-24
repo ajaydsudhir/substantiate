@@ -4,6 +4,7 @@ A key is compared in constant time and never echoed back. With no keys configure
 API is open: that is for local development only, and the demo host sets keys.
 """
 
+import contextlib
 import hashlib
 import hmac
 import math
@@ -14,9 +15,20 @@ from typing import Annotated
 
 from fastapi import Header, HTTPException, Request
 from fastapi.responses import JSONResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 API_KEY_HEADER = "X-API-Key"
+# Failed key checks per client address per minute. A correct key is never counted,
+# so a wrong key only blocks further guesses from the same address.
+AUTH_FAILURES_PER_MINUTE = 10
+
+
+def _client_address(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _bucket(identity: str) -> str:
+    return hashlib.sha256(identity.encode()).hexdigest()
 
 
 def require_api_key(
@@ -30,6 +42,14 @@ def require_api_key(
         hmac.compare_digest(x_api_key.encode(), key.encode()) for key in keys
     ):
         return
+    failures: RateLimiter = request.app.state.auth_failures
+    retry_after = failures.hit(_bucket(_client_address(request)))
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=429,
+            detail="too many failed key checks",
+            headers={"Retry-After": str(retry_after)},
+        )
     raise HTTPException(
         status_code=401,
         detail="missing or invalid API key",
@@ -74,13 +94,17 @@ def rate_limit(
     request: Request,
     x_api_key: Annotated[str | None, Header()] = None,
 ) -> None:
-    """Dependency: one bucket per API key, or per client address in open mode."""
+    """Dependency: one bucket per API key, or per client address in open mode.
+
+    In open mode the key header is ignored: any caller could change it to get a
+    fresh bucket on every request.
+    """
     limiter: RateLimiter | None = request.app.state.rate_limiter
     if limiter is None:
         return
-    identity = x_api_key or (request.client.host if request.client else "unknown")
-    bucket = hashlib.sha256(identity.encode()).hexdigest()
-    retry_after = limiter.hit(bucket)
+    keys: frozenset[str] = request.app.state.api_keys
+    identity = x_api_key if keys and x_api_key else _client_address(request)
+    retry_after = limiter.hit(_bucket(identity))
     if retry_after is not None:
         raise HTTPException(
             status_code=429,
@@ -89,11 +113,15 @@ def rate_limit(
         )
 
 
-class BodySizeLimit:
-    """Refuses a request whose declared Content-Length is over the limit (413).
+class _BodyTooLarge(Exception):
+    """Raised inside `receive` when the body grows past the limit."""
 
-    A body sent without Content-Length is not measured here. The routes that take
-    a body also cap their own fields, so the exposure is bounded.
+
+class BodySizeLimit:
+    """Refuses a body over the limit with 413, whether or not it declares its size.
+
+    A declared Content-Length is checked first. The bytes actually read are counted
+    too, so a request that omits the header or lies about it is still stopped.
     """
 
     def __init__(self, app: ASGIApp, max_bytes: int) -> None:
@@ -101,19 +129,51 @@ class BodySizeLimit:
         self._max = max_bytes
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http":
-            for name, value in scope.get("headers", []):
-                if name == b"content-length":
-                    try:
-                        declared = int(value)
-                    except ValueError:
-                        declared = self._max + 1
-                    if declared > self._max:
-                        response = JSONResponse(
-                            status_code=413,
-                            content={"detail": "request body is too large"},
-                        )
-                        await response(scope, receive, send)
-                        return
-                    break
-        await self._app(scope, receive, send)
+        if scope["type"] != "http":
+            await self._app(scope, receive, send)
+            return
+        for name, value in scope.get("headers", []):
+            if name == b"content-length":
+                try:
+                    declared = int(value)
+                except ValueError:
+                    declared = self._max + 1
+                if declared > self._max:
+                    await self._refuse(scope, receive, send)
+                    return
+                break
+
+        received = 0
+        exceeded = False
+        started = False
+
+        async def counted_receive() -> Message:
+            nonlocal received, exceeded
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > self._max:
+                    exceeded = True
+                    raise _BodyTooLarge
+            return message
+
+        async def tracked_send(message: Message) -> None:
+            nonlocal started
+            # Once the body is over the limit, the app's own error reply (FastAPI
+            # turns a failed body read into 400) is dropped in favour of the 413.
+            if exceeded and not started:
+                return
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        with contextlib.suppress(_BodyTooLarge):
+            await self._app(scope, counted_receive, tracked_send)
+        if exceeded and not started:
+            await self._refuse(scope, receive, send)
+
+    async def _refuse(self, scope: Scope, receive: Receive, send: Send) -> None:
+        response = JSONResponse(
+            status_code=413, content={"detail": "request body is too large"}
+        )
+        await response(scope, receive, send)

@@ -9,6 +9,16 @@ from sqlalchemy import Engine
 
 from substantiate.api.app import create_app
 
+
+def _owner(seeded: dict[str, UUID]) -> dict[str, str]:
+    """The header the investigation routes need: the session that owns the run."""
+    return {"X-Session-ID": str(seeded["session"])}
+
+
+def _stranger() -> dict[str, str]:
+    return {"X-Session-ID": str(uuid4())}
+
+
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
 PASSAGE = "Tool X returns JSON when asked."
 
@@ -22,7 +32,9 @@ def client(migrated_engine: Engine) -> Iterator[TestClient]:
 def test_trace_lists_events_in_order_with_stage_and_cost(
     client: TestClient, seeded: dict[str, UUID]
 ) -> None:
-    response = client.get(f"/v1/investigations/{seeded['investigation']}/trace")
+    response = client.get(
+        f"/v1/investigations/{seeded['investigation']}/trace", headers=_owner(seeded)
+    )
 
     assert response.status_code == 200
     events = response.json()
@@ -35,7 +47,9 @@ def test_trace_lists_events_in_order_with_stage_and_cost(
 def test_claims_carry_their_verdicts_with_provenance(
     client: TestClient, seeded: dict[str, UUID]
 ) -> None:
-    response = client.get(f"/v1/investigations/{seeded['investigation']}/claims")
+    response = client.get(
+        f"/v1/investigations/{seeded['investigation']}/claims", headers=_owner(seeded)
+    )
 
     assert response.status_code == 200
     [claim] = response.json()
@@ -67,5 +81,15 @@ def test_evidence_shows_location_date_and_tier(
 
 def test_unknown_ids_are_404(client: TestClient) -> None:
     assert client.get(f"/v1/evidence/{uuid4()}").status_code == 404
-    assert client.get(f"/v1/investigations/{uuid4()}/trace").status_code == 404
-    assert client.get(f"/v1/investigations/{uuid4()}/claims").status_code == 404
+    assert (
+        client.get(
+            f"/v1/investigations/{uuid4()}/trace", headers=_stranger()
+        ).status_code
+        == 404
+    )
+    assert (
+        client.get(
+            f"/v1/investigations/{uuid4()}/claims", headers=_stranger()
+        ).status_code
+        == 404
+    )
