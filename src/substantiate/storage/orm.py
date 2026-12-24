@@ -61,6 +61,21 @@ class SourceRow(Base):
 class EvidenceRow(Base):
     __tablename__ = "evidence"
     __table_args__ = (
+        # Top-level passages are unique by content. A figure's description is unique
+        # only within its figure, so identical descriptions of two figures both store.
+        Index(
+            "uq_evidence_top_level_hash",
+            "content_hash",
+            unique=True,
+            postgresql_where=text("parent_element_id IS NULL"),
+        ),
+        Index(
+            "uq_evidence_child_hash",
+            "parent_element_id",
+            "content_hash",
+            unique=True,
+            postgresql_where=text("parent_element_id IS NOT NULL"),
+        ),
         Index(
             "ix_evidence_content_fts",
             text("to_tsvector('english', content)"),
@@ -87,7 +102,7 @@ class EvidenceRow(Base):
     location: Mapped[dict[str, Any]] = mapped_column(JSONB)
     bbox: Mapped[dict[str, float] | None] = mapped_column(JSONB)
     extraction_method: Mapped[str] = mapped_column(Text)
-    content_hash: Mapped[str] = mapped_column(Text, unique=True)
+    content_hash: Mapped[str] = mapped_column(Text)
     embedding: Mapped[list[float] | None] = mapped_column(VECTOR(EMBEDDING_DIMENSION))
 
 
@@ -97,7 +112,11 @@ class EvidenceOccurrenceRow(Base):
     __tablename__ = "evidence_occurrences"
     __table_args__ = (
         UniqueConstraint(
-            "evidence_id", "source_id", "location", name="uq_occurrence_place"
+            "evidence_id",
+            "source_id",
+            "location",
+            "position",
+            name="uq_occurrence_place",
         ),
         {"schema": PERSISTENT},
     )
@@ -110,7 +129,26 @@ class EvidenceOccurrenceRow(Base):
         ForeignKey(f"{PERSISTENT}.sources.id"), index=True
     )
     location: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    # Unit order within the source. Not the bbox: parser boxes jitter by ~1e-4 pt
+    # between runs, so a box in the key would add duplicate places on re-ingest.
+    position: Mapped[int] = mapped_column(Integer)
     bbox: Mapped[dict[str, float] | None] = mapped_column(JSONB)
+
+
+class DailySpendRow(Base):
+    """Money committed on one UTC day: finished runs' spend and failed runs' caps.
+
+    Kept in `persistent`, not `session`, so closing or expiring a session never
+    lowers the day's total. It holds totals only, no question or answer text.
+    """
+
+    __tablename__ = "daily_spend"
+    __table_args__ = {"schema": PERSISTENT}
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    committed_usd: Mapped[Decimal] = mapped_column(
+        Numeric(12, 6), default=Decimal(0), server_default="0"
+    )
 
 
 class SessionRow(Base):

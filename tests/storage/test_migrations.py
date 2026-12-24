@@ -6,7 +6,7 @@ from sqlalchemy import Engine, inspect
 
 from substantiate.storage.orm import Base
 
-PERSISTENT_TABLES = {"sources", "evidence", "evidence_occurrences"}
+PERSISTENT_TABLES = {"sources", "evidence", "evidence_occurrences", "daily_spend"}
 SESSION_TABLES = {
     "sessions",
     "investigations",

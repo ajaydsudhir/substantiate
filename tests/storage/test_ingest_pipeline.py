@@ -220,3 +220,49 @@ def test_repeated_passage_keeps_every_place_and_reingest_adds_none(
         (copy.id, 4),
         (original.id, 7),
     }
+
+
+def test_same_text_twice_on_one_page_is_two_places(session: Session) -> None:
+    source = _source("https://example.org/twice-on-page")
+    element = Element("Repeated line.", Modality.TEXT, page=2)
+    ingest_elements(
+        session,
+        source=source,
+        elements=[element, Element("Between.", Modality.TEXT, page=2), element],
+        extraction_method="test",
+        embedder=CountingEmbedder(),
+    )
+    session.flush()
+
+    places = session.scalars(
+        select(EvidenceOccurrenceRow).where(
+            EvidenceOccurrenceRow.source_id == source.id
+        )
+    ).all()
+    assert len(places) == 3  # two units share one row, each at its own position
+
+
+def test_reingest_with_jittered_bbox_adds_no_places(session: Session) -> None:
+    source = _source("https://example.org/jitter")
+
+    def ingest(x0: float) -> None:
+        ingest_elements(
+            session,
+            source=source,
+            elements=[
+                Element("Boxed text.", Modality.TEXT, page=1, bbox=(x0, 1, 9, 2))
+            ],
+            extraction_method="test",
+            embedder=CountingEmbedder(),
+        )
+        session.flush()
+
+    ingest(55.2999)
+    ingest(55.3001)  # parser boxes differ by a fraction of a point between runs
+
+    count = session.scalar(
+        select(func.count())
+        .select_from(EvidenceOccurrenceRow)
+        .where(EvidenceOccurrenceRow.source_id == source.id)
+    )
+    assert count == 1

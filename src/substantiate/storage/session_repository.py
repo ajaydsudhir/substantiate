@@ -6,11 +6,11 @@ go with their investigation through ON DELETE CASCADE in the schema.
 """
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from substantiate.domain.claims import Claim, EvidenceRelationship
@@ -23,11 +23,16 @@ from substantiate.domain.investigation import (
 from substantiate.domain.sessions import ResearchSession
 from substantiate.storage.orm import (
     ClaimRow,
+    DailySpendRow,
     EvidenceRelationshipRow,
     InvestigationRow,
     SessionRow,
     TraceEventRow,
 )
+
+
+class SessionBusy(Exception):
+    """The session has a question still running. Close it after the answer."""
 
 
 def _relationship(row: EvidenceRelationshipRow) -> EvidenceRelationship:
@@ -85,12 +90,26 @@ class SessionRepository:
             row.last_seen_at = now
             self._session.flush()
 
+    def has_running(self, session_id: UUID) -> bool:
+        found = self._session.scalars(
+            select(InvestigationRow.id)
+            .where(
+                InvestigationRow.session_id == session_id,
+                InvestigationRow.status == InvestigationStatus.RUNNING.value,
+            )
+            .limit(1)
+        ).first()
+        return found is not None
+
     def close(self, session_id: UUID, now: datetime) -> int:
         """Mark the session closed and purge its data. Returns investigations removed.
 
-        Closing again is harmless: the mark keeps its first time and nothing is left
-        to purge.
+        Refuses with SessionBusy while a question is running, so a purge never drops
+        a run whose spending is not yet committed. Closing again is harmless: the
+        mark keeps its first time and nothing is left to purge.
         """
+        if self.has_running(session_id):
+            raise SessionBusy(str(session_id))
         row = self._session.get(SessionRow, session_id)
         if row is not None and row.closed_at is None:
             row.closed_at = now
@@ -130,6 +149,7 @@ class SessionRepository:
         row.answer_status = answer_status
         row.gaps = list(gaps)
         row.spent_usd = spent_usd
+        self._commit_to_day(row.created_at, spent_usd)
         for claim in claims:
             self.add_claim(claim)
         for relationship in relationships:
@@ -139,13 +159,30 @@ class SessionRepository:
         self._session.flush()
         return True
 
-    def fail(self, investigation_id: UUID, reason: str) -> None:
-        """Mark a run failed. `reason` is a short error name, not a message or a key."""
+    def fail(
+        self, investigation_id: UUID, reason: str, *, reserved_usd: Decimal
+    ) -> None:
+        """Mark a run failed. `reason` is a short error name, not a message or a key.
+
+        A failed run does not return its spending, so the day keeps `reserved_usd`
+        (the per-run cap) for it. That overstates the spend and never understates it.
+        """
         row = self._session.get(InvestigationRow, investigation_id)
         if row is not None:
             row.status = InvestigationStatus.FAILED.value
             row.failure = reason
+            self._commit_to_day(row.created_at, reserved_usd)
             self._session.flush()
+
+    def _commit_to_day(self, created_at: datetime, amount: Decimal) -> None:
+        """Add to the UTC day's committed total. Upserts the day's row."""
+        day = created_at.astimezone(UTC).date()
+        ledger = self._session.get(DailySpendRow, day)
+        if ledger is None:
+            self._session.add(DailySpendRow(day=day, committed_usd=amount))
+        else:
+            ledger.committed_usd = ledger.committed_usd + amount
+        self._session.flush()
 
     def get_record(self, investigation_id: UUID) -> InvestigationRecord | None:
         row = self._session.get(InvestigationRow, investigation_id)
@@ -273,24 +310,21 @@ class SessionRepository:
         ]
 
     def day_commitment(self, since: datetime) -> tuple[Decimal, int]:
-        """(spent by answered runs, runs still open or failed) since `since`."""
-        rows = self._session.execute(
-            select(InvestigationRow.status, InvestigationRow.spent_usd).where(
-                InvestigationRow.created_at >= since
+        """(money committed by finished and failed runs, runs still running) since
+        `since`. The first part comes from the ledger, which purge does not touch."""
+        start = since.astimezone(UTC).date()
+        committed = self._session.scalar(
+            select(func.coalesce(func.sum(DailySpendRow.committed_usd), 0)).where(
+                DailySpendRow.day >= start
             )
-        ).all()
-        spent = sum(
-            (
-                amount
-                for status, amount in rows
-                if status == InvestigationStatus.ANSWERED.value and amount is not None
-            ),
-            Decimal(0),
         )
-        open_runs = sum(
-            1 for status, _ in rows if status != InvestigationStatus.ANSWERED.value
+        open_runs = self._session.scalar(
+            select(func.count(InvestigationRow.id)).where(
+                InvestigationRow.created_at >= since,
+                InvestigationRow.status == InvestigationStatus.RUNNING.value,
+            )
         )
-        return spent, open_runs
+        return Decimal(committed or 0), int(open_runs or 0)
 
     def list_trace(self, investigation_id: UUID) -> list[TraceEvent]:
         rows = self._session.scalars(

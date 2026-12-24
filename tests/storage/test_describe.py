@@ -39,14 +39,13 @@ def _budget(max_tokens: int = 100_000) -> Budget:
     )
 
 
-def _figure(session: Session) -> Evidence:
+def _figure(session: Session, text: str = "Figure 3: throughput by model.") -> Evidence:
     source = Source(
         id=uuid4(),
         source_type=SourceType.OFFICIAL_REPORT,
         origin=f"https://example.org/{uuid4()}",
     )
     stored_source, _ = SourceRepository(session).get_or_add(source)
-    text = "Figure 3: throughput by model."
     figure = Evidence(
         id=uuid4(),
         source_id=stored_source.id,
@@ -154,3 +153,29 @@ def test_unknown_figure_id_is_refused(session: Session) -> None:
             client=StructuredClient(completer=ScriptedCompleter([GOOD]), models=MODELS),
             budget=_budget(),
         )
+
+
+def test_identical_descriptions_of_two_figures_are_each_stored(
+    session: Session,
+) -> None:
+    first = _figure(session, "Figure 3: throughput by model.")
+    second = _figure(session, "Figure 4: latency by model.")
+    completer = ScriptedCompleter([GOOD, GOOD])
+    client = StructuredClient(completer=completer, models=MODELS)
+
+    one = describe_figure(
+        session, figure_id=first.id, image_png=PNG, client=client, budget=_budget()
+    )
+    two = describe_figure(
+        session, figure_id=second.id, image_png=PNG, client=client, budget=_budget()
+    )
+
+    assert one.id != two.id
+    assert one.parent_element_id == first.id
+    assert two.parent_element_id == second.id
+    assert len(completer.calls) == 2  # the second figure was not served from the first
+    again = describe_figure(
+        session, figure_id=second.id, image_png=PNG, client=client, budget=_budget()
+    )
+    assert again.id == two.id
+    assert len(completer.calls) == 2

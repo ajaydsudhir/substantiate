@@ -12,6 +12,7 @@ The graph has no model or provider code of its own. Callers pass the client, the
 workers, and the loader, so tests use fakes and the API uses the real ones.
 """
 
+import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from typing import Any
@@ -20,6 +21,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from substantiate.agents.interfaces import Worker
+from substantiate.domain.budget import Usage
 from substantiate.domain.claims import EvidenceRelationship
 from substantiate.llm.types import LLMClient
 from substantiate.orchestration.ablation import FULL, Ablation
@@ -70,10 +72,32 @@ def route_without_investigation(state: InvestigationState) -> str:
     return route_after_assess(state)
 
 
+def _timed(node: Callable[[Any], dict[str, Any]]) -> Callable[[Any], dict[str, Any]]:
+    """Count a node's wall time in the seconds budget.
+
+    The gateway already counts the time of each model call. This adds the rest of
+    the node (search, fetch, parsing), so the seconds limit covers the whole run.
+    Parallel workers each count their own time, so their times add up. That is
+    conservative: the limit is never looser than the wall-clock time.
+    """
+
+    def timed(payload: Any) -> dict[str, Any]:
+        started = time.monotonic()
+        update = node(payload)
+        elapsed = time.monotonic() - started
+        spent = update.get("spent", Usage())
+        extra = max(0.0, elapsed - spent.seconds)
+        if extra:
+            update = {**update, "spent": spent + Usage(seconds=extra)}
+        return update
+
+    return timed
+
+
 def _add_node(graph: Any, name: str, node: Callable[..., Any]) -> None:
     # Worker and verify nodes take a Send payload or typed state; ty rejects that
     # against a TypedDict graph (see spikes/langgraph_worker.py). Runtime is fine.
-    graph.add_node(name, node)
+    graph.add_node(name, _timed(node))
 
 
 def build_graph(

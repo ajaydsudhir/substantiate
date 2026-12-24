@@ -73,38 +73,41 @@ def ingest_elements(
     units = chunk(elements, max_chars=max_chars)
     evidence = EvidenceRepository(session)
 
-    planned: dict[str, UUID] = {}  # content hash -> evidence id, old or new
+    # Reuse is scoped like storage: a unit matches only a row with the same text
+    # under the same parent. Parents come first, so each parent id is known in time.
+    planned: dict[tuple[UUID | None, str], UUID] = {}  # (parent, hash) -> evidence id
+    first_unit_of: dict[int, UUID] = {}
     unit_ids: list[UUID] = []
-    new_units: list[tuple[UUID, Unit, str]] = []
+    new_units: list[tuple[UUID, Unit, str, UUID | None]] = []
     reused = 0
     for unit in units:
         digest = hash_text(unit.text)
-        if digest in planned:
-            unit_ids.append(planned[digest])
-            reused += 1
-            continue
-        existing = evidence.get_by_hash(digest)
-        if existing is not None:
-            planned[digest] = existing.id
-            unit_ids.append(existing.id)
-            reused += 1
-            continue
-        new_id = uuid4()
-        planned[digest] = new_id
-        unit_ids.append(new_id)
-        new_units.append((new_id, unit, digest))
-
-    vectors = embedder.embed([unit.text for _, unit, _ in new_units])
-    first_unit_of: dict[int, UUID] = {}
-    for unit, unit_id in zip(units, unit_ids, strict=True):
-        first_unit_of.setdefault(unit.element_index, unit_id)
-
-    created = 0
-    for (new_id, unit, digest), vector in zip(new_units, vectors, strict=True):
         parent_index = elements[unit.element_index].parent
         parent_id = (
             first_unit_of.get(parent_index) if parent_index is not None else None
         )
+        key = (parent_id, digest)
+        if key in planned:
+            unit_id = planned[key]
+            reused += 1
+        else:
+            existing = evidence.find_id(digest, parent_id)
+            if existing is not None:
+                unit_id = existing
+                reused += 1
+            else:
+                unit_id = uuid4()
+                new_units.append((unit_id, unit, digest, parent_id))
+            planned[key] = unit_id
+        unit_ids.append(unit_id)
+        first_unit_of.setdefault(unit.element_index, unit_id)
+
+    vectors = embedder.embed([unit.text for _, unit, _, _ in new_units])
+
+    created = 0
+    for (new_id, unit, digest, parent_id), vector in zip(
+        new_units, vectors, strict=True
+    ):
         row = Evidence(
             id=new_id,
             source_id=stored_source.id,
@@ -122,9 +125,9 @@ def ingest_elements(
 
     # Every unit's place is recorded, new or reused, so a repeated passage keeps
     # all its locations. Re-ingesting the same source adds no places.
-    for unit, unit_id in zip(units, unit_ids, strict=True):
+    for position, (unit, unit_id) in enumerate(zip(units, unit_ids, strict=True)):
         evidence.add_occurrence(
-            unit_id, stored_source.id, _location(unit, elements), _bbox(unit)
+            unit_id, stored_source.id, _location(unit, elements), position, _bbox(unit)
         )
 
     return IngestReport(

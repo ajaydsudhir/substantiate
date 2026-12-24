@@ -96,18 +96,37 @@ class EvidenceRepository:
         return evidence_from_row(row) if row else None
 
     def get_by_hash(self, content_hash: str) -> Evidence | None:
+        """The stored top-level passage with this content hash, if any."""
         row = self._session.scalar(
-            select(EvidenceRow).where(EvidenceRow.content_hash == content_hash)
+            select(EvidenceRow).where(
+                EvidenceRow.content_hash == content_hash,
+                EvidenceRow.parent_element_id.is_(None),
+            )
         )
         return evidence_from_row(row) if row else None
+
+    def find_id(self, content_hash: str, parent_element_id: UUID | None) -> UUID | None:
+        """Id of the stored row with this hash under this parent (None: top level)."""
+        same_parent = (
+            EvidenceRow.parent_element_id.is_(None)
+            if parent_element_id is None
+            else EvidenceRow.parent_element_id == parent_element_id
+        )
+        return self._session.scalar(
+            select(EvidenceRow.id).where(
+                EvidenceRow.content_hash == content_hash, same_parent
+            )
+        )
 
     def get_or_add(
         self, evidence: Evidence, embedding: Sequence[float] | None = None
     ) -> tuple[Evidence, bool]:
         """Return the stored evidence with this content hash, adding it if absent.
 
-        The bool is True when a new row was added. A repeated passage, for
-        example from a mirror of the same document, returns the first copy.
+        The bool is True when a new row was added. A repeated top-level passage, for
+        example from a mirror of the same document, returns the first copy. A child
+        row (a figure's description) is matched only under its own parent, so the
+        same text under another figure is stored again.
         `embedding` is stored with a new row; it must have EMBEDDING_DIMENSION
         values. The full-text index needs no value here: it is built on content.
         """
@@ -115,9 +134,11 @@ class EvidenceRepository:
             raise ValueError(
                 f"embedding has {len(embedding)} values, expected {EMBEDDING_DIMENSION}"
             )
-        existing = self.get_by_hash(evidence.content_hash)
+        existing = self.find_id(evidence.content_hash, evidence.parent_element_id)
         if existing is not None:
-            return existing, False
+            row = self._session.get(EvidenceRow, existing)
+            assert row is not None  # the id was just read from this table
+            return evidence_from_row(row), False
 
         self._session.add(
             EvidenceRow(
@@ -141,12 +162,14 @@ class EvidenceRepository:
         evidence_id: UUID,
         source_id: UUID,
         location: Location,
+        position: int,
         bbox: BoundingBox | None,
     ) -> bool:
         """Record one place where stored evidence appears. True if newly recorded.
 
-        One place is (evidence, source, location): re-ingesting the same source
-        adds nothing, while the same text on another page adds a new place.
+        One place is (evidence, source, location, position): re-ingesting the same
+        source adds nothing, while the same text on another page, or at another unit
+        of the same page, adds a new place. `bbox` is kept for display only.
         """
         place = location.model_dump(mode="json")
         found = self._session.scalar(
@@ -154,6 +177,7 @@ class EvidenceRepository:
                 EvidenceOccurrenceRow.evidence_id == evidence_id,
                 EvidenceOccurrenceRow.source_id == source_id,
                 EvidenceOccurrenceRow.location == place,
+                EvidenceOccurrenceRow.position == position,
             )
         )
         if found is not None:
@@ -164,6 +188,7 @@ class EvidenceRepository:
                 evidence_id=evidence_id,
                 source_id=source_id,
                 location=place,
+                position=position,
                 bbox=_bbox_json(bbox),
             )
         )

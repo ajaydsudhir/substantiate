@@ -56,12 +56,16 @@ class InvestigationService:
         *,
         run_cap_usd: Decimal | None = None,
         daily_cap_usd: Decimal | None = None,
+        admission: threading.Lock | None = None,
     ) -> None:
+        """`admission` is shared with the session close route, so a close and an
+        ask cannot interleave. The app passes its lock; without one, the service
+        makes its own."""
         self._engine = engine
         self._run = run
         self._run_cap = run_cap_usd
         self._daily_cap = daily_cap_usd
-        self._admission = threading.Lock()
+        self._admission = admission or threading.Lock()
         self._tasks: set[asyncio.Task[None]] = set()
 
     def accept(self, session_id: UUID, query: str, now: datetime) -> UUID:
@@ -135,7 +139,12 @@ class InvestigationService:
             reason = type(error).__name__
             log.warning("investigation failed", reason=reason)
             await asyncio.to_thread(
-                self._write, lambda repo: repo.fail(investigation_id, reason)
+                self._write,
+                lambda repo: repo.fail(
+                    investigation_id,
+                    reason,
+                    reserved_usd=self._run_cap or Decimal(0),
+                ),
             )
 
     def _write(self, action: Callable[[SessionRepository], Any]) -> None:
