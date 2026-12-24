@@ -19,7 +19,7 @@ from substantiate.domain.evidence import Evidence, content_hash
 from substantiate.domain.investigation import EvidenceBundle, Stage
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.fake import ScriptedCompleter
-from substantiate.llm.types import Tier
+from substantiate.llm.types import LLMError, Tier
 from substantiate.orchestration.dispatch import ASSESS_NODE, dispatch, plan_node
 from substantiate.orchestration.state import (
     InvestigationState,
@@ -162,7 +162,8 @@ def test_failing_worker_becomes_a_gap_without_the_error_text() -> None:
     claim = _claim()
     update = worker_node(FakeWorker("web", (), fail=True))(_payload(claim))
 
-    assert update == {"gaps": [f"web failed for claim {claim.id}"]}
+    assert update["gaps"] == [f"web failed for claim {claim.id}"]
+    assert update["spent"] == Usage()  # a non-gateway failure spent nothing
     assert "secret" not in str(update)
 
 
@@ -341,3 +342,24 @@ def test_one_failed_worker_does_not_stop_the_round() -> None:
 
     assert any("web failed" in gap for gap in result["gaps"])
     assert result["claims"][0].verification_status is VerificationStatus.SUPPORTED
+
+
+class _SpendThenFail:
+    """A worker whose model call was billed, then the worker failed."""
+
+    name = "web"
+
+    def run(self, task, *, budget):
+        raise LLMError(
+            "reply lost",
+            budget=budget.spend(Usage(calls=1, cost_usd=Decimal("0.002"))),
+        )
+
+
+def test_money_spent_before_a_worker_failure_is_kept() -> None:
+    # Regression: a failed worker returned only its gap, so its spending was lost.
+    claim = _claim()
+    update = worker_node(_SpendThenFail())(_payload(claim))
+
+    assert update["spent"].cost_usd == Decimal("0.002")
+    assert update["spent"].calls == 1

@@ -10,7 +10,7 @@ from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from substantiate.domain.budget import Budget, Usage
+from substantiate.domain.budget import Budget
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import (
     RelationshipType,
@@ -22,7 +22,6 @@ from substantiate.llm.guards import neutralise
 from substantiate.llm.types import (
     LLMClient,
     LLMError,
-    MalformedOutputError,
     Tier,
 )
 
@@ -127,12 +126,10 @@ def verify_pair(
             budget=budget,
         )
     except LLMError as error:
-        # MalformedOutputError carries the usage of every attempt; a transient
-        # error carries none (its attempts were not billed as replies).
-        spent = error.usage if isinstance(error, MalformedOutputError) else Usage()
+        # The error's budget keeps the money every attempt spent.
         raise VerificationFailed(
             f"no verdict for claim {claim.id} and evidence {evidence.id}: {error}",
-            budget=budget.charge(spent),
+            budget=error.budget or budget,
         ) from error
 
     verdict = result.output

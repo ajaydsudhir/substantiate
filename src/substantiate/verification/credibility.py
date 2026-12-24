@@ -12,7 +12,7 @@ from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from substantiate.domain.budget import Budget, Usage
+from substantiate.domain.budget import Budget
 from substantiate.domain.enums import SourceTier
 from substantiate.domain.evidence import Source
 from substantiate.domain.tiering import assign_tier
@@ -20,7 +20,6 @@ from substantiate.llm.guards import neutralise
 from substantiate.llm.types import (
     LLMClient,
     LLMError,
-    MalformedOutputError,
     Tier,
 )
 
@@ -74,11 +73,11 @@ def assess_source(
         )
     except LLMError as error:
         # The tier is unrated either way, so a failed rationale degrades to a
-        # placeholder instead of ending the investigation. Failed attempts cost money.
-        spent = error.usage if isinstance(error, MalformedOutputError) else Usage()
+        # placeholder instead of ending the investigation. The error's budget keeps
+        # the money the failed attempts cost.
         return (
             Credibility(SourceTier.UNRATED, NO_RATIONALE, model_rationale=False),
-            budget.charge(spent),
+            error.budget or budget,
         )
     return (
         Credibility(

@@ -104,7 +104,7 @@ class SearchIngestWorker:
         gaps: list[str] = []
         stored: list[UUID] = []
         try:
-            budget = budget.charge(Usage(calls=1))
+            budget = budget.reserve(Usage(calls=1))
             reply = registry.call("search", task.query)
         except BudgetExceeded:
             gaps.append("search stopped: budget exhausted")
@@ -129,7 +129,7 @@ class SearchIngestWorker:
                 if not lookup.applies(result):
                     continue
                 try:
-                    budget = budget.charge(Usage(calls=1))
+                    budget = budget.reserve(Usage(calls=1))
                     extra = registry.call(f"lookup:{lookup.name}", result)
                 except BudgetExceeded:
                     gaps.append(f"{lookup.name} lookup stopped: budget exhausted")
@@ -175,9 +175,9 @@ class SearchIngestWorker:
         except BoundExceeded as error:
             gaps.append(f"ingest stopped: {error}")
             return budget, True
-        except BudgetExceeded:
+        except BudgetExceeded as error:
             gaps.append("ingest stopped: budget exhausted")
-            return budget, True
+            return error.budget or budget, True
         except (FetchError, IngestError) as error:
             gaps.append(f"{result.provider}: {type(error).__name__}")
             return budget, False

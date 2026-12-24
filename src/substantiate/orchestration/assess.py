@@ -39,7 +39,7 @@ from substantiate.domain.temporal import (
 )
 from substantiate.domain.tiering import assign_tier
 from substantiate.llm.guards import neutralise
-from substantiate.llm.types import LLMClient, LLMError, MalformedOutputError, Tier
+from substantiate.llm.types import LLMClient, LLMError, Tier
 from substantiate.orchestration.intake import Node, trace_event
 from substantiate.orchestration.state import (
     RETRY_ROUND,
@@ -136,13 +136,10 @@ def _advisory(
             tier=Tier.CHEAP,
             budget=budget,
         )
-    except MalformedOutputError as error:
-        try:
-            return None, budget.charge(error.usage)
-        except BudgetExceeded:
-            return None, budget
-    except LLMError:
-        return None, budget
+    except (LLMError, BudgetExceeded) as error:
+        # The check is advisory: a failure or a spent budget skips it. The error's
+        # budget keeps the money the failed call spent.
+        return None, error.budget or budget
     return result.output.answers_query, result.budget
 
 

@@ -21,7 +21,7 @@ class RetrieverWorker:
         self._k = k
 
     def run(self, task: WorkerTask, *, budget: Budget) -> WorkerRun:
-        budget = budget.charge(Usage(calls=1))
+        budget = budget.reserve(Usage(calls=1))
         hits = self._retriever.retrieve(task.query, Filters(), self._k)
         evidence_ids = tuple(dict.fromkeys(hit.evidence_id for hit in hits))
         bundle = EvidenceBundle(

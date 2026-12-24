@@ -136,7 +136,8 @@ def test_budget_exhaustion_stops_the_run() -> None:
     assert run.bundle.evidence_ids == (_id("p1"),)
     assert run.gaps == ("read stopped: budget exhausted",)
     assert len(completer.calls) == 2
-    assert run.budget.spent.cost_usd == Decimal("0.001")
+    # The second call crossed the limit and was really sent, so its cost counts.
+    assert run.budget.spent.cost_usd == Decimal("0.002")
 
 
 def test_image_bytes_are_hidden_from_the_task_repr() -> None:

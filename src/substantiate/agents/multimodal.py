@@ -88,19 +88,17 @@ class MultimodalWorker:
             except BoundExceeded as error:
                 gaps.append(f"read stopped: {error}")
                 break
-            except BudgetExceeded:
+            except BudgetExceeded as error:
+                budget = error.budget or budget
                 gaps.append("read stopped: budget exhausted")
                 break
             except MalformedOutputError as error:
                 # The provider billed the bad replies, so their cost stays.
-                try:
-                    budget = budget.charge(error.usage)
-                except BudgetExceeded:
-                    gaps.append("read stopped: budget exhausted")
-                    break
+                budget = error.budget or budget
                 gaps.append(f"{candidate.evidence_id}: no valid reading")
                 continue
             except LLMError as error:
+                budget = error.budget or budget
                 gaps.append(f"{candidate.evidence_id}: {type(error).__name__}")
                 continue
             read += 1

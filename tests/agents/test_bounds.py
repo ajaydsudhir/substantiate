@@ -54,7 +54,7 @@ class Ingest:
         self.urls.append(url)
         cost = Usage(calls=1, cost_usd=Decimal("0.001"))
         return IngestOutcome(
-            evidence_ids=(uuid5(NAMESPACE_URL, url),), budget=budget.charge(cost)
+            evidence_ids=(uuid5(NAMESPACE_URL, url),), budget=budget.reserve(cost)
         )
 
 

@@ -114,8 +114,8 @@ def score(
             budget = failed.budget
             outcomes.append(Outcome(pair.pair_id, pair.gold, None, pair.lossy))
             continue
-        except BudgetExceeded:
-            return outcomes, skipped, budget, True
+        except BudgetExceeded as error:
+            return outcomes, skipped, error.budget or budget, True
         outcomes.append(
             Outcome(pair.pair_id, pair.gold, relationship.relationship_type, pair.lossy)
         )

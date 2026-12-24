@@ -23,7 +23,7 @@ from uuid import UUID
 import structlog
 
 from substantiate.agents.interfaces import VisualCandidate, Worker, WorkerTask
-from substantiate.domain.budget import BudgetExceeded
+from substantiate.domain.budget import Budget, BudgetExceeded, Usage
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import (
     RelationshipType,
@@ -32,7 +32,7 @@ from substantiate.domain.enums import (
 )
 from substantiate.domain.evidence import Evidence
 from substantiate.domain.investigation import Stage
-from substantiate.llm.types import LLMClient
+from substantiate.llm.types import LLMClient, LLMError
 from substantiate.orchestration.intake import Node, trace_event
 from substantiate.orchestration.state import (
     BudgetExhausted,
@@ -50,6 +50,14 @@ log = structlog.get_logger()
 EvidenceLoader = Callable[[Sequence[UUID]], Mapping[UUID, tuple[Evidence, SourceFacts]]]
 VisualFor = Callable[[Claim], tuple[VisualCandidate, ...]]
 PayloadNode = Callable[[dict[str, Any]], dict[str, Any]]
+
+
+def _spent_before_failure(error: Exception, share: Budget) -> Usage:
+    """Money a worker spent before it failed. Only gateway errors carry it, so a
+    failure outside the gateway counts as no spend."""
+    if isinstance(error, (LLMError, BudgetExceeded)) and error.budget is not None:
+        return error.budget.spent.since(share.spent)
+    return Usage()
 
 
 def worker_node(worker: Worker, *, visual_for: VisualFor | None = None) -> PayloadNode:
@@ -71,7 +79,10 @@ def worker_node(worker: Worker, *, visual_for: VisualFor | None = None) -> Paylo
             log.warning(
                 "worker_failed", worker=worker.name, error_type=type(error).__name__
             )
-            return {"gaps": [f"{worker.name} failed for claim {claim.id}"]}
+            return {
+                "gaps": [f"{worker.name} failed for claim {claim.id}"],
+                "spent": _spent_before_failure(error, share),
+            }
         return {
             "bundles": [run.bundle],
             "findings": list(run.findings),
@@ -178,7 +189,8 @@ def verify_node(client: LLMClient, load: EvidenceLoader) -> Node:
                 budget = failed.budget
                 gaps.append(f"no verdict for claim {claim_id}")
                 continue
-            except BudgetExceeded:
+            except BudgetExceeded as error:
+                budget = error.budget or budget
                 gaps.append("verification stopped: budget exhausted")
                 break
             budget = result.budget

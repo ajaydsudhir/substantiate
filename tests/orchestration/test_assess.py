@@ -247,6 +247,27 @@ def test_advisory_that_fails_does_not_block() -> None:
     assert update["outcome"] == "sufficient"
 
 
+def test_advisory_that_would_cross_the_budget_is_skipped_not_fatal() -> None:
+    # Regression: the pre-call check raised BudgetExceeded, which the advisory did not
+    # catch, so the run failed instead of stopping with the sufficient answer.
+    claim = _claim(VerificationStatus.SUPPORTED)
+    evidence = uuid4()
+    state = _state(
+        [claim],
+        relationships=[_supports(claim, evidence)],
+        sources={evidence: _facts()},
+        new_sources=1,
+    )
+    state["limits"] = Limits(
+        max_tokens=50, max_cost_usd=Decimal("10"), max_calls=500, max_seconds=1000.0
+    )
+    client, completer = _advisory('{"answers_query": false, "reason": "no"}')
+    update = _run(state, client)
+
+    assert completer.calls == []
+    assert update["outcome"] == "sufficient"
+
+
 def test_assess_writes_a_trace_event_and_the_advisory_spend() -> None:
     claim = _claim(VerificationStatus.SUPPORTED)
     evidence = uuid4()

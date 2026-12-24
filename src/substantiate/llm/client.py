@@ -7,6 +7,7 @@ from pydantic import BaseModel, ValidationError
 from substantiate.domain.budget import Budget, Usage
 from substantiate.llm.types import (
     Completer,
+    LLMError,
     LLMResult,
     MalformedOutputError,
     Tier,
@@ -74,21 +75,35 @@ class StructuredClient:
         if not candidates:
             raise UnknownTierError(f"no models configured for tier '{tier}'")
 
+        spent = Usage()
+        current = budget
         last_error: TransientError | None = None
         for model in candidates:
             try:
-                return self._generate_with(
+                result = self._generate_with(
                     tier=tier,
                     model=model,
                     prompt=prompt,
                     schema=schema,
-                    budget=budget,
+                    budget=current,
                     images=images,
                 )
             except TransientError as error:
+                # Keep the money this model spent before it failed, then try the next.
+                spent = spent + error.usage
+                current = error.budget or current
                 last_error = error
+                continue
+            return LLMResult(
+                output=result.output,
+                model=model,
+                usage=spent + result.usage,
+                budget=result.budget,
+            )
         assert last_error is not None  # candidates is not empty
-        raise last_error
+        raise TransientError(
+            str(last_error), usage=spent, budget=current
+        ) from last_error
 
     def _generate_with[T: BaseModel](
         self,
@@ -109,18 +124,26 @@ class StructuredClient:
             calls=1,
         )
         spent = Usage()
+        current = budget
         last_error: MalformedOutputError | None = None
         for _ in range(self._max_attempts):
-            # Refuse before sending if the estimate would cross a limit.
-            budget.charge(estimate)
+            # Refuse before sending if the estimate would cross a limit. Nothing is
+            # recorded for a refused call.
+            current.check(estimate)
             started = time.monotonic()
-            raw = self._completer.complete(
-                model=model,
-                prompt=prompt,
-                schema=schema,
-                max_output_tokens=self._max_output_tokens,
-                images=images,
-            )
+            try:
+                raw = self._completer.complete(
+                    model=model,
+                    prompt=prompt,
+                    schema=schema,
+                    max_output_tokens=self._max_output_tokens,
+                    images=images,
+                )
+            except TransientError as error:
+                raise TransientError(str(error), usage=spent, budget=current) from error
+            except LLMError as error:
+                # Not retried, but a response may have been billed: keep what is known.
+                raise LLMError(str(error), usage=spent, budget=current) from error
             attempt = raw.usage + Usage(calls=1, seconds=time.monotonic() - started)
             # Logged before the budget check, so a call that crosses the limit is
             # still recorded. Malformed replies are logged too: providers bill them.
@@ -132,20 +155,21 @@ class StructuredClient:
                 cost_usd=str(attempt.cost_usd),
                 seconds=round(attempt.seconds, 3),
             )
-            # Charge the actual usage. This raises if the call crossed a limit,
-            # so the output of an over-budget call is never returned.
-            budget = budget.charge(attempt)
             spent = spent + attempt
+            # Charge the actual usage. If this crosses a limit, BudgetExceeded carries
+            # the budget with this call recorded, and no output is returned.
+            current = current.charge(attempt)
             try:
                 output = parse_output(raw.text, schema)
             except MalformedOutputError as error:
                 last_error = error
                 continue
-            return LLMResult(output=output, model=model, usage=spent, budget=budget)
+            return LLMResult(output=output, model=model, usage=spent, budget=current)
 
         assert last_error is not None  # the loop ran at least once
         raise MalformedOutputError(
             f"no valid {schema.__name__} after {self._max_attempts} attempts: "
             f"{last_error}",
             usage=spent,
+            budget=current,
         ) from last_error

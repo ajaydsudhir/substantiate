@@ -55,7 +55,7 @@ class RecordingIngest:
         self.urls.append(url)
         if url in self.fail:
             raise self.fail[url]
-        budget = budget.charge(Usage(calls=1, cost_usd=Decimal("0.001")))
+        budget = budget.reserve(Usage(calls=1, cost_usd=Decimal("0.001")))
         return IngestOutcome(evidence_ids=(_evidence_for(url),), budget=budget)
 
 

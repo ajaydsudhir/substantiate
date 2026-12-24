@@ -306,3 +306,58 @@ def test_malformed_reply_error_names_the_field_not_the_reply_text() -> None:
     message = str(caught.value)
     assert "relationship_type" in message
     assert "reply body" not in message
+
+
+def test_spend_before_a_transient_failure_is_kept_on_the_error() -> None:
+    # Regression: the malformed attempt was billed, but the error lost its cost.
+    client = StructuredClient(
+        completer=ScriptedCompleter(["bad", TransientError("timeout")]),
+        models={Tier.CHEAP: ("fake/cheap-model",)},
+    )
+
+    with pytest.raises(TransientError) as excinfo:
+        client.generate(prompt="p", schema=Verdict, tier=Tier.CHEAP, budget=BUDGET)
+
+    assert excinfo.value.usage.tokens == 10
+    assert excinfo.value.budget is not None
+    assert excinfo.value.budget.spent.tokens == 10
+
+
+def test_spend_on_a_failed_model_is_added_to_the_fallback_result() -> None:
+    # Regression: the fallback started from the caller's budget, so the first
+    # model's spend was not counted.
+    completer = ScriptedCompleter(
+        ["bad", TransientError("timeout"), '{"label": "a", "reason": "b"}']
+    )
+    client = StructuredClient(
+        completer=completer, models={Tier.STRONG: ("first/model", "second/model")}
+    )
+
+    result = client.generate(
+        prompt="p", schema=Verdict, tier=Tier.STRONG, budget=BUDGET
+    )
+
+    assert result.model == "second/model"
+    assert result.usage.tokens == 20
+    assert result.budget.spent.tokens == 20
+    assert result.budget.spent.calls == 2  # the transient failure was never billed
+
+
+def test_call_that_crosses_the_cost_limit_keeps_its_cost_on_the_error() -> None:
+    # Regression: the call that went over the limit was never recorded.
+    tight = Budget(
+        limits=Limits(
+            max_tokens=10_000,
+            max_cost_usd=Decimal("0.0005"),
+            max_calls=10,
+            max_seconds=600,
+        )
+    )
+    client, _ = make_client('{"label": "a", "reason": "b"}')
+
+    with pytest.raises(BudgetExceeded) as excinfo:
+        client.generate(prompt="p", schema=Verdict, tier=Tier.CHEAP, budget=tight)
+
+    assert excinfo.value.dimension == "cost_usd"
+    assert excinfo.value.budget is not None
+    assert excinfo.value.budget.spent.cost_usd == Decimal("0.001")

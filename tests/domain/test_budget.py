@@ -77,3 +77,21 @@ def test_spending_never_exceeds_a_limit_unnoticed(steps: list[Usage]) -> None:
         assert budget.spent.cost_usd <= LIMITS.max_cost_usd
         assert budget.spent.calls <= LIMITS.max_calls
         assert budget.spent.seconds <= LIMITS.max_seconds
+
+
+def test_check_refuses_without_recording_anything() -> None:
+    budget = Budget(limits=LIMITS)
+
+    with pytest.raises(BudgetExceeded) as excinfo:
+        budget.check(Usage(tokens=1001))
+
+    assert excinfo.value.budget == budget
+    assert budget.spent.tokens == 0
+
+
+def test_charge_over_the_limit_keeps_the_usage_on_the_error() -> None:
+    with pytest.raises(BudgetExceeded) as excinfo:
+        Budget(limits=LIMITS).charge(Usage(tokens=1001))
+
+    assert excinfo.value.budget is not None
+    assert excinfo.value.budget.spent.tokens == 1001

@@ -35,7 +35,7 @@ def make_web_ingest(
     *, engine: Engine, fetcher: PageFetcher, embedder: Embedder
 ) -> Ingest:
     def ingest(result: SearchResult, url: str, budget: Budget) -> IngestOutcome:
-        charged = budget.charge(Usage(calls=1))
+        charged = budget.reserve(Usage(calls=1))
         try:
             page = fetcher.fetch(url)
         except FetchError as error:

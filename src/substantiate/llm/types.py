@@ -34,18 +34,26 @@ class LLMResult[T: BaseModel]:
 
 
 class LLMError(Exception):
-    """A model call failed in a way the caller must handle."""
+    """A model call failed in a way the caller must handle.
+
+    `usage` and `budget` hold what was spent before the failure, so the caller can
+    keep the spending exact. `budget` is None when nothing was measured.
+    """
+
+    def __init__(
+        self,
+        message: str = "",
+        *,
+        usage: Usage | None = None,
+        budget: Budget | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.usage = usage or Usage()
+        self.budget = budget
 
 
 class MalformedOutputError(LLMError):
-    """The reply did not validate against the requested schema.
-
-    `usage` holds the cost of every attempt, so a failed call still counts.
-    """
-
-    def __init__(self, message: str, usage: Usage | None = None) -> None:
-        super().__init__(message)
-        self.usage = usage or Usage()
+    """The reply did not validate against the requested schema, on every attempt."""
 
 
 class TransientError(LLMError):
