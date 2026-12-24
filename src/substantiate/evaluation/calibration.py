@@ -106,10 +106,12 @@ def calibrate(
     gold: list[str] = []
     predicted: list[str] = []
     for item in items:
+        # The dataset does not record which model wrote each response.
         result = judge.grade(
             question=item.question,
             gold_answer=item.reference,
             answer=item.response,
+            generator_model=None,
             budget=budget,
         )
         budget = result.budget
@@ -129,9 +131,6 @@ def calibrate(
     )
 
 
-GENERATOR_MODEL = "anthropic/claude-haiku-5-5"
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Calibrate the judge on judge-eval.")
     parser.add_argument("--root", type=Path, default=Path("data/raw/judge-eval"))
@@ -145,7 +144,6 @@ def main(argv: list[str] | None = None) -> int:
     items = select(load_items(args.root), size=args.size, seed=args.seed)
     judge = AnswerJudge(
         client=pinned_judge_client(RetryingCompleter(LiteLLMCompleter())),
-        generator_model=GENERATOR_MODEL,
     )
     budget = Budget(
         limits=Limits(

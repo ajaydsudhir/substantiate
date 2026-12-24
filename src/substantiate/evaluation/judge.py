@@ -45,22 +45,39 @@ def pinned_judge_client(completer: Completer) -> StructuredClient:
     return StructuredClient(completer=completer, models={Tier.STRONG: (JUDGE_MODEL,)})
 
 
+def _refuse_same_provider(judge_model: str, generator_model: str) -> None:
+    if provider_of(judge_model) == provider_of(generator_model):
+        raise ValueError(
+            f"judge model {judge_model} is from the generator's provider "
+            f"({generator_model})"
+        )
+
+
 class AnswerJudge:
-    def __init__(self, *, client: LLMClient, generator_model: str) -> None:
+    def __init__(self, *, client: LLMClient) -> None:
         self._client = client
-        self._generator_provider = provider_of(generator_model)
 
     def grade(
-        self, *, question: str, gold_answer: str, answer: str, budget: Budget
+        self,
+        *,
+        question: str,
+        gold_answer: str,
+        answer: str,
+        generator_model: str | None,
+        budget: Budget,
     ) -> LLMResult[JudgeVerdict]:
+        """`generator_model` is the model that wrote `answer`. None means no model
+        wrote it (a dataset response), so there is no provider to avoid."""
+        # Checked before the paid call. The judge client is pinned to JUDGE_MODEL.
+        if generator_model is not None:
+            _refuse_same_provider(JUDGE_MODEL, generator_model)
         result = self._client.generate(
             prompt=PROMPT.format(question=question, gold=gold_answer, answer=answer),
             schema=JudgeVerdict,
             tier=Tier.STRONG,
             budget=budget,
         )
-        if provider_of(result.model) == self._generator_provider:
-            raise ValueError(
-                f"judge model {result.model} is from the generator's provider"
-            )
+        # Defence in depth: the model that actually answered must also differ.
+        if generator_model is not None:
+            _refuse_same_provider(result.model, generator_model)
         return result

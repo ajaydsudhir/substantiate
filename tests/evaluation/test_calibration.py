@@ -51,7 +51,7 @@ def test_calibrate_reports_agreement_and_confusion() -> None:
     client = StructuredClient(
         completer=completer, models={Tier.STRONG: ("openai/judge",)}
     )
-    judge = AnswerJudge(client=client, generator_model="anthropic/gen")
+    judge = AnswerJudge(client=client)
 
     result, _ = calibrate(items, judge, budget=BUDGET)
 

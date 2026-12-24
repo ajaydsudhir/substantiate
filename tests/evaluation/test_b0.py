@@ -52,10 +52,7 @@ def test_run_answers_grades_summarises_and_logs(tmp_path: Path) -> None:
         ]
     )
     answerer = StructuredClient(completer=completer, models={Tier.STRONG: STRONG})
-    judge = AnswerJudge(
-        client=pinned_judge_client(completer),
-        generator_model="anthropic/claude-haiku-5-5",
-    )
+    judge = AnswerJudge(client=pinned_judge_client(completer))
     config = config_for(tmp_path)
 
     summary = run_b0(
@@ -95,10 +92,7 @@ def test_rerun_resumes_without_new_calls(tmp_path: Path) -> None:
         QUESTIONS,
         answerer=StructuredClient(completer=first, models={Tier.STRONG: STRONG}),
         strong_models=STRONG,
-        judge=AnswerJudge(
-            client=pinned_judge_client(first),
-            generator_model="anthropic/claude-haiku-5-5",
-        ),
+        judge=AnswerJudge(client=pinned_judge_client(first)),
         config=config,
         mlflow=mlflow,
     )
@@ -108,10 +102,7 @@ def test_rerun_resumes_without_new_calls(tmp_path: Path) -> None:
         QUESTIONS,
         answerer=StructuredClient(completer=empty, models={Tier.STRONG: STRONG}),
         strong_models=STRONG,
-        judge=AnswerJudge(
-            client=pinned_judge_client(empty),
-            generator_model="anthropic/claude-haiku-5-5",
-        ),
+        judge=AnswerJudge(client=pinned_judge_client(empty)),
         config=config,
         mlflow=mlflow,
     )

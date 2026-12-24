@@ -93,7 +93,7 @@ class Fetching:
 
     def answer(self, question: Question, *, budget: Budget) -> VariantAnswer:
         text = self._client.get(PAGE).text
-        return VariantAnswer(text=text, budget=budget)
+        return VariantAnswer(text=text, budget=budget, generator=None)
 
 
 def question(qid: str) -> Question:

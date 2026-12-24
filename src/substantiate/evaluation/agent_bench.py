@@ -36,7 +36,7 @@ from substantiate.evaluation import vidore
 from substantiate.evaluation.agent_b4 import ITERATION_LIMIT, single_agent_variant
 from substantiate.evaluation.agent_b5 import orchestrator_variant
 from substantiate.evaluation.agent_b6 import contradiction_variant
-from substantiate.evaluation.b0 import _grade, _read_lines
+from substantiate.evaluation.b0 import _grade, _read_lines, read_answers
 from substantiate.evaluation.baselines import VerifiedRagVariant
 from substantiate.evaluation.bootstrap import bootstrap_mean_ci
 from substantiate.evaluation.dataset import Question
@@ -52,7 +52,6 @@ from substantiate.evaluation.retrieval_bench import (
 from substantiate.evaluation.runner import VariantAnswer, run_variant, sample_questions
 from substantiate.evaluation.verified_rag_bench import (
     DEFAULT_CHEAP_MODEL,
-    GENERATOR_MODEL,
     knowledge_base,
 )
 from substantiate.ingestion.vidore_corpus import read_documents, source_for
@@ -76,7 +75,6 @@ OUT_DIR = Path("data/runs/agents-dev")
 SUMMARY_FILE = "agents-dev.summary.json"
 # Answers are composed from claims, not by a model. The judge only needs a provider
 # that differs from the judge's, so this label stands in for a generator model.
-COMPOSER = "substantiate/claims"
 ANSWER_SHARE = Decimal("0.70")
 TODAY = date.today
 MAX_SECONDS = 4 * 3600.0
@@ -251,8 +249,8 @@ def main(argv: list[str] | None = None) -> int:
                 for name in ("web", "scholarly", "multimodal")
             }
 
-        built: list[tuple[str, Any, str]] = [
-            ("B3", VerifiedRagVariant(client, hybrid), GENERATOR_MODEL),
+        built: list[tuple[str, Any]] = [
+            ("B3", VerifiedRagVariant(client, hybrid)),
             (
                 "B4",
                 single_agent_variant(
@@ -261,29 +259,24 @@ def main(argv: list[str] | None = None) -> int:
                     load=loader,
                     today=TODAY,
                 ),
-                COMPOSER,
             ),
             (
                 "B5",
                 orchestrator_variant(
                     client=client, workers=workers(), load=loader, today=TODAY
                 ),
-                COMPOSER,
             ),
             (
                 "B6",
                 contradiction_variant(
                     client=client, workers=workers(), load=loader, today=TODAY
                 ),
-                COMPOSER,
             ),
         ]
         summaries: list[dict[str, Any]] = []
-        for name, variant, generator in built:
+        for name, variant in built:
             timed = TimedVariant(variant)
-            judge = AnswerJudge(
-                client=pinned_judge_client(completer), generator_model=generator
-            )
+            judge = AnswerJudge(client=pinned_judge_client(completer))
             answers_path = args.out_dir / f"{name.lower()}.answers.jsonl"
             verdicts_path = args.out_dir / f"{name.lower()}.verdicts.jsonl"
             run = run_variant(
@@ -293,10 +286,7 @@ def main(argv: list[str] | None = None) -> int:
                 budget=Budget(limits=_limits(answer_cap)),
                 seed=args.seed,
             )
-            answers = {
-                str(row["question_id"]): str(row["answer"])
-                for row in _read_lines(answers_path)
-            }
+            answers = read_answers(answers_path)
             _, grade_stop = _grade(
                 questions,
                 answers,

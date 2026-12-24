@@ -32,7 +32,9 @@ class EchoVariant:
     def answer(self, question: Question, *, budget: Budget) -> VariantAnswer:
         self.calls += 1
         charged = budget.charge(Usage(tokens=7, cost_usd=Decimal("0.01"), calls=1))
-        return VariantAnswer(text=f"answer to {question.id}", budget=charged)
+        return VariantAnswer(
+            text=f"answer to {question.id}", budget=charged, generator=None
+        )
 
 
 def fresh_budget() -> Budget:

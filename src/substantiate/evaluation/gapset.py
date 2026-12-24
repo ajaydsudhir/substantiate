@@ -36,6 +36,7 @@ from substantiate.http_replay import RecordReplayTransport
 from substantiate.ingestion.addresses import public_only
 from substantiate.ingestion.fetcher import ContentTypeRejected, Fetcher, FetchError
 from substantiate.ingestion.html_parser import parse_html
+from substantiate.jsonl import start_fresh_line
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.guards import neutralise
 from substantiate.llm.litellm_completer import LiteLLMCompleter
@@ -177,7 +178,7 @@ def draft_topic(
         )
     except LLMError as error:
         outcome.rejected.append(f"model failed: {error}")
-        return outcome, budget
+        return outcome, error.budget or budget
     budget = result.budget
     for number, item in enumerate(result.output.items, start=1):
         bad = unsupported_quotes(item, snapshots)
@@ -222,6 +223,7 @@ def run_drafting(
     out.parent.mkdir(parents=True, exist_ok=True)
     finished = done_topics(out)
     rejections: list[str] = []
+    start_fresh_line(out)
     with out.open("a", encoding="utf-8") as sink:
         for topic in topics:
             if topic.id in finished:
@@ -238,7 +240,7 @@ def run_drafting(
                 )
             except BudgetExceeded as stop:
                 rejections.append(f"stopped at {topic.id}: {stop}")
-                return rejections, budget
+                return rejections, stop.budget or budget
             rejections.extend(f"{topic.id}: {reason}" for reason in outcome.rejected)
             for row in outcome.rows:
                 sink.write(json.dumps(row, sort_keys=True) + "\n")

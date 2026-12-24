@@ -29,7 +29,9 @@ class _Inner:
     name = "B4"
 
     def answer(self, question: Question, *, budget: Budget) -> VariantAnswer:
-        return VariantAnswer(text="x", budget=budget.charge(Usage(calls=1)))
+        return VariantAnswer(
+            text="x", budget=budget.charge(Usage(calls=1)), generator=None
+        )
 
 
 def test_timed_variant_records_seconds_per_question_and_keeps_the_answer() -> None:

@@ -50,7 +50,9 @@ class ClosedBookVariant:
             tier=Tier.STRONG,
             budget=budget,
         )
-        return VariantAnswer(text=result.output.answer, budget=result.budget)
+        return VariantAnswer(
+            text=result.output.answer, budget=result.budget, generator=result.model
+        )
 
 
 RAG_PROMPT = """Answer the question using only the numbered passages. If they do not
@@ -99,7 +101,9 @@ def _answer_with_passages(
         tier=Tier.STRONG,
         budget=budget,
     )
-    return VariantAnswer(text=result.output.answer, budget=result.budget)
+    return VariantAnswer(
+        text=result.output.answer, budget=result.budget, generator=result.model
+    )
 
 
 class RagVariant:
@@ -187,6 +191,7 @@ class VerifiedRagVariant:
                     gaps=("no retrieved passage supports the question",),
                 ),
                 budget=budget,
+                generator=None,
             )
         drafted = _answer_with_passages(self._client, question, kept, budget)
         self.last_passages = tuple(kept)
@@ -194,5 +199,7 @@ class VerifiedRagVariant:
         all_full = all(s is VerificationStatus.SUPPORTED for s in statuses)
         status = AnswerStatus.STRONG if all_full else AnswerStatus.LIMITED
         return VariantAnswer(
-            text=compose(status, drafted.text, gaps=()), budget=drafted.budget
+            text=compose(status, drafted.text, gaps=()),
+            budget=drafted.budget,
+            generator=drafted.generator,
         )

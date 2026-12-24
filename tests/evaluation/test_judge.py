@@ -19,14 +19,13 @@ BUDGET = Budget(
     )
 )
 VERDICT = '{"label": "correct", "reason": "same fact"}'
+GENERATOR = "anthropic/claude-haiku-5-5"
 
 
 def judge_with(model: str, *replies: str) -> tuple[AnswerJudge, ScriptedCompleter]:
     completer = ScriptedCompleter(list(replies) or [VERDICT])
     client = StructuredClient(completer=completer, models={Tier.STRONG: (model,)})
-    return AnswerJudge(
-        client=client, generator_model="anthropic/claude-haiku-5-5"
-    ), completer
+    return AnswerJudge(client=client), completer
 
 
 def test_judge_returns_verdict_and_sends_question_gold_and_answer() -> None:
@@ -36,6 +35,7 @@ def test_judge_returns_verdict_and_sends_question_gold_and_answer() -> None:
         question="How much memory?",
         gold_answer="6 GB",
         answer="6141 MiB",
+        generator_model=GENERATOR,
         budget=BUDGET,
     )
 
@@ -47,11 +47,44 @@ def test_judge_returns_verdict_and_sends_question_gold_and_answer() -> None:
     assert PROMPT_VERSION == "judge-v1"
 
 
-def test_judge_from_the_generator_provider_is_refused() -> None:
-    judge, _ = judge_with("anthropic/claude-sonnet-5-5")
+def test_generator_provider_is_refused_before_any_call() -> None:
+    judge, completer = judge_with(JUDGE_MODEL)
 
     with pytest.raises(ValueError, match="generator's provider"):
-        judge.grade(question="q", gold_answer="g", answer="a", budget=BUDGET)
+        judge.grade(
+            question="q",
+            gold_answer="g",
+            answer="a",
+            generator_model="openai/gpt-6-other",
+            budget=BUDGET,
+        )
+    assert completer.calls == []
+
+
+def test_answer_from_another_provider_is_graded() -> None:
+    judge, completer = judge_with(JUDGE_MODEL)
+
+    judge.grade(
+        question="q",
+        gold_answer="g",
+        answer="a",
+        generator_model=GENERATOR,
+        budget=BUDGET,
+    )
+    assert len(completer.calls) == 1
+
+
+def test_dataset_answer_with_no_generator_has_no_provider_to_avoid() -> None:
+    judge, completer = judge_with(JUDGE_MODEL)
+
+    judge.grade(
+        question="q",
+        gold_answer="g",
+        answer="a",
+        generator_model=None,
+        budget=BUDGET,
+    )
+    assert len(completer.calls) == 1
 
 
 def test_malformed_verdict_is_not_accepted() -> None:
@@ -59,17 +92,26 @@ def test_malformed_verdict_is_not_accepted() -> None:
     judge, _ = judge_with("openai/gpt-6-luna", bad, bad, bad)
 
     with pytest.raises(MalformedOutputError):
-        judge.grade(question="q", gold_answer="g", answer="a", budget=BUDGET)
+        judge.grade(
+            question="q",
+            gold_answer="g",
+            answer="a",
+            generator_model=GENERATOR,
+            budget=BUDGET,
+        )
 
 
 def test_pinned_judge_client_always_calls_judge_model() -> None:
     completer = ScriptedCompleter([VERDICT])
-    judge = AnswerJudge(
-        client=pinned_judge_client(completer),
-        generator_model="anthropic/claude-haiku-5-5",
-    )
+    judge = AnswerJudge(client=pinned_judge_client(completer))
 
-    result = judge.grade(question="q", gold_answer="g", answer="a", budget=BUDGET)
+    result = judge.grade(
+        question="q",
+        gold_answer="g",
+        answer="a",
+        generator_model=GENERATOR,
+        budget=BUDGET,
+    )
 
     assert result.model == JUDGE_MODEL
     assert completer.calls[0].model == JUDGE_MODEL

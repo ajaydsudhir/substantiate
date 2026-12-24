@@ -31,7 +31,9 @@ class Fake:
             raise RuntimeError("simulated kill")
         self._answered += 1
         charged = budget.charge(Usage(calls=1, cost_usd=PER_ANSWER))
-        return VariantAnswer(text=f"answer to {question.id}", budget=charged)
+        return VariantAnswer(
+            text=f"answer to {question.id}", budget=charged, generator=None
+        )
 
 
 def read_lines(path: Path) -> list[dict[str, object]]:

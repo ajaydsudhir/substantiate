@@ -31,7 +31,12 @@ from substantiate.domain.budget import Budget, BudgetExceeded, Limits
 from substantiate.domain.claims import Claim
 from substantiate.domain.enums import Modality, SourceType
 from substantiate.evaluation import vidore
-from substantiate.evaluation.b0 import GENERATOR_MODEL, _grade, _read_lines
+from substantiate.evaluation.b0 import (
+    GENERATOR_MODEL,
+    _grade,
+    _read_lines,
+    read_answers,
+)
 from substantiate.evaluation.baselines import (
     RagVariant,
     VerifiedRagVariant,
@@ -53,6 +58,7 @@ from substantiate.evaluation.retrieval_bench import (
 )
 from substantiate.evaluation.runner import VariantAnswer, run_variant, sample_questions
 from substantiate.ingestion.vidore_corpus import read_documents, source_for
+from substantiate.jsonl import start_fresh_line
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.litellm_completer import LiteLLMCompleter
 from substantiate.llm.retry import RetryingCompleter
@@ -110,6 +116,7 @@ class _Recorded:
                 for hit in self._inner.last_passages
             ],
         }
+        start_fresh_line(self._path)
         with self._path.open("a", encoding="utf-8") as sink:
             sink.write(json.dumps(row) + "\n")
         self.budget = result.budget
@@ -130,6 +137,7 @@ def _entail(
 ) -> tuple[Budget, str | None]:
     """Check the answer body against each passage it was given, cheap tier."""
     done = {(row["question_id"], row["passage_id"]) for row in _read_lines(path)}
+    start_fresh_line(path)
     with path.open("a", encoding="utf-8") as sink:
         for question in questions:
             record = passages.get(question.id)
@@ -158,7 +166,7 @@ def _entail(
                     budget = failed.budget
                     status = FAILED
                 except BudgetExceeded as error:
-                    return budget, str(error)
+                    return error.budget or budget, str(error)
                 sink.write(
                     json.dumps(
                         {
@@ -266,10 +274,7 @@ def run_dev(
         if answer_run.stopped_reason:
             stopped.append(f"{name} answers: {answer_run.stopped_reason}")
 
-        answers = {
-            str(row["question_id"]): str(row["answer"])
-            for row in _read_lines(out_dir / f"verified-rag-dev.{slug}.answers.jsonl")
-        }
+        answers = read_answers(out_dir / f"verified-rag-dev.{slug}.answers.jsonl")
         budget, grade_stop = _grade(
             questions,
             answers,
@@ -399,9 +404,7 @@ def main(argv: list[str] | None = None) -> int:
     client = StructuredClient(
         completer=completer, models=models, max_output_tokens=2048
     )
-    judge = AnswerJudge(
-        client=pinned_judge_client(completer), generator_model=GENERATOR_MODEL
-    )
+    judge = AnswerJudge(client=pinned_judge_client(completer))
     budget = Budget(
         limits=Limits(
             # The USD cap binds. A 2M token cap stopped the first run during

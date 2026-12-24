@@ -39,9 +39,12 @@ from substantiate.evaluation.runner import (
     RunSummary,
     Variant,
     VariantAnswer,
+    aborted_spend_path,
+    record_aborted_spend,
     run_variant,
     sample_questions,
 )
+from substantiate.jsonl import start_fresh_line
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.litellm_completer import LiteLLMCompleter
 from substantiate.llm.retry import RetryingCompleter
@@ -98,7 +101,12 @@ class _Tracked:
 
     def answer(self, question: Question, *, budget: Budget) -> VariantAnswer:
         started = time.monotonic()
-        result = self._inner.answer(question, budget=budget)
+        try:
+            result = self._inner.answer(question, budget=budget)
+        except BudgetExceeded as error:
+            # The call that crossed the limit still spent money: keep it.
+            self.budget = error.budget or budget
+            raise
         self.seconds.append(time.monotonic() - started)
         self.budget = result.budget
         return result
@@ -117,22 +125,34 @@ def _read_lines(path: Path) -> list[dict[str, Any]]:
 
 
 def _spent_on_disk(out_dir: Path) -> Usage:
-    rows = _read_lines(out_dir / ANSWERS_FILE) + _read_lines(out_dir / VERDICTS_FILE)
+    rows = []
+    for name in (ANSWERS_FILE, VERDICTS_FILE):
+        rows += _read_lines(out_dir / name)
+        rows += _read_lines(aborted_spend_path(out_dir / name))
     return Usage(
         tokens=sum(int(row["tokens"]) for row in rows),
         cost_usd=sum((Decimal(row["cost_usd"]) for row in rows), Decimal(0)),
     )
 
 
+def read_answers(path: Path) -> dict[str, tuple[str, str | None]]:
+    """question id -> (answer text, model that wrote it or None)."""
+    return {
+        str(row["question_id"]): (str(row["answer"]), row.get("generator"))
+        for row in _read_lines(path)
+    }
+
+
 def _grade(
     questions: Sequence[Question],
-    answers: dict[str, str],
+    answers: dict[str, tuple[str, str | None]],
     judge: AnswerJudge,
     budget: Budget,
     path: Path,
 ) -> tuple[Budget, str | None]:
     done = {row["question_id"] for row in _read_lines(path)}
     stopped: str | None = None
+    start_fresh_line(path)
     with path.open("a", encoding="utf-8") as sink:
         for question in questions:
             if question.id in done or question.id not in answers:
@@ -140,14 +160,19 @@ def _grade(
             if question.gold_answer is None:
                 raise ValueError(f"question {question.id} has no gold answer")
             before = budget.spent
+            start_budget = budget
+            text, generator = answers[question.id]
             try:
                 result = judge.grade(
                     question=question.text,
                     gold_answer=question.gold_answer,
-                    answer=answers[question.id],
+                    answer=text,
+                    generator_model=generator,
                     budget=budget,
                 )
             except BudgetExceeded as error:
+                record_aborted_spend(path, error, start_budget)
+                budget = error.budget or budget
                 stopped = str(error)
                 break
             budget = result.budget
@@ -188,10 +213,7 @@ def run_b0(
     )
     budget = tracked.budget or start
 
-    answers = {
-        str(row["question_id"]): str(row["answer"])
-        for row in _read_lines(out_dir / ANSWERS_FILE)
-    }
+    answers = read_answers(out_dir / ANSWERS_FILE)
     budget, grade_stop = _grade(
         questions, answers, judge, budget, out_dir / VERDICTS_FILE
     )
@@ -268,9 +290,7 @@ def main(argv: list[str] | None = None) -> int:
     answerer = StructuredClient(
         completer=completer, models=load_tier_models(), max_output_tokens=2048
     )
-    judge = AnswerJudge(
-        client=pinned_judge_client(completer), generator_model=GENERATOR_MODEL
-    )
+    judge = AnswerJudge(client=pinned_judge_client(completer))
     mlflow = MlflowClient(
         tracking_uri=os.environ.get("MLFLOW_TRACKING_URI", "http://127.0.0.1:5000")
     )

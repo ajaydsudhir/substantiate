@@ -51,7 +51,10 @@ class AgentVariant:
     def answer(self, question: Question, *, budget: Budget) -> VariantAnswer:
         result = self._run(question.text, remaining_limits(budget))
         # charge() enforces the run's limits and raises BudgetExceeded when crossed.
-        return VariantAnswer(text=result.answer, budget=budget.charge(result.spent))
+        # The agent loop does not report which model wrote the text: no provider check.
+        return VariantAnswer(
+            text=result.answer, budget=budget.charge(result.spent), generator=None
+        )
 
 
 def single_agent_variant(

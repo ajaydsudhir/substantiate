@@ -15,12 +15,15 @@ from typing import Protocol
 
 from substantiate.domain.budget import Budget, BudgetExceeded
 from substantiate.evaluation.dataset import Question
+from substantiate.jsonl import start_fresh_line
 
 
 @dataclass(frozen=True)
 class VariantAnswer:
     text: str
     budget: Budget
+    # Model that wrote the text. None when no model did (composed from code).
+    generator: str | None
 
 
 class Variant(Protocol):
@@ -44,6 +47,30 @@ def sample_questions(
         return list(questions)
     chosen = set(random.Random(seed).sample(range(len(questions)), size))
     return [question for index, question in enumerate(questions) if index in chosen]
+
+
+def aborted_spend_path(output: Path) -> Path:
+    """Where a call that the budget stopped records its cost: beside the output.
+
+    The output file holds only finished answers, so the resume check ignores this
+    file. Its costs still count toward the budget on a rerun.
+    """
+    return output.with_name(output.name.removesuffix(".jsonl") + ".aborted.jsonl")
+
+
+def record_aborted_spend(output: Path, error: BudgetExceeded, before: Budget) -> None:
+    """Keep the cost of the call that crossed a limit, so the budget stays exact."""
+    if error.budget is None:
+        return
+    record = {
+        "reason": f"budget: {error.dimension}",
+        "cost_usd": str(error.budget.spent.since(before.spent).cost_usd),
+        "tokens": error.budget.spent.since(before.spent).tokens,
+    }
+    path = aborted_spend_path(output)
+    start_fresh_line(path)
+    with path.open("a", encoding="utf-8") as sink:
+        sink.write(json.dumps(record, sort_keys=True) + "\n")
 
 
 def _done_ids(path: Path) -> set[str]:
@@ -70,6 +97,7 @@ def run_variant(
     answered = 0
     skipped = 0
     stopped: str | None = None
+    start_fresh_line(output)
     with output.open("a", encoding="utf-8") as sink:
         for question in questions:
             if question.id in done:
@@ -78,6 +106,7 @@ def run_variant(
             try:
                 result = variant.answer(question, budget=budget)
             except BudgetExceeded as error:
+                record_aborted_spend(output, error, budget)
                 stopped = str(error)
                 break
             record = {
@@ -85,6 +114,7 @@ def run_variant(
                 "variant": variant.name,
                 "seed": seed,
                 "answer": result.text,
+                "generator": result.generator,
                 "cost_usd": str(result.budget.spent.cost_usd - budget.spent.cost_usd),
                 "tokens": result.budget.spent.tokens - budget.spent.tokens,
             }
