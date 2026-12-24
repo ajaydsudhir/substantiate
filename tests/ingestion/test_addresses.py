@@ -80,3 +80,12 @@ def test_redirect_to_private_address_is_never_requested() -> None:
     with pytest.raises(UnsafeAddress):
         fetcher.fetch("https://93.184.216.34/start")
     assert not any("127.0.0.1" in url for url in seen)
+
+
+@pytest.mark.parametrize(
+    "url", ["https://example.org:99999/", "https://example.org:abc/"]
+)
+def test_invalid_port_is_refused_as_unsafe_address(url: str) -> None:
+    # Regression: parts.port raised ValueError, which broke the UnsafeAddress contract.
+    with pytest.raises(UnsafeAddress, match="invalid port"):
+        public_only(url, resolve=lambda host, port: ["93.184.216.34"])

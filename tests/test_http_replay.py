@@ -19,7 +19,10 @@ class CountingHandler:
 
 
 def client_for(
-    handler: CountingHandler, directory: Path, *, replay_only: bool = False
+    handler: CountingHandler | FlakyHandler,
+    directory: Path,
+    *,
+    replay_only: bool = False,
 ) -> httpx.Client:
     transport = RecordReplayTransport(
         inner=httpx.MockTransport(handler),
@@ -87,3 +90,29 @@ def test_replay_only_refuses_a_missing_response(tmp_path: Path) -> None:
         client.get("https://example.org/never-recorded")
 
     assert handler.calls == 0
+
+
+class FlakyHandler:
+    """Answers 503 on the first call and 200 afterwards."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.calls += 1
+        if self.calls == 1:
+            return httpx.Response(503, content=b"busy")
+        return httpx.Response(200, content=b"ok")
+
+
+def test_error_responses_are_not_recorded(tmp_path: Path) -> None:
+    handler = FlakyHandler()
+    client = client_for(handler, tmp_path)
+
+    first = client.get("https://example.org/feed")
+    second = client.get("https://example.org/feed")
+
+    assert first.status_code == 503
+    assert second.status_code == 200
+    assert second.content == b"ok"
+    assert handler.calls == 2  # the 503 was not replayed from disk

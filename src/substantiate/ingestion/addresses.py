@@ -59,7 +59,10 @@ def public_only(
     hosts = denylist_module.default() if denylist is None else denylist
     if denylist_module.is_denied(url, hosts):
         raise denylist_module.DeniedHost(f"{host} is on the fetch denylist")
-    port = parts.port or (443 if parts.scheme == "https" else 80)
+    try:
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError as error:  # e.g. ":99999" or ":abc"
+        raise UnsafeAddress(f"invalid port in {url}") from error
     try:
         addresses = resolve(host, port)
     except OSError as error:

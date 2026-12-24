@@ -103,3 +103,34 @@ def test_corrupt_pdf_in_job_is_recorded_and_run_continues(tmp_path: Path) -> Non
     assert summary.failed == ["broken"]
     assert summary.done == ["good"]
     assert read_checkpoint(checkpoint)["broken"] == "failed"
+
+
+def test_malformed_content_length_still_hits_the_stream_cap() -> None:
+    # Regression: int() on a bad Content-Length raised ValueError, outside FetchError.
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/plain", "content-length": "twelve"},
+            stream=_ChunkedStream([b"x" * 1000] * 50),
+        )
+
+    fetcher = _fetcher(httpx.MockTransport(handler), max_bytes=10_000)
+    with pytest.raises(TooLarge, match="exceeds 10000 bytes"):
+        fetcher.fetch("https://bad-header.example/doc")
+
+
+def test_bad_compressed_body_becomes_transport_failure() -> None:
+    # Regression: DecodingError is not a TransportError, so it escaped FetchError.
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/plain", "content-encoding": "gzip"},
+            content=b"not gzip at all",
+        )
+
+    with pytest.raises(TransportFailure):
+        _fetcher(httpx.MockTransport(handler)).fetch("https://gzip.example/doc")

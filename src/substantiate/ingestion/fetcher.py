@@ -65,6 +65,15 @@ class FetchResult:
     body: bytes
 
 
+def _declared_size(value: str) -> int:
+    """The Content-Length value, or 0 when it is malformed. The streamed byte count
+    in `_read` still enforces the limit, so a bad header cannot bypass it."""
+    try:
+        return int(value)
+    except ValueError:
+        return 0
+
+
 class Fetcher:
     def __init__(
         self,
@@ -109,7 +118,8 @@ class Fetcher:
                     if response.status_code >= 400:
                         raise HttpError(current, response.status_code)
                     return self._read(current, response)
-        except httpx.TransportError as error:
+        except httpx.HTTPError as error:
+            # Includes DecodingError (bad compressed body), not a TransportError.
             raise TransportFailure(f"{current}: {error}") from error
         raise TooManyRedirects(f"more than {self._max_redirects} redirects from {url}")
 
@@ -120,7 +130,7 @@ class Fetcher:
         if content_type not in self._allowed_types:
             raise ContentTypeRejected(f"{url} has content type {content_type!r}")
         declared = response.headers.get("content-length")
-        if declared is not None and int(declared) > self._max_bytes:
+        if declared is not None and _declared_size(declared) > self._max_bytes:
             raise TooLarge(f"{url} declares {declared} bytes")
         chunks: list[bytes] = []
         total = 0

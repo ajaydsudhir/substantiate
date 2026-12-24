@@ -24,6 +24,7 @@ from sqlalchemy import Engine
 
 from substantiate.ingestion.embedding import Embedder
 from substantiate.ingestion.page_store import PageStore
+from substantiate.jsonl import start_fresh_line
 
 log = structlog.get_logger()
 DATASETS = ("vidore-finance", "vidore-cs", "unidoc-finance")
@@ -54,6 +55,7 @@ def read_checkpoint(path: Path) -> dict[str, str]:
 
 def _append(path: Path, record: dict[str, object]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    start_fresh_line(path)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, sort_keys=True) + "\n")
         handle.flush()

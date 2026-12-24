@@ -57,7 +57,9 @@ class RecordReplayTransport(httpx.BaseTransport):
             "content_type": response.headers.get("content-type"),
             "body": base64.b64encode(body).decode("ascii"),
         }
-        _write_atomic(path, record)
+        # Only successes are kept: a 429 or 5xx must not replay on every later run.
+        if 200 <= response.status_code < 300:
+            _write_atomic(path, record)
         return _response(record, request)
 
 

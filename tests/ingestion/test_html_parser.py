@@ -77,3 +77,29 @@ def test_render_table_pads_missing_cells() -> None:
     cells = (TableCell(0, 0, "a"), TableCell(0, 2, "c"), TableCell(1, 1, "b"))
 
     assert render_table(cells) == "a |  | c\n | b"
+
+
+def test_line_break_separates_words() -> None:
+    # Regression: <br> added no space, so "foo<br>bar" became "foobar".
+    elements = parse_html(b"<p>foo<br>bar</p>")
+
+    assert [e.text for e in elements] == ["foo bar"]
+
+
+def test_block_start_ends_the_previous_text() -> None:
+    # Regression: <p> did not end the text before it, so "Hello<p>World" merged.
+    elements = parse_html(b"<div>Hello<p>World</p></div>")
+
+    assert [e.text for e in elements] == ["Hello", "World"]
+
+
+def test_table_caption_text_is_kept_above_the_rows() -> None:
+    page = (
+        b"<table><caption>Table 3: F1 on  finance</caption>"
+        b"<tr><th>Model</th><th>F1</th></tr><tr><td>A</td><td>0.71</td></tr></table>"
+    )
+
+    [table] = [e for e in parse_html(page) if e.modality is Modality.TABLE]
+
+    assert table.text == "Table 3: F1 on finance\nModel | F1\nA | 0.71"
+    assert [c.text for c in table.cells] == ["Model", "F1", "A", "0.71"]

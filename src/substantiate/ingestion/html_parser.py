@@ -53,6 +53,9 @@ class _Collector(HTMLParser):
         self._cell_text: list[str] = []
         self._in_cell = False
         self._cell_is_header = False
+        self._in_caption = False
+        self._caption_text: list[str] = []
+        self._caption = ""
 
     def _section(self) -> str | None:
         return " > ".join(text for _, text in self._headings) or None
@@ -72,6 +75,11 @@ class _Collector(HTMLParser):
             self._flush_paragraph()
             self._heading_level = HEADINGS[tag]
             self._heading_text = []
+        elif tag == "br":
+            self.handle_data("\n" if self._pre_depth else " ")
+        elif tag in BLOCK_END:
+            # Text before a new block must not run into it ("Hello<p>World").
+            self._flush_paragraph()
         elif tag == "pre":
             self._flush_paragraph()
             self._pre_depth += 1
@@ -80,7 +88,11 @@ class _Collector(HTMLParser):
                 self._flush_paragraph()
                 self._cells = []
                 self._row = 0
+                self._caption = ""
             self._table_depth += 1
+        elif tag == "caption" and self._table_depth == 1:
+            self._in_caption = True
+            self._caption_text = []
         elif tag == "tr" and self._table_depth == 1:
             self._col = 0
         elif tag in {"td", "th"} and self._table_depth == 1:
@@ -112,15 +124,21 @@ class _Collector(HTMLParser):
             self._table_depth -= 1
             if self._table_depth == 0 and self._cells:
                 cells = tuple(self._cells)
+                text = render_table(cells)
+                if self._caption:
+                    text = f"{self._caption}\n{text}"
                 self.elements.append(
                     Element(
-                        render_table(cells),
+                        text,
                         Modality.TABLE,
                         section=self._section(),
                         cells=cells,
                     )
                 )
                 self._cells = []
+        elif tag == "caption" and self._in_caption:
+            self._caption = " ".join("".join(self._caption_text).split())
+            self._in_caption = False
         elif tag == "tr" and self._table_depth == 1:
             self._row += 1
         elif tag in {"td", "th"} and self._table_depth == 1 and self._in_cell:
@@ -142,6 +160,8 @@ class _Collector(HTMLParser):
             self._code.append(data)
         elif self._in_cell:
             self._cell_text.append(data)
+        elif self._in_caption:
+            self._caption_text.append(data)
         elif self._table_depth == 0:
             self._paragraph.append(data)
 

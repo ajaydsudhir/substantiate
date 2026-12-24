@@ -3,6 +3,7 @@ from uuid import UUID
 
 import pytest
 
+from substantiate.domain.enums import Modality
 from substantiate.retrieval.dense import InMemoryDenseRetriever
 from substantiate.retrieval.filters import Filters
 
@@ -60,3 +61,11 @@ def test_mismatched_dimensions_and_zero_vectors_are_refused() -> None:
         InMemoryDenseRetriever([(A, "a", [1.0])], FixedEmbedder([1.0])).retrieve(
             "q", Filters(), k=0
         )
+
+
+def test_filters_are_refused_rather_than_silently_ignored() -> None:
+    # Regression: the filters were never applied, so filtered queries returned
+    # unfiltered hits. Its items carry no metadata, so refuse instead.
+    retriever = InMemoryDenseRetriever([(A, "a", [1.0])], FixedEmbedder([1.0]))
+    with pytest.raises(ValueError, match="does not support filters"):
+        retriever.retrieve("q", Filters(modalities=frozenset({Modality.TABLE})), k=1)

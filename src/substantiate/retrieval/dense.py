@@ -103,6 +103,10 @@ class InMemoryDenseRetriever:
     def retrieve(self, query: str, filters: Filters, k: int) -> list[Hit]:
         if k < 1:
             raise ValueError("k must be at least 1")
+        if filters != Filters():
+            # Its items carry no metadata, so a filter could not be applied. Refuse
+            # rather than return unfiltered hits.
+            raise ValueError("InMemoryDenseRetriever does not support filters")
         if not self._ids:
             return []
         vector = np.asarray(self._embedder.embed_query(query), dtype=np.float64)
