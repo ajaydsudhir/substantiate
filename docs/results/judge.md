@@ -44,5 +44,11 @@ answers humans marked correct (false negatives).
 ## Limits
 
 This is agreement on a substitute set, not on the ViDoRe answers that B0 is graded
-on. The judge's agreement on B0 answers is unmeasured. Hand labelling of about 50
-B0 answers is still needed before the judge is trusted as the sole grader.
+on. The judge's agreement on B0 answers is unmeasured, so B0 accuracy should be read
+with that limit.
+
+Deviation from plan step 84 (accepted in the phase 0 to 11 review): the step asks for
+50 hand labels on our own answers. The substitute set above is used instead, and the
+step is ticked with this deviation stated. Hand labels on B0 answers are not planned.
+The judge's agreement on B0 answers therefore stays unmeasured, and this set is not
+evidence about B0 answers.

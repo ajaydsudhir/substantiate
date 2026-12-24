@@ -26,7 +26,7 @@ Source de-duplication:
 
 Chosen options: two schemas in one database, evidence unique on `content_hash`, and sources unique on `lineage_key`.
 
-Layout: the `persistent` schema holds `sources` and `evidence`, including the pgvector column and the full-text index. The `session` schema holds `investigations`, `claims`, `evidence_relationships` and `trace_events`. Purging a session deletes its investigations, and the foreign keys with `ON DELETE CASCADE` remove the rest. Nothing in `persistent` is deleted by a purge. One database keeps the vector and session rows in one transaction and needs one connection string.
+Layout: the `persistent` schema holds `sources`, `evidence` and `evidence_occurrences` (where each evidence row was found), including the pgvector column and the full-text index. The `session` schema holds `sessions`, `investigations`, `claims`, `evidence_relationships` and `trace_events`. Purging a session deletes its investigations, and the foreign keys with `ON DELETE CASCADE` remove the rest. Nothing in `persistent` is deleted by a purge. One database keeps the vector and session rows in one transaction and needs one connection string.
 
 Evidence: a passage with the same normalised text has the same `content_hash`, so a repeated passage is stored once and the first copy is returned. The hash is SHA-256 of the text with runs of whitespace collapsed. Two different sources can therefore share one evidence row. This is intended: the evidence is the passage, and its source is the first place it was found.
 

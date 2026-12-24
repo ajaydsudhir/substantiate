@@ -10,7 +10,16 @@ Date: 2026-12-24. Scope: the phase 11 changes (injection suite, API authorizatio
 
 ## Findings
 
-No finding reached the reporting threshold. Nothing needed a code change in this phase.
+Correction: the first version of this review said no finding needed a code change. That was wrong. A second review of the same scope found six security issues, and they are fixed in code and tests:
+
+1. A question could be asked and the session closed while the run was still going, so its cost fell out of the daily total. Closing is now refused while a question runs (`409`).
+2. The API could start without keys. Production now refuses to start without `API_KEYS`, and keys must be at least 32 characters.
+3. Failed key checks were not limited, and the open-mode rate limit trusted the `X-API-Key` header. Failed checks are now limited per client address, and open mode ignores the header.
+4. The body limit did not count chunked or unauthenticated bodies. It now counts bytes read, before the key check.
+5. Any valid key could read any investigation. Investigation reads now require the session id of that investigation (`X-Session-ID`).
+6. `/docs` and `/openapi.json` were served without a key. They are off when keys are set.
+
+Design and correctness findings from the same review (dispatch re-search, the citation check, unwired workers, spend accounting, ingestion) are tracked in phase 12 of the plan, and the limits are listed in the README.
 
 Checked and not reported:
 

@@ -3,7 +3,7 @@
 Method: ViDoRe V3 finance_en, 10 questions, seed 1, k = 5. Runs use `python -m substantiate.evaluation.agent_bench --cap-usd 2.00`, which runs B3 (the verified RAG variant), B4 (single agent), B5 (orchestrator with workers), and B6 (orchestrator with contradiction investigation) on the same questions.
 
 - **Retrieval**: the B2 full hybrid retriever (keyword and dense, reranked) over the local ViDoRe index. Every worker searches this same index. There is no live web or scholarly search, so the workers do not add independent sources.
-- **Verifier**: `anthropic/claude-haiku-5-5` for passage verdicts (the cheap tier also serves the sufficiency advisory).
+- **Verifier**: `anthropic/claude-haiku-5-5` for passage verdicts, as set for this run. The shipped cheap tier is `openai/gpt-6-luna` (`src/substantiate/llm/tiers.yaml`).
 - **Judge**: `openai/gpt-6-luna`, pinned, compares each answer with the gold answer.
 - **Iteration limit**: 3 rounds for B4 to B6.
 - **Cap**: $2.00 for the whole run, split 70% for answers and 30% for grading, so each variant had $0.35 for answering and $0.15 for grading. No variant reached its cap (`stopped` is empty for all four).

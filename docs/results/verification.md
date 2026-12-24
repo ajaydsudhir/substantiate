@@ -6,7 +6,7 @@ Method: ViDoRe V3 finance_en dev, 100 questions, seed 1 (the same questions as t
 - **Judge**: `openai/gpt-6-luna`, pinned (`JUDGE_MODEL`), compares each answer with the gold answer.
 - **Verifier**: `openai/gpt-6-luna`, the shipped cheap tier (ADR 0012, `docs/results/verifier.md`). It is used for B3's passage verdicts and for the entailment checks of both variants. A second run used `anthropic/claude-haiku-5-5` as the verifier, and it is reported as a sensitivity check.
 - **Data**: B2's answers and judge verdicts are the same in both runs (copied, not regenerated), so the runs differ only in the verifier. Raw output: `data/runs/final-tier/` (primary) and `data/runs/verified-rag-dev.*` (Haiku verifier). Both are git-ignored.
-- **Spend**: about $0.22 for the primary run and about $0.41 for the Haiku run. Intervals are 95% bootstrap CIs over questions (`evaluation/bootstrap.py`), and paired differences use the same questions.
+- **Spend**: about $0.22 for the primary run (matches `spent_usd` in its JSON). About $0.41 for the Haiku run, as first reported; the Haiku run's JSON records `spent_usd` 0.0473 and its per-record costs sum to about $0.20, so the $0.41 figure is not reconciled. Intervals are 95% bootstrap CIs over questions (`evaluation/bootstrap.py`), and paired differences use the same questions.
 
 ## Definitions
 

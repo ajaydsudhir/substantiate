@@ -64,7 +64,7 @@ Result: text correct 27, partial 1, wrong 1, not stored 1. Section correct 30 (r
 5. **Duplicate text across sources.** Table cells repeat short values such as `-` and `%`. `content_hash` is globally unique. `evidence_occurrences` records each place, but the stored row shows the first place only.
 6. Image-only pages (RapidOCR returned empty result) produce no text. They are routed to the vision path (ADR 0007).
 7. **Lineage collapse (found during the full UniDoc run, fixed).** The UniDoc origin held a `#finance/<id>.pdf` fragment. The lineage rule drops fragments, so all 114 documents became one source. Fixed by making the origin a path (`.../finance/<id>.pdf`), with a regression test. The UniDoc rows were deleted and re-ingested: 114 documents, 0 failed, 26,060 evidence rows, 122 sources in total.
-8. **Unit count drift between runs (not explained).** The two full UniDoc runs differ by one unit in 5 of 114 documents (38,317 vs 38,313 units). Parsing one affected PDF twice in one process gave the same elements. Cross-process parser nondeterminism (for example RapidOCR) is the likely cause and is not confirmed.
+8. **Unit count drift between runs (not explained).** The two full UniDoc runs differ by one unit in 4 of 114 documents (38,317 vs 38,313 units). Parsing one affected PDF twice in one process gave the same elements. Cross-process parser nondeterminism (for example RapidOCR) is the likely cause and is not confirmed.
 
 ## Decisions needed
 

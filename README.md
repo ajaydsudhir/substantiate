@@ -2,7 +2,40 @@
 
 An evidence-centric, multimodal, agentic RAG system for investigating technical questions. It returns answers whose claims are traced to source evidence, and says plainly when the evidence is weak, outdated, contradictory or missing.
 
-Status: design phase. No code yet. See [Roadmap](#roadmap).
+Status: version 0.1.0, the first checkpoint. The whole pipeline runs end to end through the API and the Gradio UI, with baseline results on small development subsets. Version 1.0.0 adds the remaining datasets, the verified gap set, full evaluation runs, the public demo and the technical report. See [Roadmap](#roadmap) and [CHANGELOG.md](CHANGELOG.md).
+
+## Quick start
+
+Requirements: Python 3.14 (`uv` installs it), `uv`, `just`, and Docker with Compose.
+
+```bash
+uv sync                      # install dependencies (app and dev groups)
+cp .env.example .env         # then set POSTGRES_* and, optionally, provider keys
+just up                      # start Postgres with pgvector and the mlflow database
+just migrate                 # apply database migrations
+just api                     # API on http://127.0.0.1:8000 (see /docs for the OpenAPI schema)
+just ui                      # Gradio UI on port 7860; calls the API
+```
+
+Set `API_KEYS` in `.env` (see [docs/development.md](docs/development.md)). The production entry point refuses to start without it. With `API_KEYS` empty, a local `just api` accepts requests without a key, which is for development only.
+
+Checks, as run in CI:
+
+```bash
+just lint        # ruff, ruff format check, import contracts
+just typecheck   # ty
+just test        # pytest (database tests need SUBSTANTIATE_TEST_DATABASE_URL; see docs/development.md)
+```
+
+The `live` tests call real providers and are skipped by default. They need API keys and spend money. Setup steps, including the git hooks, are in [docs/development.md](docs/development.md).
+
+## Repository layout
+
+- `src/substantiate/`: the package. `domain/` holds the pure rules and models with no other package imports. `llm/` is the model gateway, `storage/` the PostgreSQL layer, `ingestion/` the fetch and parse pipeline, `retrieval/` the search and fusion code, `verification/` the claim checks, `agents/` and `orchestration/` the workers and the LangGraph investigation, `evaluation/` the benchmark harness, `api/` the FastAPI service and `ui/` the Gradio app.
+- `tests/`: unit tests, fixture-based tests and the database tests.
+- `migrations/`: Alembic migrations. `docker/`: database init script and the MLflow image.
+- `spikes/`: measurement scripts behind the decision records. They are not part of the package.
+- `docs/`: [development guide](docs/development.md), [API schema](docs/openapi.json), [threat model](docs/threat-model.md), [decision records](docs/adr/), and [results](docs/results/).
 
 ## Problem
 
@@ -109,7 +142,9 @@ Claim-level verification, sufficiency checks, source-independence rules and mult
 
 ## Cost
 
-The project runs on a laptop with an RTX 4050 (6 GB) and a small API budget. Local models handle embeddings, reranking and cheap triage. Hosted models handle reasoning, verification and figure reading, called through LiteLLM with per-run budget limits, prompt caching, batch pricing for evaluation, and a cascade that escalates to a stronger model only when a cheaper one is uncertain or disagrees. Cloud GPU rental is not planned for inference.
+The project runs on a laptop with an RTX 4050 (6 GB) and a small API budget. Local models handle embeddings and reranking. Hosted models handle reasoning, verification and figure reading, called through LiteLLM with per-run budget limits, a batch helper for evaluation, and a cascade that escalates to a stronger model only when a cheaper one disagrees. A local LLM tier is not wired in yet (see [ADR 0004](docs/adr/0004-local-model-tier.md)). Cloud GPU rental is not planned for inference.
+
+Each investigation has a dollar, token, call and time limit, and the service has a per-day spending cap and a kill switch. The caps are set in `src/substantiate/settings.py`. The time limit covers model calls only.
 
 ## Technology
 
@@ -117,21 +152,34 @@ Python 3.14, FastAPI, LangGraph, PostgreSQL with pgvector, PyTorch, LiteLLM, opt
 
 ## Roadmap
 
-| Milestone | Outcome |
-|---|---|
-| M0 | Repository scaffold, CI, and spikes on the open technical questions |
-| M1 | Domain model and storage |
-| M2 | Evaluation harness and baselines |
-| M3 | Ingestion of text, tables and figures |
-| M4 | Hybrid retrieval |
-| M5 | Claim verification |
-| M6 | Agentic orchestration with workers |
-| M7 | API and inspection UI |
-| M8 | Remaining datasets, gap set and ablations |
-| M9 | Security and cost hardening |
-| M10 | Documentation, technical report and public demo |
+| Milestone | Outcome | Status |
+|---|---|---|
+| M0 | Repository scaffold, CI, and spikes on the open technical questions | Done |
+| M1 | Domain model and storage | Done |
+| M2 | Evaluation harness and baselines | Done |
+| M3 | Ingestion of text, tables and figures | Done |
+| M4 | Hybrid retrieval | Done |
+| M5 | Claim verification | Done |
+| M6 | Agentic orchestration with workers | Done |
+| M7 | API and inspection UI | Done (v0.1.0) |
+| M8 | Remaining datasets, gap set and ablations | In progress: dataset adapters and ablation configurations exist; the gap set, the remaining supplementary adapters and the full run are pending |
+| M9 | Security and cost hardening | Built; the second review's findings are fixed; design limits are in [Known limitations](#known-limitations) |
+| M10 | Documentation, technical report and public demo | Not started |
 
 Each milestone has acceptance criteria defined in the architecture document.
+
+## Known limitations
+
+Recorded from the review of phases 0 to 11. Items marked phase 12 are planned for version 1.0.0 in the build plan.
+
+- **Dispatch re-search.** Only claims that are pending or insufficient are searched again. A supported claim whose corroboration is short is not searched again (phase 12 adds this on request).
+- **Citation check.** The citation check cannot yet flag an uncited answer: its uncited and unverified lists are always empty (phase 12).
+- **Workers not in the production graph.** The multimodal worker, knowledge-base-first lookup, GitHub lookups, Semantic Scholar, and the source credibility, version and numeric checks are not wired into the production graph yet (phase 12).
+- **Spend accounting.** A failed run counts at its full per-run cap. Spend made before a non-LLM error inside a worker is lost. The pre-call cost check uses tokens and calls; cost is checked after each call.
+- **One process.** The rate limits, the failed-key throttle, the admission lock and the daily cap hold for one API process.
+- **Ingestion.** Parser boxes are not used to identify a repeated passage's place; the unit's position in its source is used (boxes differ slightly between parses).
+- **Judge provider check.** Agent and PaperQA answers report no model, so the judge's provider check does not apply to them (phase 12).
+- **Evaluation results.** Results on dev subsets are not the full runs. See [docs/results](docs/results/).
 
 ## Success criteria
 

@@ -42,6 +42,13 @@ cp .env.example .env
 - `DATABASE_URL`: the connection string the application uses.
 - `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`: the credentials for the local database.
 - `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`: keys for the hosted model providers in use. Leave them empty for setup, tests and CI. Add them only when you run a spike that calls a paid model.
+- `API_KEYS`: the keys that callers of the HTTP API must send in `X-API-Key`, comma-separated. Each key is at least 32 characters. The API refuses to start in production without it. Leave it empty only for local development, where the API is open. Generate a key with:
+
+  ```bash
+  python -c "import secrets; print(secrets.token_urlsafe(32))"
+  ```
+
+  Put the output in `.env` only. Do not paste it into code, issues or logs.
 
 Keep `.env` on your machine. It is git-ignored, and you must never commit it. Before you add a provider key, set a monthly spend limit or prepaid balance on that account.
 
@@ -54,7 +61,7 @@ just up      # starts Postgres with pgvector
 just down    # stops it; data is kept in a volume
 ```
 
-`just up` runs `docker compose up -d`. The first start creates the `persistent` and `session` schemas and the `vector` extension, from `docker/01-init.sql`.
+`just up` runs `docker compose up -d`. The first start creates the `persistent` and `session` schemas, the `vector` extension and the `mlflow` database, from `docker/01-init.sql`.
 
 ## Install the git hooks
 

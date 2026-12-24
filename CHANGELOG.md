@@ -4,6 +4,33 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- Production refuses to start without `API_KEYS`; keys must be at least 32 characters.
+- Failed key checks are limited per client address; open mode ignores the key header for rate limiting.
+- The body limit counts the bytes actually read, so chunked uploads are stopped; the check runs before the key check.
+- Investigation reads require the `X-Session-ID` header of the investigation's own session.
+- Interactive docs and the OpenAPI schema are off when keys are set.
+- A session cannot be closed while a question runs (`409`), so its cost stays in the daily total.
+
+### Fixed
+
+- Money accounting: spend is kept when a call fails after it was made, when a call crosses a limit, and when a worker fails in the LLM gateway. Time is counted per graph node.
+- Figure descriptions are stored per figure, so identical descriptions of two figures both store and are not paid for twice. Table cells are matched within their table.
+- Occurrences record each unit's position in its source, so the same text at two places on one page is two places, and re-ingesting does not add places.
+- Table captions are kept in parsed table text.
+- Dataset release archives and sheets write checksums and atomic files; a changed or partial file is fetched again.
+- Failed web responses (non-2xx) are no longer cached by the replay transport.
+- Judge provider check runs before the paid call and uses the model that wrote each answer.
+- Earlier review fixes: advisory budget errors, fetcher size and gzip errors, invalid ports, HTML word joins, resume newline joins, dense filters.
+
+### Changed
+
+- Migrations `c4a8e2f1b907` (daily spend ledger) and `e5b1d7a3c902` (evidence hash scope and occurrence position).
+- `VariantAnswer` records the model that wrote each answer; `AnswerJudge.grade` takes it per call.
+
 ## [0.1.0]
 
 First checkpoint: the whole pipeline runs end to end through the API and the UI.
