@@ -105,22 +105,32 @@ jobs:
           docker run --rm --entrypoint python substantiate:cpu -c \
             "import torch, substantiate.api.composition as c; assert not torch.cuda.is_available(); print(torch.__version__)"
 
-      # Throwaway values for this run only. The file is not committed.
+      # Throwaway values for this run only. The file is not committed. The API key
+      # is generated here and passed on through GITHUB_ENV, never written in the repo.
       - name: Write compose env file
         run: |
-          cat > .env <<'ENV'
+          key=$(openssl rand -hex 24)
+          echo "::add-mask::$key"
+          echo "CI_API_KEY=$key" >> "$GITHUB_ENV"
+          cat > .env <<ENV
           POSTGRES_USER=ci
           POSTGRES_PASSWORD=ci-only-password
           POSTGRES_DB=substantiate
+          API_KEYS=$key
           ENV
 
       - name: Start the cpu profile
         run: docker compose --profile cpu up -d --build --wait app-cpu
 
-      - name: Check health and create a session
+      - name: Check health, key checks and create a session
         run: |
           curl --fail --retry 10 --retry-all-errors --retry-delay 3 http://127.0.0.1:8000/v1/health
+          # The API must refuse a request without a key, and accept the configured one.
           status=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/v1/sessions)
+          test "$status" = "401"
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            -H "X-API-Key: $CI_API_KEY" \
+            http://127.0.0.1:8000/v1/sessions)
           test "$status" = "201"
 
       - name: Show app logs on failure
