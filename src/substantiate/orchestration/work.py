@@ -26,6 +26,7 @@ from substantiate.agents.interfaces import VisualCandidate, Worker, WorkerTask
 from substantiate.domain.budget import Budget, BudgetExceeded, Usage
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import (
+    Modality,
     RelationshipType,
     VerificationMethod,
     VerificationStatus,
@@ -33,6 +34,7 @@ from substantiate.domain.enums import (
 from substantiate.domain.evidence import Evidence
 from substantiate.domain.investigation import Stage
 from substantiate.llm.types import LLMClient, LLMError
+from substantiate.orchestration.assess import SUPPORTING
 from substantiate.orchestration.intake import Node, trace_event
 from substantiate.orchestration.state import (
     BudgetExhausted,
@@ -42,6 +44,7 @@ from substantiate.orchestration.state import (
 )
 from substantiate.verification.cascade import verify_with_cascade
 from substantiate.verification.contradiction import Stance, detect
+from substantiate.verification.numeric import check_numbers
 from substantiate.verification.relationship import VerificationFailed
 
 log = structlog.get_logger()
@@ -153,6 +156,25 @@ def _unverified_round(
     }
 
 
+def _table_number_gap(
+    claim: Claim, evidence: Evidence, relationship: EvidenceRelationship
+) -> list[str]:
+    """A supporting table must hold every number the claim states (rule, no verdict).
+
+    The verdict stays as the model gave it. The answer lists the numbers the table
+    does not show, so the reader can check them.
+    """
+    if (
+        relationship.verification_status not in SUPPORTING
+        or evidence.modality is not Modality.TABLE
+    ):
+        return []
+    missing = check_numbers(claim.text, [evidence.content]).unmatched
+    if not missing:
+        return []
+    return [f"numbers not found in table: {', '.join(str(n) for n in missing)}"]
+
+
 def verify_node(client: LLMClient, load: EvidenceLoader) -> Node:
     def node(state: InvestigationState) -> dict[str, Any]:
         claims = list(state.get("claims", []))
@@ -195,6 +217,7 @@ def verify_node(client: LLMClient, load: EvidenceLoader) -> Node:
                 break
             budget = result.budget
             new.append(result.relationship)
+            gaps.extend(_table_number_gap(claim, evidence, result.relationship))
 
         updated = settle_claims(claims, existing + new, loaded)
         fresh = {eid for _, eid in pending if eid in loaded and eid not in known}

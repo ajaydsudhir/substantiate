@@ -41,13 +41,13 @@ def _limits(calls: int = 100) -> Limits:
     )
 
 
-def _evidence(label: str) -> Evidence:
+def _evidence(label: str, modality: Modality = Modality.TEXT) -> Evidence:
     text = f"passage {label}"
     return Evidence(
         id=uuid5(NAMESPACE_URL, f"work/{label}"),
         source_id=uuid5(NAMESPACE_URL, f"work/src/{label}"),
         content=text,
-        modality=Modality.TEXT,
+        modality=modality,
         extraction_method="test",
         content_hash=content_hash(text),
     )
@@ -56,14 +56,16 @@ def _evidence(label: str) -> Evidence:
 class Store:
     """Evidence by id, with the facts of its source (origin of its work)."""
 
-    def __init__(self, items: dict[str, str]) -> None:
+    def __init__(
+        self, items: dict[str, str], modality: Modality = Modality.TEXT
+    ) -> None:
         self.by_id: dict[UUID, tuple[Evidence, SourceFacts]] = {}
         for label, origin in items.items():
-            evidence = _evidence(label)
+            evidence = _evidence(label, modality)
             facts = SourceFacts(
                 origin=origin,
                 source_type=SourceType.PREPRINT,
-                modality=Modality.TEXT,
+                modality=modality,
                 published_on=None,
             )
             self.by_id[evidence.id] = (evidence, facts)
@@ -247,6 +249,43 @@ def test_contradicting_independent_work_marks_the_claim_contradicted() -> None:
     )
     update = verify_node(client, store)(_state([claim], retrieved=pairs))
     assert update["claims"][0].verification_status is VerificationStatus.CONTRADICTED
+
+
+def test_claim_number_missing_from_a_supporting_table_adds_a_gap_note() -> None:
+    claim = _claim("Tool X scores 91 on the benchmark")
+    store = Store({"a": "origin-a"}, modality=Modality.TABLE)
+    client, _ = _client([_verdict("supports"), _verdict("supports")])
+
+    update = verify_node(client, store)(
+        _state([claim], retrieved=[(claim.id, store.id("a"))])
+    )
+
+    assert update["claims"][0].verification_status is VerificationStatus.SUPPORTED
+    assert any("numbers not found in table: 91" in gap for gap in update["gaps"])
+
+
+def test_claim_number_check_applies_only_to_table_evidence() -> None:
+    claim = _claim("Tool X scores 91 on the benchmark")
+    store = Store({"a": "origin-a"})  # text evidence
+    client, _ = _client([_verdict("supports"), _verdict("supports")])
+
+    update = verify_node(client, store)(
+        _state([claim], retrieved=[(claim.id, store.id("a"))])
+    )
+
+    assert not any("not found in table" in gap for gap in update["gaps"])
+
+
+def test_supporting_table_without_claim_numbers_adds_no_gap_note() -> None:
+    claim = _claim("Tool X returns JSON")
+    store = Store({"a": "origin-a"}, modality=Modality.TABLE)
+    client, _ = _client([_verdict("supports"), _verdict("supports")])
+
+    update = verify_node(client, store)(
+        _state([claim], retrieved=[(claim.id, store.id("a"))])
+    )
+
+    assert update["gaps"] == []
 
 
 def test_pair_whose_evidence_is_missing_is_a_gap_not_a_crash() -> None:

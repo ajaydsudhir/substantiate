@@ -1,4 +1,5 @@
 from collections.abc import Iterator, Sequence
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -11,6 +12,9 @@ from substantiate.agents.web_ingest import PageFetcher, make_web_ingest
 from substantiate.domain.budget import Budget, Limits
 from substantiate.domain.enums import SourceType
 from substantiate.ingestion.fetcher import FetchError, FetchResult
+from substantiate.llm.client import StructuredClient
+from substantiate.llm.fake import ScriptedCompleter
+from substantiate.llm.types import Tier
 from substantiate.retrieval.interfaces import SearchResult
 from substantiate.storage.orm import EvidenceRow, SourceRow
 
@@ -26,6 +30,7 @@ RESULT = SearchResult(
     published_on=date(2026, 1, 5),
     snippet="",
 )
+CHEAP = ("openai/gpt-6-luna",)
 BUDGET = Budget(
     limits=Limits(
         max_tokens=10_000,
@@ -111,3 +116,77 @@ def test_page_without_text_is_refused(engine: Engine) -> None:
 
     with pytest.raises(IngestError, match="no text"):
         ingest(RESULT, RESULT.url, BUDGET)
+
+
+UNRATED = replace(RESULT, source_type=SourceType.OTHER)
+MODEL_REASON = '{"rationale": "A page of unknown type with no named author."}'
+
+
+def _model(reply: str) -> tuple[StructuredClient, ScriptedCompleter]:
+    completer = ScriptedCompleter([reply])
+    client = StructuredClient(
+        completer=completer, models={Tier.CHEAP: CHEAP}, max_attempts=1
+    )
+    return client, completer
+
+
+def _stored_rationale(engine: Engine, origin: str) -> tuple[str | None, str | None]:
+    with Session(engine) as db:
+        row = db.scalars(select(SourceRow).where(SourceRow.origin == origin)).one()
+        return row.credibility_tier, row.credibility_rationale
+
+
+def test_unrated_new_source_gets_the_model_rationale_and_no_tier(
+    engine: Engine,
+) -> None:
+    client, completer = _model(MODEL_REASON)
+    ingest = make_web_ingest(
+        engine=engine, fetcher=FakeFetcher(), embedder=FakeEmbedder(), llm=client
+    )
+
+    outcome = ingest(UNRATED, UNRATED.url, BUDGET)
+
+    assert len(completer.calls) == 1
+    assert outcome.budget.spent.calls == 2  # the page fetch and the rationale
+    assert _stored_rationale(engine, UNRATED.origin) == (
+        "unrated",
+        "A page of unknown type with no named author.",
+    )
+
+
+def test_rated_source_makes_no_model_call(engine: Engine) -> None:
+    client, completer = _model(MODEL_REASON)
+    ingest = make_web_ingest(
+        engine=engine, fetcher=FakeFetcher(), embedder=FakeEmbedder(), llm=client
+    )
+
+    ingest(RESULT, RESULT.url, BUDGET)
+
+    assert completer.calls == []
+
+
+def test_without_a_client_the_rule_rationale_is_kept(engine: Engine) -> None:
+    ingest = _ingest(engine, FakeFetcher())
+
+    ingest(UNRATED, UNRATED.url, BUDGET)
+
+    tier, rationale = _stored_rationale(engine, UNRATED.origin)
+    assert tier == "unrated"
+    assert rationale == "source type unknown"
+
+
+def test_malformed_model_rationale_keeps_the_page_and_the_rule_rationale(
+    engine: Engine,
+) -> None:
+    client, _ = _model('{"tier": "primary"}')  # extra key: the reply is malformed
+    ingest = make_web_ingest(
+        engine=engine, fetcher=FakeFetcher(), embedder=FakeEmbedder(), llm=client
+    )
+
+    outcome = ingest(UNRATED, UNRATED.url, BUDGET)
+
+    assert len(outcome.evidence_ids) >= 1
+    assert _stored_rationale(engine, UNRATED.origin) == (
+        "unrated",
+        "source type unknown",
+    )

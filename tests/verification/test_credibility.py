@@ -100,7 +100,7 @@ def test_model_cannot_set_the_tier() -> None:
     assert credibility.model_rationale is False
 
 
-def test_invalid_rationale_degrades_to_a_placeholder_and_is_still_billed() -> None:
+def test_invalid_rationale_keeps_the_rule_rationale_and_is_still_billed() -> None:
     completer = ScriptedCompleter(["not json"] * 3)
 
     credibility, result_budget = assess_source(
@@ -111,7 +111,7 @@ def test_invalid_rationale_degrades_to_a_placeholder_and_is_still_billed() -> No
 
     assert credibility.tier is SourceTier.UNRATED
     assert credibility.model_rationale is False
-    assert credibility.rationale.startswith("No model rationale")
+    assert credibility.rationale == "source type unknown"
     assert result_budget.spent.calls == 3
 
 

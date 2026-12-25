@@ -12,7 +12,7 @@ from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from substantiate.domain.budget import Budget
+from substantiate.domain.budget import Budget, BudgetExceeded
 from substantiate.domain.enums import SourceTier
 from substantiate.domain.evidence import Source
 from substantiate.domain.tiering import assign_tier
@@ -24,7 +24,6 @@ from substantiate.llm.types import (
 )
 
 PROMPT_VERSION: Final = "credibility-v1"
-NO_RATIONALE: Final = "No model rationale: the model reply was not valid."
 _TAGS: Final = ("source_type", "origin", "publisher")
 
 PROMPT = """Explain in one or two sentences what kind of source this is and why it
@@ -71,12 +70,12 @@ def assess_source(
             tier=Tier.CHEAP,
             budget=budget,
         )
-    except LLMError as error:
-        # The tier is unrated either way, so a failed rationale degrades to a
-        # placeholder instead of ending the investigation. The error's budget keeps
-        # the money the failed attempts cost.
+    except (LLMError, BudgetExceeded) as error:
+        # The tier is unrated either way, so a failed or unaffordable rationale keeps
+        # the rule's rationale instead of ending the investigation. The error's budget
+        # keeps the money the failed attempts cost.
         return (
-            Credibility(SourceTier.UNRATED, NO_RATIONALE, model_rationale=False),
+            Credibility(SourceTier.UNRATED, decision.rationale, model_rationale=False),
             error.budget or budget,
         )
     return (

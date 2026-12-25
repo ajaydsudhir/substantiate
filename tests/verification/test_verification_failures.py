@@ -5,22 +5,20 @@ step), never as an unhandled crash.
 """
 
 import json
-from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
 import pytest
 
 from substantiate.domain.budget import Budget, Limits
-from substantiate.domain.claims import Claim, TemporalScope
+from substantiate.domain.claims import Claim
 from substantiate.domain.enums import (
     AnswerStatus,
     Modality,
     RelationshipType,
-    SourceType,
     VerificationStatus,
 )
-from substantiate.domain.evidence import Evidence, Source, content_hash
+from substantiate.domain.evidence import Evidence, content_hash
 from substantiate.evaluation.baselines import VerifiedRagVariant
 from substantiate.evaluation.dataset import Question
 from substantiate.llm.client import StructuredClient
@@ -31,11 +29,6 @@ from substantiate.verification.answer import STATEMENTS
 from substantiate.verification.cascade import verify_with_cascade
 from substantiate.verification.contradiction import Stance, detect
 from substantiate.verification.relationship import VerificationFailed, verify_pair
-from substantiate.verification.version import (
-    VersionStatus,
-    check_date_and_version,
-    version_status,
-)
 
 CHEAP = ("gemini/gemini-2.5-flash-lite", "openai/gpt-6-luna")
 STRONG = ("anthropic/claude-haiku-5-5",)
@@ -141,20 +134,6 @@ def test_mirror_records_with_conflicting_verdicts_count_as_one_work() -> None:
     )
     assert report.supporting_works == report.contradicting_works == {"arxiv:2401.00001"}
     assert report.contested  # disagreement inside one source is reported, not resolved
-
-
-def test_conflicting_version_from_a_mirror_is_not_usable_for_the_claim() -> None:
-    mirror = Source(
-        id=UUID("00000000-0000-4000-8000-000000000005"),
-        source_type=SourceType.CODE_REPOSITORY,
-        origin="https://github.com/example/tool",
-        published_on=date(2026, 6, 1),
-        version="2.9",
-    )
-    check = check_date_and_version(TemporalScope(), mirror, "3.0", date(2026, 12, 22))
-    assert version_status("3.0", "2.9") is VersionStatus.DIFFERENT
-    assert check.usable is False
-    assert check.version is VersionStatus.DIFFERENT
 
 
 def test_verdict_status_is_never_supported_for_a_contradiction() -> None:

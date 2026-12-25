@@ -141,7 +141,7 @@ def _workers(
 ) -> dict[str, Worker]:
     fetcher = Fetcher(http, check_url=public_only)
     embedder = _embedder(settings.embedding_device)
-    ingest = make_web_ingest(engine=engine, fetcher=fetcher, embedder=embedder)
+    ingest = make_web_ingest(engine=engine, fetcher=fetcher, embedder=embedder, llm=llm)
     if settings.tavily_api_key is not None:
         search = TavilyProvider(
             http,
