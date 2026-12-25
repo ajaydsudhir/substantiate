@@ -55,6 +55,7 @@ from substantiate.retrieval.providers.crossref import CrossrefProvider
 from substantiate.retrieval.providers.github import GitHubProvider
 from substantiate.retrieval.providers.openalex import OpenAlexProvider
 from substantiate.retrieval.providers.registry import ProviderEntry, ProviderRegistry
+from substantiate.retrieval.providers.semantic_scholar import SemanticScholarProvider
 from substantiate.retrieval.providers.tavily import TavilyProvider
 from substantiate.settings import Settings
 from substantiate.storage.engine import make_engine
@@ -102,6 +103,26 @@ class _MissingSearchKey:
         raise ProviderError("TAVILY_API_KEY is not set")
 
 
+def _scholarly_registry(
+    settings: Settings, http: httpx.Client, github: GitHubProvider
+) -> ProviderRegistry:
+    s2_key = settings.semantic_scholar_api_key
+    return ProviderRegistry(
+        [
+            ProviderEntry(ArxivProvider(http)),
+            ProviderEntry(OpenAlexProvider(http, cap=CreditCap(OPENALEX_CALL_CAP))),
+            ProviderEntry(CrossrefProvider(http)),
+            ProviderEntry(
+                SemanticScholarProvider(
+                    http,
+                    api_key=None if s2_key is None else s2_key.get_secret_value(),
+                )
+            ),
+            ProviderEntry(github),
+        ]
+    )
+
+
 @cache
 def _embedder(device: str) -> SentenceTransformerEmbedder:
     # Imported here: the ml group (torch, sentence-transformers) is optional at import.
@@ -137,14 +158,7 @@ def _workers(
             else None
         ),
     )
-    registry = ProviderRegistry(
-        [
-            ProviderEntry(ArxivProvider(http)),
-            ProviderEntry(OpenAlexProvider(http, cap=CreditCap(OPENALEX_CALL_CAP))),
-            ProviderEntry(CrossrefProvider(http)),
-            ProviderEntry(github),
-        ]
-    )
+    registry = _scholarly_registry(settings, http, github)
     bounds = Bounds(max_steps=MAX_STEPS, max_calls=MAX_CALLS)
     # Images are fetched under the same robots, rate and address rules as pages,
     # but only PNG is accepted and each image is size-limited.

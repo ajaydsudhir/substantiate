@@ -1,12 +1,16 @@
+import httpx
 import pytest
+from pydantic import SecretStr
 from sqlalchemy import Engine
 
 from substantiate.api.composition import (
     _MissingSearchKey,
+    _scholarly_registry,
     build_run_investigation,
     production_app,
 )
 from substantiate.retrieval.providers.base import ProviderError
+from substantiate.retrieval.providers.github import GitHubProvider
 from substantiate.settings import Settings
 
 
@@ -31,3 +35,44 @@ def test_production_refuses_to_start_without_api_keys(
 
     with pytest.raises(RuntimeError, match="API_KEYS is not set"):
         production_app()
+
+
+PAPER = {
+    "paperId": "abc",
+    "title": "Structured output in language models",
+    "url": "https://www.semanticscholar.org/paper/abc",
+    "abstract": "We study JSON output.",
+    "externalIds": {},
+    "publicationTypes": None,
+}
+
+
+def _s2_http(seen: list[httpx.Request]) -> httpx.Client:
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.host == "api.semanticscholar.org":
+            return httpx.Response(200, json={"data": [PAPER]})
+        return httpx.Response(404, json={})
+
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+@pytest.mark.parametrize("key", [None, "s2-" + "k" * 32])
+def test_scholarly_registry_searches_semantic_scholar_with_the_configured_key(
+    key: str | None,
+) -> None:
+    seen: list[httpx.Request] = []
+    http = _s2_http(seen)
+    settings = Settings(
+        database_url="postgresql://u:p@localhost/substantiate_test",
+        semantic_scholar_api_key=None if key is None else SecretStr(key),
+    )
+
+    outcome = _scholarly_registry(settings, http, GitHubProvider(http)).search(
+        "tool x json"
+    )
+
+    s2 = [r for r in seen if r.url.host == "api.semanticscholar.org"]
+    assert len(s2) == 1
+    assert s2[0].headers.get("x-api-key") == key
+    assert [r.provider for r in outcome.results] == ["semantic_scholar"]

@@ -197,7 +197,7 @@ Recorded from the review of phases 0 to 11. Items marked phase 12 are planned fo
 
 - **Dispatch re-search.** Only claims that are pending or insufficient are searched again. A supported claim whose corroboration is short is not searched again (phase 12 adds this on request).
 - **Citation check.** An answer sentence with no supporting evidence is flagged as uncited. The unverified list stays empty: the body cites only verified evidence, so a citation that fails its sentence cannot occur until the body is drafted by a model.
-- **Workers not in the production graph.** Semantic Scholar, and the source credibility, version and numeric checks are not wired into the production graph yet (phase 12).
+- **Workers not in the production graph.** The source credibility, version and numeric checks are not wired into the production graph yet (phase 12).
 - **Spend accounting.** A failed run counts at its full per-run cap. Spend made before a non-LLM error inside a worker is lost. The pre-call cost check uses tokens and calls; cost is checked after each call.
 - **One process.** The rate limits, the failed-key throttle, the admission lock and the daily cap hold for one API process.
 - **Ingestion.** Parser boxes are not used to identify a repeated passage's place; the unit's position in its source is used (boxes differ slightly between parses).
