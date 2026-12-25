@@ -1,5 +1,7 @@
 # Demo hosting: a paid small VPS for the live demo, a free Space for the replay
 
+**Status: superseded by decision 0016** (recorded in the README decisions table). No paid hosted service is used.
+
 ## Context and Problem Statement
 
 The project needs a public demo that a reader can open. The live demo runs the real pipeline: it calls search APIs and paid model providers, and it stores sessions and evidence in Postgres. The replay demo serves recorded investigations from files and calls no model or search API. This decision covers where each one runs. It affects the production compose file (step 225), the deploy workflow (226), the replay mode (231) and the Space (233).

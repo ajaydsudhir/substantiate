@@ -166,6 +166,13 @@ Each investigation has a dollar, token, call and time limit, and the service has
 
 Python 3.14, FastAPI, LangGraph, PostgreSQL with pgvector, PyTorch, LiteLLM, optional vLLM for local inference, Gradio for the inspection UI, MLflow for experiment tracking, Docker, uv, ruff and ty, pytest, GitHub Actions. Tavily provides live web search. Choices that depend on measurement, such as PDF parsers, embedding models and the model for each cost tier, are decided in the first milestone and recorded as architecture decision records.
 
+## Decisions
+
+| Decision | Status | Summary |
+|---|---|---|
+| [0015 Demo hosting](docs/adr/0015-demo-hosting.md) | Superseded by 0016 | A paid VPS for a live demo and a free Space for the replay |
+| 0016 Local and self-hosted use only | Accepted | No paid hosted service. The free replay demo is the public page. Users run the project with their own keys, locally or self-hosted. The owner host, deploy workflow and uptime checks are dropped, because they cost money |
+
 ## Roadmap
 
 | Milestone | Outcome | Status |
