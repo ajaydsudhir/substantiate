@@ -16,6 +16,7 @@ from fastapi import FastAPI
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
+from substantiate.agents.github_tools import GitHubReleaseAndDocsLookup
 from substantiate.agents.interfaces import Bounds, Worker
 from substantiate.agents.knowledge_base import KnowledgeFirstWorker
 from substantiate.agents.multimodal import MultimodalWorker
@@ -50,6 +51,7 @@ from substantiate.retrieval.interfaces import Hit, SearchResult, WebImage
 from substantiate.retrieval.providers.arxiv import ArxivProvider
 from substantiate.retrieval.providers.base import CreditCap, ProviderError
 from substantiate.retrieval.providers.crossref import CrossrefProvider
+from substantiate.retrieval.providers.github import GitHubProvider
 from substantiate.retrieval.providers.openalex import OpenAlexProvider
 from substantiate.retrieval.providers.registry import ProviderEntry, ProviderRegistry
 from substantiate.retrieval.providers.tavily import TavilyProvider
@@ -66,6 +68,10 @@ OPENALEX_CALL_CAP = 50.0
 HTTP_TIMEOUT_SECONDS = 30.0
 MAX_STEPS = 8
 MAX_CALLS = 4
+# Scholarly searches also ingest a repository's release and up to five docs files
+# (one search, five results, one lookup, release and docs), so it needs more calls.
+SCHOLARLY_MAX_STEPS = 20
+SCHOLARLY_MAX_CALLS = 12
 # The visual worker: one web search, then at most this many reads of images in total.
 VISUAL_MAX_STEPS = 8
 VISUAL_MAX_CALLS = 5
@@ -122,11 +128,20 @@ def _workers(
         )
     else:
         search = _MissingSearchKey()
+    github = GitHubProvider(
+        http,
+        token=(
+            settings.github_token.get_secret_value()
+            if settings.github_token is not None
+            else None
+        ),
+    )
     registry = ProviderRegistry(
         [
             ProviderEntry(ArxivProvider(http)),
             ProviderEntry(OpenAlexProvider(http, cap=CreditCap(OPENALEX_CALL_CAP))),
             ProviderEntry(CrossrefProvider(http)),
+            ProviderEntry(github),
         ]
     )
     bounds = Bounds(max_steps=MAX_STEPS, max_calls=MAX_CALLS)
@@ -154,7 +169,12 @@ def _workers(
             need=KNOWLEDGE_NEED,
             k=KNOWLEDGE_K,
         ),
-        "scholarly": scholarly_worker(registry=registry, ingest=ingest, bounds=bounds),
+        "scholarly": scholarly_worker(
+            registry=registry,
+            ingest=ingest,
+            bounds=Bounds(max_steps=SCHOLARLY_MAX_STEPS, max_calls=SCHOLARLY_MAX_CALLS),
+            lookups=(GitHubReleaseAndDocsLookup(github),),
+        ),
         "multimodal": MultimodalWorker(
             llm,
             bounds=Bounds(max_steps=VISUAL_MAX_STEPS, max_calls=VISUAL_MAX_CALLS),

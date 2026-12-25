@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     # Search. Without a key the web search reports a gap; the app still starts.
     tavily_api_key: SecretStr | None = None
     tavily_credit_cap: float = Field(default=20.0, ge=0)
+    # Optional read-only GitHub token. Without it GitHub allows 60 requests an hour
+    # per IP, too few for the release and docs lookups; with it, 5,000 an hour.
+    github_token: SecretStr | None = None
     # Where page images and figure crops are stored; the API serves them from here.
     page_store_dir: Path = Path("data/pages")
     # Embeddings for ingested pages: "cpu" on demo hosts, "cuda" on the dev GPU.
