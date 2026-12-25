@@ -50,6 +50,15 @@ class SearchResult:
     snippet: str
 
 
+@dataclass(frozen=True)
+class WebImage:
+    """An image on a result's page. `url` is fetched; `page_url` is that page."""
+
+    url: str
+    description: str
+    page_url: str
+
+
 class SearchProvider(Protocol):
     name: str
 

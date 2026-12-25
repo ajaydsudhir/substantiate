@@ -8,6 +8,7 @@ key does not stop the app: the search reports a gap and the answer says so.
 from collections.abc import Sequence
 from datetime import date
 from functools import cache
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 import httpx
@@ -18,7 +19,9 @@ from sqlalchemy.orm import Session
 from substantiate.agents.interfaces import Bounds, Worker
 from substantiate.agents.multimodal import MultimodalWorker
 from substantiate.agents.scholarly import scholarly_worker
+from substantiate.agents.visual_sources import stored_visual_candidates
 from substantiate.agents.web import web_worker
+from substantiate.agents.web_images import PNG_TYPE, WebImages, make_image_ingest
 from substantiate.agents.web_ingest import make_web_ingest
 from substantiate.api.app import create_app
 from substantiate.api.service import RunInvestigation
@@ -26,9 +29,8 @@ from substantiate.domain.budget import Limits
 from substantiate.domain.enums import Modality, SourceType
 from substantiate.domain.evidence import Evidence
 from substantiate.ingestion.addresses import public_only
-from substantiate.ingestion.embedding import Embedder
 from substantiate.ingestion.fetcher import Fetcher
-from substantiate.ingestion.page_store import PageStore
+from substantiate.ingestion.page_store import PageStore, PageStoreError
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.litellm_completer import LiteLLMCompleter
 from substantiate.llm.retry import RetryingCompleter
@@ -41,7 +43,9 @@ from substantiate.orchestration.run import (
 )
 from substantiate.orchestration.state import SourceFacts
 from substantiate.orchestration.work import EvidenceLoader
-from substantiate.retrieval.interfaces import SearchResult
+from substantiate.retrieval.dense import DenseRetriever
+from substantiate.retrieval.filters import Filters
+from substantiate.retrieval.interfaces import Hit, SearchResult, WebImage
 from substantiate.retrieval.providers.arxiv import ArxivProvider
 from substantiate.retrieval.providers.base import CreditCap, ProviderError
 from substantiate.retrieval.providers.crossref import CrossrefProvider
@@ -60,6 +64,16 @@ OPENALEX_CALL_CAP = 50.0
 HTTP_TIMEOUT_SECONDS = 30.0
 MAX_STEPS = 8
 MAX_CALLS = 4
+# The visual worker: one web search, then at most this many reads of images in total.
+VISUAL_MAX_STEPS = 8
+VISUAL_MAX_CALLS = 5
+STORED_VISUAL_K = 2
+WEB_IMAGE_LIMIT = 2
+MAX_IMAGE_BYTES = 5_000_000
+
+
+if TYPE_CHECKING:
+    from substantiate.ingestion.embedding import SentenceTransformerEmbedder
 
 
 class _MissingSearchKey:
@@ -70,9 +84,12 @@ class _MissingSearchKey:
     def search(self, query: str) -> list[SearchResult]:
         raise ProviderError("TAVILY_API_KEY is not set")
 
+    def search_images(self, query: str) -> list[WebImage]:
+        raise ProviderError("TAVILY_API_KEY is not set")
+
 
 @cache
-def _embedder(device: str) -> Embedder:
+def _embedder(device: str) -> SentenceTransformerEmbedder:
     # Imported here: the ml group (torch, sentence-transformers) is optional at import.
     from substantiate.ingestion.embedding import SentenceTransformerEmbedder
 
@@ -85,13 +102,11 @@ def _workers(
     http: httpx.Client,
     llm: StructuredClient,
     engine: Engine,
+    store: PageStore,
 ) -> dict[str, Worker]:
     fetcher = Fetcher(http, check_url=public_only)
-    ingest = make_web_ingest(
-        engine=engine,
-        fetcher=fetcher,
-        embedder=_embedder(settings.embedding_device),
-    )
+    embedder = _embedder(settings.embedding_device)
+    ingest = make_web_ingest(engine=engine, fetcher=fetcher, embedder=embedder)
     if settings.tavily_api_key is not None:
         search = TavilyProvider(
             http,
@@ -108,11 +123,52 @@ def _workers(
         ]
     )
     bounds = Bounds(max_steps=MAX_STEPS, max_calls=MAX_CALLS)
+    # Images are fetched under the same robots, rate and address rules as pages,
+    # but only PNG is accepted and each image is size-limited.
+    image_fetcher = Fetcher(
+        http,
+        check_url=public_only,
+        allowed_types=(PNG_TYPE,),
+        max_bytes=MAX_IMAGE_BYTES,
+    )
+    web_images = WebImages(
+        search=search,
+        fetcher=image_fetcher,
+        ingest=make_image_ingest(engine=engine, store=store, embedder=embedder),
+        limit=WEB_IMAGE_LIMIT,
+    )
     return {
         "web": web_worker(search=search, ingest=ingest, bounds=bounds),
         "scholarly": scholarly_worker(registry=registry, ingest=ingest, bounds=bounds),
-        "multimodal": MultimodalWorker(llm, bounds=Bounds(max_steps=6, max_calls=3)),
+        "multimodal": MultimodalWorker(
+            llm,
+            bounds=Bounds(max_steps=VISUAL_MAX_STEPS, max_calls=VISUAL_MAX_CALLS),
+            web=web_images,
+        ),
     }
+
+
+def _dense_hits(
+    engine: Engine,
+    embedder: SentenceTransformerEmbedder,
+    query: str,
+    filters: Filters,
+    k: int,
+) -> list[Hit]:
+    with Session(engine) as db:
+        return DenseRetriever(db, embedder).retrieve(query, filters, k)
+
+
+def _image_of(engine: Engine, store: PageStore, evidence_id: UUID) -> bytes | None:
+    """PNG bytes of the image that shows a stored evidence item, or None."""
+    with Session(engine) as db:
+        evidence = EvidenceRepository(db).get(evidence_id)
+    if evidence is None or evidence.location.image_path is None:
+        return None
+    try:
+        return store.resolve(evidence.location.image_path).read_bytes()
+    except OSError, PageStoreError:
+        return None
 
 
 def evidence_loader(engine: Engine) -> EvidenceLoader:
@@ -160,6 +216,8 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
         max_seconds=900.0,
     )
     load = evidence_loader(engine)
+    store = PageStore(settings.page_store_dir)
+    embedder = _embedder(settings.embedding_device)
 
     def run(
         investigation_id: UUID,
@@ -170,13 +228,23 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
         with Session(engine) as db:
             prior = SessionRepository(db).prior_verdicts(session_id)
         http = httpx.Client(timeout=HTTP_TIMEOUT_SECONDS, follow_redirects=False)
+        visual_for = stored_visual_candidates(
+            search=lambda query, filters, k: _dense_hits(
+                engine, embedder, query, filters, k
+            ),
+            image_of=lambda evidence_id: _image_of(engine, store, evidence_id),
+            k=STORED_VISUAL_K,
+        )
         try:
             graph = build_graph(
                 client=llm,
-                workers=_workers(settings=settings, http=http, llm=llm, engine=engine),
+                workers=_workers(
+                    settings=settings, http=http, llm=llm, engine=engine, store=store
+                ),
                 load=load,
                 today=date.today,
                 prior=prior,
+                visual_for=visual_for,
             )
             return run_investigation(
                 query,

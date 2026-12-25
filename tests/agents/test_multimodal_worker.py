@@ -157,3 +157,49 @@ def test_worker_reads_with_the_vision_tier() -> None:
     worker, completer = _worker([_reply(relevant=False, reading="", bbox=None)])
     worker.run(_task(*_candidates("p1")), budget=_budget())
     assert completer.calls[0].model == VISION[0]
+
+
+def _web_worker(replies, web, *, max_calls: int = 10):
+    completer = ScriptedCompleter(replies)
+    client = StructuredClient(
+        completer=completer,
+        models={Tier.VISION: VISION},
+        max_attempts=1,
+    )
+    worker = MultimodalWorker(
+        client, bounds=Bounds(max_steps=50, max_calls=max_calls), web=web
+    )
+    return worker, completer
+
+
+def test_web_images_are_searched_then_read_with_the_stored_ones() -> None:
+    web_candidates = _candidates("web1")
+    seen_queries: list[str] = []
+
+    def web(query: str):
+        seen_queries.append(query)
+        return web_candidates, ("web image not fetched: TooLarge",)
+
+    worker, completer = _web_worker(
+        [_reply(relevant=True, reading="from the web", bbox=None)] * 2, web
+    )
+    run = worker.run(_task(*_candidates("stored1")), budget=_budget())
+
+    assert seen_queries == [QUERY]
+    assert [c.image_count for c in completer.calls] == [1, 1]
+    assert _id("web1") in run.bundle.evidence_ids
+    assert run.gaps == ("web image not fetched: TooLarge",)
+    # One search and two reads, all under the call bound.
+    assert run.budget.spent.calls == 2
+
+
+def test_the_search_counts_against_the_call_bound() -> None:
+    worker, completer = _web_worker(
+        [], lambda query: (_candidates("web1"), ()), max_calls=1
+    )
+
+    run = worker.run(_task(*_candidates("stored1")), budget=_budget())
+
+    assert completer.calls == []
+    assert run.bundle.evidence_ids == ()
+    assert run.gaps == ("read stopped: call limit 1 reached",)

@@ -60,14 +60,14 @@ def make_web_ingest(
                 extraction_method=EXTRACTION_METHOD,
                 embedder=embedder,
             )
-            ids = _evidence_of(db, report.source_id)
+            ids = evidence_ids_of(db, report.source_id)
             db.commit()
         return IngestOutcome(evidence_ids=ids, budget=charged)
 
     return ingest
 
 
-def _evidence_of(db: Session, source_id: UUID) -> tuple[UUID, ...]:
+def evidence_ids_of(db: Session, source_id: UUID) -> tuple[UUID, ...]:
     rows: Sequence[UUID] = db.scalars(
         select(EvidenceRow.id).where(EvidenceRow.source_id == source_id)
     ).all()

@@ -2,7 +2,13 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.interfaces import (
+    Bounds,
+    VisualCandidate,
+    WorkerRun,
+    WorkerTask,
+)
+from substantiate.agents.multimodal import MultimodalWorker
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.enums import (
     AnswerStatus,
@@ -219,3 +225,46 @@ def test_result_names_the_model_that_wrote_the_claims() -> None:
     result = run_investigation(QUERY, limits=LIMITS, iteration_limit=2, graph=graph)
 
     assert result.generator_model == CHEAP[0]
+
+
+def test_visual_worker_runs_for_every_claim_and_its_finding_is_verified() -> None:
+    # The web search finds one passage; the visual worker reads one stored figure.
+    # Both are verified, so the answer is strong. The vision model has its own client,
+    # so its replies cannot interleave with the text model's replies.
+    passage, passage_facts = _item(PASSAGE, "doi:10.1000/tool-x-paper")
+    figure, figure_facts = _item(
+        "Table 2: context window 8k", "doi:10.1000/tool-x-docs"
+    )
+    text_client, text_completer = _client(
+        [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, SUPPORTS, SUPPORTS, ADVISORY_YES]
+    )
+    vision_completer = ScriptedCompleter(
+        ['{"relevant": true, "reading": "context window 8k", "bbox": null}']
+    )
+    vision_client = StructuredClient(
+        completer=vision_completer,
+        models={Tier.VISION: ("gemini/gemini-2.5-flash-lite",)},
+        max_attempts=1,
+    )
+    workers = {
+        "web": FixedWorker("web", (passage.id,)),
+        "scholarly": FixedWorker("scholarly", ()),
+        "multimodal": MultimodalWorker(
+            vision_client, bounds=Bounds(max_steps=10, max_calls=10)
+        ),
+    }
+    stored = VisualCandidate(evidence_id=figure.id, image=b"\x89PNG stored figure")
+    graph = build_graph(
+        client=text_client,
+        workers=workers,
+        load=_loader((passage, passage_facts), (figure, figure_facts)),
+        today=lambda: TODAY,
+        visual_for=lambda claim: (stored,),
+    )
+
+    result = run_investigation(QUERY, limits=LIMITS, iteration_limit=3, graph=graph)
+
+    assert len(vision_completer.calls) == 1  # the visual worker ran on the claim
+    assert vision_completer.calls[0].image_count == 1
+    assert len(text_completer.calls) == 7  # every scripted text reply was used
+    assert result.answer_status is AnswerStatus.STRONG

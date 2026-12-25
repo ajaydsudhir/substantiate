@@ -59,11 +59,12 @@ def test_run_stops_at_the_call_limit_and_the_answer_says_so() -> None:
         modality=Modality.TEXT,
         published_on=date(2026, 6, 1),
     )
-    # interpret and decompose use two calls; the two searches share the rest.
+    # interpret and decompose use two calls; the three workers share the rest (one
+    # each), so verification has no calls left.
     limits = Limits(
         max_tokens=1_000_000,
         max_cost_usd=Decimal("10"),
-        max_calls=4,
+        max_calls=5,
         max_seconds=1000.0,
     )
     completer = ScriptedCompleter([INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS])

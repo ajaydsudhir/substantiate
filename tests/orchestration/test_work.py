@@ -309,8 +309,8 @@ def test_round_runs_workers_then_verify_exactly_once() -> None:
     assert calls["verify"] == 1
     assert result["claims"][0].verification_status is VerificationStatus.SUPPORTED
     assert len(result["relationships"]) == 3
-    # Text-only claim: the multimodal worker was never dispatched, so two bundles.
-    assert len(result["bundles"]) == 2
+    # The multimodal worker is dispatched for every claim, so three bundles.
+    assert len(result["bundles"]) == 3
     assert [e.stage for e in result["trace"]] == [Stage.PLAN, Stage.VERIFY]
     assert len(completer.calls) == 6
 

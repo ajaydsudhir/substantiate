@@ -18,7 +18,7 @@ from typing import Any, Final
 from langgraph.types import Send
 
 from substantiate.domain.claims import Claim
-from substantiate.domain.enums import Modality, VerificationStatus
+from substantiate.domain.enums import VerificationStatus
 from substantiate.domain.investigation import Stage
 from substantiate.orchestration.intake import trace_event
 from substantiate.orchestration.state import (
@@ -30,7 +30,6 @@ from substantiate.orchestration.state import (
 
 TEXT_WORKERS: Final = ("web", "scholarly")
 VISUAL_WORKER: Final = "multimodal"
-VISUAL_MODALITIES: Final = frozenset({Modality.TABLE, Modality.FIGURE, Modality.CHART})
 # A claim is open until verified. An insufficient claim is searched again only in the
 # retry round (sufficiency rule, 1), so it is open in that round alone.
 OPEN_STATUSES: Final = frozenset({VerificationStatus.PENDING})
@@ -39,9 +38,8 @@ ASSESS_NODE: Final = "assess"
 
 
 def workers_for(claim: Claim) -> tuple[str, ...]:
-    if claim.required_evidence.modalities & VISUAL_MODALITIES:
-        return (*TEXT_WORKERS, VISUAL_WORKER)
-    return TEXT_WORKERS
+    # Every claim: a stored figure or table, or a web image, can substantiate any claim.
+    return (*TEXT_WORKERS, VISUAL_WORKER)
 
 
 def open_claims(state: InvestigationState, round_number: int) -> list[Claim]:

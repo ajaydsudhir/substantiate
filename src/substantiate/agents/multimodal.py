@@ -1,18 +1,26 @@
 """Multimodal worker: reads the candidate pages and figures through the vision tier.
 
-Only the images in the task are read; the worker does not search. Each read is a
-costly call, so the call bound caps how many images are sent to the model. The
+The worker reads the images in its task (stored figures and tables chosen by the
+graph) and, when given a web source, the images that search finds for the query.
+Each read and each web search is a costly call, so the call bound caps both. The
 reply must match `VisualReading`: an unknown key, or a box that is not inside the
 page, makes the reply malformed and the image becomes a gap.
 
 Image bytes go to the model only. They are not logged, and the task's repr hides them.
 """
 
+from collections.abc import Callable
 from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from substantiate.agents.interfaces import Bounds, Finding, WorkerRun, WorkerTask
+from substantiate.agents.interfaces import (
+    Bounds,
+    Finding,
+    VisualCandidate,
+    WorkerRun,
+    WorkerTask,
+)
 from substantiate.agents.tools import BoundExceeded, Tool, ToolRegistry
 from substantiate.domain.budget import Budget, BudgetExceeded
 from substantiate.domain.investigation import EvidenceBundle
@@ -59,6 +67,10 @@ class VisualReading(BaseModel):
         return self
 
 
+# Web images for a query: the candidates that were stored, and the gaps of the search.
+WebSource = Callable[[str], tuple[tuple[VisualCandidate, ...], tuple[str, ...]]]
+
+
 class MultimodalWorker:
     name = "multimodal"
 
@@ -68,21 +80,34 @@ class MultimodalWorker:
         *,
         bounds: Bounds,
         tier: Tier = Tier.VISION,
+        web: WebSource | None = None,
     ) -> None:
         self._client = client
         self._bounds = bounds
         self._tier = tier
+        self._web = web
 
     def run(self, task: WorkerTask, *, budget: Budget) -> WorkerRun:
-        registry = ToolRegistry(
-            {"read": Tool(self._read, costly=True)},
-            allowed=("read",),
-            bounds=self._bounds,
-        )
+        # The web search is a costly tool like a read, so it counts against max_calls.
+        tools = {"read": Tool(self._read, costly=True)}
+        allowed = ("read",)
+        if self._web is not None:
+            tools["find"] = Tool(self._web, costly=True)
+            allowed = ("read", "find")
+        registry = ToolRegistry(tools, allowed=allowed, bounds=self._bounds)
         gaps: list[str] = []
         found: list[Finding] = []
         read = 0
-        for candidate in task.visual_candidates:
+        candidates = list(task.visual_candidates)
+        if self._web is not None:
+            try:
+                web_candidates, web_gaps = registry.call("find", task.query)
+            except BoundExceeded as error:
+                gaps.append(f"find stopped: {error}")
+            else:
+                candidates.extend(web_candidates)
+                gaps.extend(web_gaps)
+        for candidate in candidates:
             try:
                 result = registry.call("read", task.query, candidate.image, budget)
             except BoundExceeded as error:

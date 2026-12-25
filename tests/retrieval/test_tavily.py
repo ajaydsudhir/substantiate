@@ -170,3 +170,60 @@ def test_replay_cache_on_disk_never_holds_the_api_key(tmp_path: Path) -> None:
     assert stored
     assert all(KEY not in text for text in stored)
     assert json.loads(stored[0])["status_code"] == 200
+
+
+IMAGES_BODY = {
+    "query": "tool x context window",
+    "results": [
+        {
+            "title": "Docs",
+            "url": "https://example.org/docs",
+            "content": "Context window is 8k tokens.",
+            "images": [
+                {"url": "https://example.org/fig1.png", "description": "Limits table"},
+                {"url": "https://example.org/fig2.png"},
+                {"description": "no url, skipped"},
+            ],
+        },
+        {"title": "Blog", "url": "https://example.org/blog", "content": "x"},
+    ],
+}
+
+
+def test_search_images_sends_include_images_and_keeps_each_image_page() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=IMAGES_BODY)
+
+    images = _provider(_client(handler), CreditCap(10)).search_images("q")
+
+    assert [(i.url, i.description, i.page_url) for i in images] == [
+        ("https://example.org/fig1.png", "Limits table", "https://example.org/docs"),
+        ("https://example.org/fig2.png", "", "https://example.org/docs"),
+    ]
+    assert json.loads(seen[0].content)["include_images"] is True
+
+
+def test_plain_search_does_not_ask_for_images() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=BODY)
+
+    _provider(_client(handler), CreditCap(10)).search("q")
+
+    assert "include_images" not in json.loads(seen[0].content)
+
+
+def test_search_images_charges_the_same_credit_as_search() -> None:
+    cap = CreditCap(10)
+    provider = _provider(
+        _client(lambda request: httpx.Response(200, json=IMAGES_BODY)), cap
+    )
+
+    provider.search_images("q")
+
+    assert cap.spent == 1

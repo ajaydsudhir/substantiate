@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 
 from substantiate.domain.enums import SourceType
-from substantiate.retrieval.interfaces import SearchResult
+from substantiate.retrieval.interfaces import SearchResult, WebImage
 from substantiate.retrieval.providers.base import CreditCap, ProviderError
 
 TAVILY_BASE_URL = "https://api.tavily.com"
@@ -42,20 +42,58 @@ class TavilyProvider:
         self._base_url = base_url.rstrip("/")
 
     def search(self, query: str) -> list[SearchResult]:
+        return _parse(self._post(query, include_images=False))
+
+    def search_images(self, query: str) -> list[WebImage]:
+        """Images on the pages of the results. Tavily prices a request by search depth
+        only (docs, api-credits), so asking for images adds no credit."""
+        return _parse_images(self._post(query, include_images=True))
+
+    def _post(self, query: str, *, include_images: bool) -> Any:
         self._cap.charge(CREDITS_PER_CALL[self._search_depth])
+        body: dict[str, Any] = {
+            "query": query,
+            "search_depth": self._search_depth,
+            "max_results": self._max_results,
+        }
+        if include_images:
+            body["include_images"] = True
         response = self._client.post(
             f"{self._base_url}/search",
-            json={
-                "query": query,
-                "search_depth": self._search_depth,
-                "max_results": self._max_results,
-            },
+            json=body,
             # The key is sent as a header only. It is not part of the request
             # body or URL, so the replay cache never stores it.
             headers={"Authorization": f"Bearer {self._api_key}"},
         )
         response.raise_for_status()
-        return _parse(response.json())
+        return response.json()
+
+
+def _parse_images(body: Any) -> list[WebImage]:
+    results = _results_of(body)
+    images: list[WebImage] = []
+    for item in results:
+        page_url = item.get("url")
+        for image in item.get("images") or []:
+            # An entry without a URL is skipped: it cannot be fetched.
+            if not isinstance(image, dict) or not isinstance(image.get("url"), str):
+                continue
+            if not isinstance(page_url, str):
+                continue
+            images.append(
+                WebImage(
+                    url=image["url"],
+                    description=str(image.get("description") or ""),
+                    page_url=page_url,
+                )
+            )
+    return images
+
+
+def _results_of(body: Any) -> list[dict[str, Any]]:
+    if not isinstance(body, dict) or not isinstance(body.get("results"), list):
+        raise ProviderError("Tavily response has no results list")
+    return [item for item in body["results"] if isinstance(item, dict)]
 
 
 def _parse(body: Any) -> list[SearchResult]:

@@ -58,16 +58,11 @@ def _state(*claims: Claim, spent: Usage | None = None) -> InvestigationState:
     return state
 
 
-def test_text_only_claim_never_goes_to_the_multimodal_worker() -> None:
-    assert workers_for(_claim("text")) == ("web", "scholarly")
-
-
-def test_claim_needing_a_table_also_goes_to_the_multimodal_worker() -> None:
-    assert workers_for(_claim("table", required=WITH_TABLE)) == (
-        "web",
-        "scholarly",
-        "multimodal",
-    )
+def test_every_claim_goes_to_the_multimodal_worker() -> None:
+    # Stored figures and web images can substantiate any claim, so no claim skips it.
+    all_workers = ("web", "scholarly", "multimodal")
+    assert workers_for(_claim("text")) == all_workers
+    assert workers_for(_claim("table", required=WITH_TABLE)) == all_workers
 
 
 def test_open_claims_are_pending_or_awaiting_retry_only() -> None:
@@ -117,12 +112,13 @@ def test_dispatch_sends_one_task_per_claim_and_worker_with_a_share() -> None:
     assert [s.node for s in sends] == [
         "web",
         "scholarly",
+        "multimodal",
         "web",
         "scholarly",
         "multimodal",
     ]
-    # Five pairs share the 100-call limit evenly: 20 calls each.
-    assert all(s.arg["budget"].limits.max_calls == 20 for s in sends)
+    # Six pairs share the 100-call limit evenly: 16 calls each.
+    assert all(s.arg["budget"].limits.max_calls == 16 for s in sends)
     assert sends[0].arg["claim"] is text
 
 
@@ -137,7 +133,7 @@ def test_dispatch_goes_to_assess_when_the_budget_is_used_up() -> None:
     assert dispatch(state) == ASSESS_NODE
 
 
-def test_graph_runs_only_the_workers_that_were_sent_to() -> None:
+def test_graph_runs_every_worker_sent_to_for_a_text_claim() -> None:
     ran: list[str] = []
 
     def worker(name: str):
@@ -163,6 +159,6 @@ def test_graph_runs_only_the_workers_that_were_sent_to() -> None:
 
     result = graph.compile().invoke(_state(_claim("text only")))
 
-    assert sorted(ran) == ["scholarly", "web"]
+    assert sorted(ran) == ["multimodal", "scholarly", "web"]
     assert result["iteration"] == 1
     assert [e.stage for e in result["trace"]] == [Stage.PLAN]
