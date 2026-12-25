@@ -56,3 +56,44 @@ def test_gold_id_missing_from_candidates_fails_loudly(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="not among candidates"):
         list(items(write(tmp_path / "e.jsonl", bad)))
+
+
+def _fake_ocr(image: Path) -> str:
+    return f"ocr:{image.name}"
+
+
+def _fake_vlm(image: Path) -> str:
+    return f"vlm:{image.name}"
+
+
+def test_each_quote_gets_text_ocr_and_vlm_renderings(tmp_path: Path) -> None:
+    (item,) = list(
+        items(
+            write(tmp_path / "e.jsonl", record()),
+            image_dir=tmp_path,
+            ocr=_fake_ocr,
+            vlm=_fake_vlm,
+        )
+    )
+
+    text = item.renderings["text1"]
+    assert (text.text, text.ocr, text.vlm) == ("A is 46%.", None, None)
+    image = item.renderings["image1"]
+    # The dataset's description is the text rendering of an image quote.
+    assert (image.text, image.ocr, image.vlm) == (
+        "bar chart",
+        "ocr:x.jpg",
+        "vlm:x.jpg",
+    )
+
+
+def test_renderings_not_run_are_recorded_as_none(tmp_path: Path) -> None:
+    (item,) = list(items(write(tmp_path / "e.jsonl", record())))
+
+    image = item.renderings["image1"]
+    assert (image.text, image.ocr, image.vlm) == ("bar chart", None, None)
+
+
+def test_image_renderers_need_the_image_directory(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="image_dir"):
+        list(items(write(tmp_path / "e.jsonl", record()), ocr=_fake_ocr))
