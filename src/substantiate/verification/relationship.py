@@ -24,6 +24,7 @@ from substantiate.llm.types import (
     LLMError,
     Tier,
 )
+from substantiate.retrieval.interfaces import Hit
 
 PROMPT_VERSION: Final = "verify-v1"
 # Same instructions with the evidence block first. The cascade (commit 138) asks
@@ -93,9 +94,17 @@ def prompt_version_for(*, evidence_first: bool) -> str:
 def build_prompt(
     claim: Claim, evidence: Evidence, *, evidence_first: bool = False
 ) -> str:
+    return build_text_prompt(
+        claim.text, evidence.content, evidence_first=evidence_first
+    )
+
+
+def build_text_prompt(
+    claim_text: str, evidence_text: str, *, evidence_first: bool = False
+) -> str:
     # Fetched text can try to close its block; neutralise() keeps it inside.
-    claim_block = f"<claim>{neutralise(claim.text, _TAGS)}</claim>"
-    evidence_block = f"<evidence>{neutralise(evidence.content, _TAGS)}</evidence>"
+    claim_block = f"<claim>{neutralise(claim_text, _TAGS)}</claim>"
+    evidence_block = f"<evidence>{neutralise(evidence_text, _TAGS)}</evidence>"
     blocks = (
         f"{evidence_block}\n{claim_block}"
         if evidence_first
@@ -144,3 +153,29 @@ def verify_pair(
         prompt_version=prompt_version_for(evidence_first=evidence_first),
     )
     return relationship, result.budget
+
+
+class SupportJudge:
+    """Judge for the knowledge-base-first lookup: does a stored passage state the claim?
+
+    Only a `supports` verdict counts. A malformed reply or a provider failure means
+    no: the lookup then searches live, so nothing is lost. A budget breach is not
+    caught, because it must stop the run.
+    """
+
+    def __init__(self, *, client: LLMClient, tier: Tier = Tier.CHEAP) -> None:
+        self._client = client
+        self._tier = tier
+
+    def supports(self, claim: str, hit: Hit, budget: Budget) -> tuple[bool, Budget]:
+        try:
+            result = self._client.generate(
+                prompt=build_text_prompt(claim, hit.content),
+                schema=RelationshipVerdict,
+                tier=self._tier,
+                budget=budget,
+            )
+        except LLMError as error:
+            return False, error.budget or budget
+        ok = result.output.relationship_type is RelationshipType.SUPPORTS
+        return ok, result.budget

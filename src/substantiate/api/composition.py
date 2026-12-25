@@ -17,6 +17,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from substantiate.agents.interfaces import Bounds, Worker
+from substantiate.agents.knowledge_base import KnowledgeFirstWorker
 from substantiate.agents.multimodal import MultimodalWorker
 from substantiate.agents.scholarly import scholarly_worker
 from substantiate.agents.visual_sources import stored_visual_candidates
@@ -57,6 +58,7 @@ from substantiate.storage.engine import make_engine
 from substantiate.storage.orm import SourceRow
 from substantiate.storage.repositories import EvidenceRepository
 from substantiate.storage.session_repository import SessionRepository
+from substantiate.verification.relationship import SupportJudge
 
 # Per-investigation credit cap for OpenAlex. It has no credit price; the cap bounds
 # how many calls one question can make.
@@ -70,6 +72,11 @@ VISUAL_MAX_CALLS = 5
 STORED_VISUAL_K = 2
 WEB_IMAGE_LIMIT = 2
 MAX_IMAGE_BYTES = 5_000_000
+# Knowledge-base-first lookup: two stored passages must support a claim before the
+# live web search is skipped. Verification needs two independent sources, so one
+# passage could never make a strong answer.
+KNOWLEDGE_NEED = 2
+KNOWLEDGE_K = 5
 
 
 if TYPE_CHECKING:
@@ -137,8 +144,16 @@ def _workers(
         ingest=make_image_ingest(engine=engine, store=store, embedder=embedder),
         limit=WEB_IMAGE_LIMIT,
     )
+    live_web = web_worker(search=search, ingest=ingest, bounds=bounds)
+    stored = _StoredDense(engine, embedder)
     return {
-        "web": web_worker(search=search, ingest=ingest, bounds=bounds),
+        "web": KnowledgeFirstWorker(
+            retriever=stored,
+            judge=SupportJudge(client=llm),
+            live=live_web,
+            need=KNOWLEDGE_NEED,
+            k=KNOWLEDGE_K,
+        ),
         "scholarly": scholarly_worker(registry=registry, ingest=ingest, bounds=bounds),
         "multimodal": MultimodalWorker(
             llm,
@@ -146,6 +161,19 @@ def _workers(
             web=web_images,
         ),
     }
+
+
+class _StoredDense:
+    """Dense retrieval over the stored evidence, with a session per search."""
+
+    name = "dense"
+
+    def __init__(self, engine: Engine, embedder: SentenceTransformerEmbedder) -> None:
+        self._engine = engine
+        self._embedder = embedder
+
+    def retrieve(self, query: str, filters: Filters, k: int) -> list[Hit]:
+        return _dense_hits(self._engine, self._embedder, query, filters, k)
 
 
 def _dense_hits(
