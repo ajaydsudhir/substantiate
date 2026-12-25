@@ -251,3 +251,90 @@ def test_archive_missing_a_member_is_an_error(tmp_path: Path, release: Archive) 
     with pytest.raises(RuntimeError, match="lacks"):
         module.download_raw("scifact", data_root=tmp_path)
     assert not (tmp_path / "scifact" / module.MANIFEST).exists()
+
+
+@dataclass
+class Hub:
+    files: dict[str, bytes] = field(
+        default_factory=lambda: {"evaluation_15.jsonl": b'{"q": 1}\n'}
+    )
+    downloads: int = 0
+
+
+@pytest.fixture
+def hub(monkeypatch: pytest.MonkeyPatch) -> Hub:
+    """A fake hub: snapshot_download writes its files and a hub cache folder."""
+    served = Hub()
+
+    def fake_snapshot_download(repo_id: str, **kwargs: object) -> str:
+        served.downloads += 1
+        target = Path(str(kwargs["local_dir"]))
+        for rel, body in served.files.items():
+            path = target / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(body)
+        cache = target / ".cache" / "huggingface"
+        cache.mkdir(parents=True, exist_ok=True)
+        (cache / "meta").write_text("hub metadata", encoding="utf-8")
+        return str(target)
+
+    monkeypatch.setattr(module, "snapshot_download", fake_snapshot_download)
+    return served
+
+
+def _manifest_text(target: Path) -> str:
+    return (target / module.MANIFEST).read_text(encoding="utf-8")
+
+
+def test_hub_download_writes_a_sha256_manifest_of_its_files(
+    tmp_path: Path, hub: Hub
+) -> None:
+    target = module.download("mmdocrag", data_root=tmp_path, token=None)
+
+    digest = hashlib.sha256(hub.files["evaluation_15.jsonl"]).hexdigest()
+    assert _manifest_text(target) == f"{digest}  evaluation_15.jsonl\n"
+
+
+def test_rerun_with_unchanged_files_keeps_the_manifest(
+    tmp_path: Path, hub: Hub
+) -> None:
+    first = module.download("mmdocrag", data_root=tmp_path, token=None)
+    recorded = _manifest_text(first)
+
+    module.download("mmdocrag", data_root=tmp_path, token=None)
+
+    assert _manifest_text(first) == recorded
+
+
+def test_local_change_is_refused_on_rerun_before_any_download(
+    tmp_path: Path, hub: Hub
+) -> None:
+    target = module.download("mmdocrag", data_root=tmp_path, token=None)
+    (target / "evaluation_15.jsonl").write_bytes(b"tampered\n")
+    before = hub.downloads
+
+    with pytest.raises(module.SnapshotIntegrityError, match="evaluation_15.jsonl"):
+        module.download("mmdocrag", data_root=tmp_path, token=None)
+    assert hub.downloads == before
+
+
+def test_upstream_change_is_refused_and_names_the_file(
+    tmp_path: Path, hub: Hub
+) -> None:
+    module.download("mmdocrag", data_root=tmp_path, token=None)
+    hub.files["evaluation_15.jsonl"] = b'{"q": 2}\n'
+
+    with pytest.raises(module.SnapshotIntegrityError, match="upstream changed"):
+        module.download("mmdocrag", data_root=tmp_path, token=None)
+
+
+def test_main_reports_an_integrity_failure_with_exit_two(
+    tmp_path: Path, hub: Hub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    module.download("mmdocrag", data_root=tmp_path, token=None)
+    (tmp_path / "mmdocrag" / "evaluation_15.jsonl").write_bytes(b"tampered\n")
+
+    status = module.main(["mmdocrag", "--root", str(tmp_path)])
+
+    assert status == 2
+    assert "changed on disk" in capsys.readouterr().out

@@ -120,11 +120,32 @@ class MissingTokenError(Exception):
     """A gated dataset was requested without a read token."""
 
 
+class SnapshotIntegrityError(Exception):
+    """A snapshot file changed on disk, or upstream changed a file already recorded."""
+
+
+MANIFEST = "SHA256SUMS"
+_HUB_CACHE = ".cache"
+
+
 def download(name: str, *, data_root: Path, token: str | None) -> Path:
+    """Fetch a hub dataset and record a SHA-256 manifest of its files.
+
+    On a rerun, every recorded file must still match its hash before the hub is
+    asked again, and the hub's copy must match the recorded hashes afterwards.
+    A mismatch raises SnapshotIntegrityError; delete the folder to take a new snapshot.
+    """
     spec = SPECS[name]
     if spec.gated and not token:
         raise MissingTokenError(f"{name} is gated: set HF_TOKEN to a read token")
     target = data_root / name
+    recorded = _manifest(target)
+    for rel, digest in recorded.items():
+        path = target / rel
+        if path.exists() and _sha256_file(path) != digest:
+            raise SnapshotIntegrityError(
+                f"{name}: {rel} changed on disk; delete {target} to download it again"
+            )
     snapshot_download(
         spec.repo_id,
         repo_type="dataset",
@@ -133,10 +154,39 @@ def download(name: str, *, data_root: Path, token: str | None) -> Path:
         token=token,
         revision=spec.revision,
     )
+    digests = _tree_hashes(target)
+    for rel, digest in recorded.items():
+        if digests.get(rel) != digest:
+            raise SnapshotIntegrityError(
+                f"{name}: {rel} differs from the recorded snapshot (upstream changed "
+                f"or file missing); delete {target} to take a new snapshot"
+            )
+    lines = "".join(f"{digest}  {rel}\n" for rel, digest in sorted(digests.items()))
+    target.mkdir(parents=True, exist_ok=True)
+    _write_atomic(target / MANIFEST, lines.encode("utf-8"))
     return target
 
 
-MANIFEST = "SHA256SUMS"
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _tree_hashes(target: Path) -> dict[str, str]:
+    """SHA-256 of every file under target, by relative path. The hub's cache folder
+    and the manifest are not data, so they are skipped."""
+    found: dict[str, str] = {}
+    if not target.exists():
+        return found
+    for path in sorted(target.rglob("*")):
+        rel = path.relative_to(target)
+        if not path.is_file() or _HUB_CACHE in rel.parts or rel.name == MANIFEST:
+            continue
+        found[rel.as_posix()] = _sha256_file(path)
+    return found
 
 
 def _write_atomic(path: Path, data: bytes) -> None:
@@ -263,6 +313,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{name}: skipped, {error}")
             if name in args.names:
                 status = 2
+        except SnapshotIntegrityError as error:
+            print(f"{name}: {error}")
+            status = 2
     return status
 
 
