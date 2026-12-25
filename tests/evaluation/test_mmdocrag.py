@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from substantiate.evaluation.mmdocrag import items
+from substantiate.evaluation.mmdocrag import items, quote_selection_f1
 
 
 def record() -> dict[str, object]:
@@ -97,3 +97,21 @@ def test_renderings_not_run_are_recorded_as_none(tmp_path: Path) -> None:
 def test_image_renderers_need_the_image_directory(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="image_dir"):
         list(items(write(tmp_path / "e.jsonl", record()), ocr=_fake_ocr))
+
+
+def test_quote_selection_f1_on_fixture_selections(tmp_path: Path) -> None:
+    # The fixture gold is {image1, text2}; text1 is a hard negative.
+    (item,) = list(items(write(tmp_path / "e.jsonl", record())))
+    gold = {str(e.locator) for e in item.question.gold_evidence}
+    assert gold == {"image1", "text2"}
+
+    assert quote_selection_f1({"image1", "text2"}, gold) == 1.0
+    assert quote_selection_f1({"image1", "text2", "text1"}, gold) == pytest.approx(0.8)
+    assert quote_selection_f1({"image1", "text1"}, gold) == pytest.approx(0.5)
+    assert quote_selection_f1({"text1"}, gold) == 0.0
+    assert quote_selection_f1(set(), gold) == 0.0
+
+
+def test_quote_selection_f1_with_no_gold_follows_the_citation_convention() -> None:
+    assert quote_selection_f1(set(), set()) == 1.0
+    assert quote_selection_f1({"text1"}, set()) == 0.0

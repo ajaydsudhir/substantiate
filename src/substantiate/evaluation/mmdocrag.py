@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from substantiate.evaluation.citation import citation_scores
 from substantiate.evaluation.dataset import GoldEvidence, Question
 
 DATASET = "mmdocrag"
@@ -118,3 +119,14 @@ def items(
                 candidates=tuple(candidates),
                 renderings=renderings,
             )
+
+
+def quote_selection_f1(selected: set[str], gold: set[str]) -> float:
+    """F1 of the quote ids a selector picked against the gold quote ids.
+
+    Precision and recall follow the citation conventions (citation.py): no selection
+    gives precision 0.0 unless there is no gold; no gold gives recall 1.0.
+    """
+    scores = citation_scores(selected, gold)
+    total = scores.precision + scores.recall
+    return 0.0 if total == 0 else 2 * scores.precision * scores.recall / total
