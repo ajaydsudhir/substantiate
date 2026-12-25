@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from threading import Thread
 from uuid import UUID, uuid4
 
 from sqlalchemy import Engine, func, select
@@ -88,3 +89,63 @@ def test_a_busy_session_is_left_open_for_the_next_run(migrated_engine: Engine) -
         row = db.get(SessionRow, busy)
         assert row is not None
         assert row.closed_at is None
+
+
+def test_a_question_started_after_the_idle_check_keeps_the_session_open(
+    migrated_engine: Engine,
+) -> None:
+    sid = uuid4()
+    cutoff = NOW - TTL
+    with Session(migrated_engine) as db:
+        SessionRepository(db).open_session(sid, NOW - timedelta(hours=2))
+        db.commit()
+    # The session was idle when expiry listed it. A question then renews its clock.
+    with Session(migrated_engine) as db:
+        SessionRepository(db).touch(sid, NOW)
+        db.commit()
+
+    with Session(migrated_engine) as db:
+        expired = SessionRepository(db).expire(sid, cutoff, NOW)
+        db.commit()
+
+    assert expired is False
+    with Session(migrated_engine) as db:
+        row = db.get(SessionRow, sid)
+        assert row is not None and row.closed_at is None
+
+
+def test_expiry_waits_for_a_question_that_holds_the_session_row(
+    migrated_engine: Engine,
+) -> None:
+    sid = uuid4()
+    cutoff = NOW - TTL
+    with Session(migrated_engine) as db:
+        SessionRepository(db).open_session(sid, NOW - timedelta(hours=2))
+        db.commit()
+
+    # The ask takes the session row lock and adds its running investigation, but
+    # does not commit yet. Expiry runs in another thread and must wait for it.
+    ask = Session(migrated_engine)
+    repo = SessionRepository(ask)
+    assert repo.get_session(sid, for_update=True) is not None
+    repo.touch(sid, NOW)
+    repo.add_investigation(_investigation(sid, InvestigationStatus.RUNNING))
+
+    result: dict[str, bool] = {}
+
+    def expire_in_thread() -> None:
+        with Session(migrated_engine) as db:
+            result["expired"] = SessionRepository(db).expire(sid, cutoff, NOW)
+            db.commit()
+
+    worker = Thread(target=expire_in_thread)
+    worker.start()
+    ask.commit()
+    ask.close()
+    worker.join(timeout=30)
+
+    assert not worker.is_alive()
+    assert result == {"expired": False}
+    with Session(migrated_engine) as db:
+        row = db.get(SessionRow, sid)
+        assert row is not None and row.closed_at is None

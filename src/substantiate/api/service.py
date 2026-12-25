@@ -77,7 +77,7 @@ class InvestigationService:
         investigation_id = uuid4()
         with self._admission, Session(self._engine) as db:
             repo = SessionRepository(db)
-            record = repo.get_session(session_id)
+            record = repo.get_session(session_id, for_update=True)
             if record is None:
                 raise SessionNotFound(str(session_id))
             if not record.is_open:

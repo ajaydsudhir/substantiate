@@ -69,8 +69,13 @@ class SessionRepository:
         self._session.flush()
         return _session_from_row(row)
 
-    def get_session(self, session_id: UUID) -> ResearchSession | None:
-        row = self._session.get(SessionRow, session_id)
+    def get_session(
+        self, session_id: UUID, *, for_update: bool = False
+    ) -> ResearchSession | None:
+        """`for_update` takes the session row lock until the transaction ends. Asking
+        a question and closing or expiring a session both take it, so their checks
+        cannot interleave across processes."""
+        row = self._session.get(SessionRow, session_id, with_for_update=for_update)
         return _session_from_row(row) if row is not None else None
 
     def stale_session_ids(self, cutoff: datetime) -> list[UUID]:
@@ -108,13 +113,28 @@ class SessionRepository:
         a run whose spending is not yet committed. Closing again is harmless: the
         mark keeps its first time and nothing is left to purge.
         """
+        row = self._session.get(SessionRow, session_id, with_for_update=True)
         if self.has_running(session_id):
             raise SessionBusy(str(session_id))
-        row = self._session.get(SessionRow, session_id)
         if row is not None and row.closed_at is None:
             row.closed_at = now
             self._session.flush()
         return self.purge(session_id)
+
+    def expire(self, session_id: UUID, cutoff: datetime, now: datetime) -> bool:
+        """Close and purge the session only if it is still open, idle before `cutoff`
+        and has no running question. The check runs under the row lock, so a question
+        that renewed the session after the idle list was read keeps it open.
+        Returns False when the session was left open."""
+        row = self._session.get(SessionRow, session_id, with_for_update=True)
+        if row is None or row.closed_at is not None or row.last_seen_at >= cutoff:
+            return False
+        if self.has_running(session_id):
+            return False
+        row.closed_at = now
+        self._session.flush()
+        self.purge(session_id)
+        return True
 
     def record_stage(self, investigation_id: UUID, stage: str) -> None:
         """Note that one more graph node finished, and which one it was."""

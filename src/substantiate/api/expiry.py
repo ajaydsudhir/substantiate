@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from substantiate.settings import Settings
 from substantiate.storage.engine import make_engine
-from substantiate.storage.session_repository import SessionBusy, SessionRepository
+from substantiate.storage.session_repository import SessionRepository
 
 log = structlog.get_logger()
 
@@ -25,21 +25,23 @@ log = structlog.get_logger()
 def expire_sessions(engine: Engine, *, ttl: timedelta, now: datetime) -> int:
     """Close every open session last seen before `now - ttl`. Returns the count.
 
-    A session with a question still running is left open for the next run.
+    A session with a question still running, or one renewed since the list was read,
+    is left open. Each session is checked and closed in its own transaction, under
+    its row lock (see SessionRepository.expire).
     """
     if ttl <= timedelta(0):
         raise ValueError("ttl must be positive")
-    closed = 0
+    cutoff = now - ttl
     with Session(engine) as db:
-        repo = SessionRepository(db)
-        for session_id in repo.stale_session_ids(now - ttl):
-            try:
-                repo.close(session_id, now)
-            except SessionBusy:
-                log.info("session busy, not expired", session_id=str(session_id))
-                continue
-            closed += 1
-        db.commit()
+        candidates = SessionRepository(db).stale_session_ids(cutoff)
+    closed = 0
+    for session_id in candidates:
+        with Session(engine) as db:
+            if SessionRepository(db).expire(session_id, cutoff, now):
+                closed += 1
+            else:
+                log.info("session not expired", session_id=str(session_id))
+            db.commit()
     return closed
 
 

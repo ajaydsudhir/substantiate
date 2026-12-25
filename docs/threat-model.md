@@ -51,7 +51,7 @@ Residual risk:
 - **Body limit in the application only.** The application stops a body at its limit, but the reverse proxy on the demo host should also cap body size (planned with the production compose file).
 - **Rate limit and failed-key throttle are per process.** Several workers would each keep their own counts. The demo runs one process.
 - **Client address behind a proxy.** Open-mode rate limiting and the failed-key throttle use the socket address. Behind a reverse proxy every client may share one bucket. Keys avoid the rate-limit case when set, but not the throttle.
-- **Session close and expiry run in separate processes.** The expiry command does not share the server's admission lock, so a close can race a question started in the same moment. Closing the lock gap needs a database-level check (planned, phase 12).
+- **Session close and expiry run in separate processes.** The expiry command does not share the server's admission lock. Asking, closing and expiring all take the session row lock in the database (`SELECT ... FOR UPDATE`), and expiry re-checks idleness and running questions under that lock, so a question cannot be closed while it runs.
 
 ### 2. Web fetching and SSRF
 
@@ -200,5 +200,5 @@ Residual risk:
 | Copies on different origins | Corroboration is overstated for copied text | Document as a limit; no fix planned |
 | Judge prompt not tagged | Evaluation results can be manipulated by a crafted answer | Keep prompt for reproducibility; disclosed in limitations |
 | Agent and PaperQA answers report no model | The judge's provider check cannot run for them | Report the model from the agent loop (phase 12) |
-| Session close races expiry across processes | A question started at the same moment can outlive its close | Database-level check (phase 12) |
+| Session close races expiry across processes | A question started at the same moment can outlive its close | Session row lock and locked re-check in the database (step 233) |
 | Accepted advisories (orjson, pillow, transformers) | Known CVEs without a fix that the lock can take | Review when fixes are released |
