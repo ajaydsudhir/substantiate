@@ -126,9 +126,9 @@ def main() -> int:
     port = int(os.environ.get("SUBSTANTIATE_UI_PORT", DEFAULT_PORT))
     api = ApiClient(httpx.Client(base_url=url, timeout=60.0), api_key=api_key)
     demo_mode = os.environ.get("DEMO_MODE", "").strip().lower() in DEMO_MODE_VALUES
-    build_app(api, demo_mode=demo_mode).launch(
-        server_name="127.0.0.1", server_port=port
-    )
+    # Loopback by default; the production container sets 0.0.0.0 so Caddy can reach it.
+    host = os.environ.get("SUBSTANTIATE_UI_HOST", "127.0.0.1")
+    build_app(api, demo_mode=demo_mode).launch(server_name=host, server_port=port)
     return 0
 
 
