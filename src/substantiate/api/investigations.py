@@ -60,7 +60,7 @@ async def ask(
         raise HTTPException(
             status_code=429, detail="daily spending cap reached; try again tomorrow"
         ) from error
-    service.launch(investigation_id, session_id, body.query)
+    service.launch(investigation_id, session_id, body.query, body.source)
     return AskOut(
         investigation_id=investigation_id, session_id=session_id, status="running"
     )

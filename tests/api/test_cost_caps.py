@@ -19,7 +19,11 @@ SAME_DAY = datetime(2026, 12, 23, 13, 0, tzinfo=UTC)  # seeded rows start at 12:
 
 
 def _runner(
-    _investigation: object, _session: object, _query: str, _on_stage: object
+    _investigation: object,
+    _session: object,
+    _query: str,
+    _on_stage: object,
+    _source: str = "all",
 ) -> InvestigationResult:
     raise AssertionError("no run should start in these tests")
 

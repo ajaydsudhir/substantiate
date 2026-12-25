@@ -110,12 +110,15 @@ def build_graph(
     visual_for: VisualFor | None = None,
     investigate_contradictions: bool = True,
     ablation: Ablation = FULL,
+    settle_prior: bool = True,
 ) -> CompiledStateGraph:
     """Compile the graph. `workers` needs one worker per name in WORKER_NAMES.
 
     `investigate_contradictions=False` leaves out the investigate node (B5 in the
     evaluation); contradicted claims then go straight to the answer. `ablation`
     removes one part of the system (orchestration.ablation); FULL removes nothing.
+    `settle_prior=False` keeps earlier verdicts as evidence without settling the
+    claims, so every claim is searched again (see session_context.reuse_node).
     """
     missing = [name for name in WORKER_NAMES if name not in workers]
     if missing:
@@ -132,7 +135,7 @@ def build_graph(
     graph = StateGraph(InvestigationState)  # ty: ignore[invalid-argument-type]
     _add_node(graph, "interpret", interpret_node(client))
     _add_node(graph, "decompose", decompose_node(client))
-    _add_node(graph, REUSE_NODE, reuse_node(prior, load))
+    _add_node(graph, REUSE_NODE, reuse_node(prior, load, settle=settle_prior))
     _add_node(graph, PLAN_NODE, plan_node)
     for name in enabled:
         _add_node(

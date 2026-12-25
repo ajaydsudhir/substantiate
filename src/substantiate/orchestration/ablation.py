@@ -41,6 +41,9 @@ class Ablation:
 
 
 FULL = Ablation("full")
+# A follow-up that searches only the scholarly worker (the GitHub-only search).
+# Not an evaluation configuration, so it is not in CONFIGURATIONS.
+GITHUB_FOLLOW_UP = Ablation("github-follow-up", workers=frozenset({"scholarly"}))
 
 CONFIGURATIONS: tuple[Ablation, ...] = (
     FULL,

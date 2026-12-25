@@ -49,6 +49,9 @@ class AskIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     query: str = Field(min_length=1, max_length=QUERY_MAX_CHARS)
+    # "github" asks the same question again in the same session, searching only the
+    # GitHub repositories. Earlier evidence in the session is kept.
+    source: Literal["all", "github"] = "all"
 
     @field_validator("query")
     @classmethod

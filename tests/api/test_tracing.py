@@ -101,7 +101,11 @@ def test_worker_log_carries_request_and_investigation_ids(
     migrated_engine: Engine, capsys: pytest.CaptureFixture[str]
 ) -> None:
     def runner(
-        investigation_id: UUID, session_id: UUID, query: str, on_stage: object
+        investigation_id: UUID,
+        session_id: UUID,
+        query: str,
+        on_stage: object,
+        source: str = "all",
     ) -> InvestigationResult:
         structlog.get_logger().info("worker step", step="interpret")
         raise RuntimeError("stop after logging")

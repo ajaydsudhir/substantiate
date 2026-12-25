@@ -9,6 +9,15 @@
             "minLength": 1,
             "title": "Query",
             "type": "string"
+          },
+          "source": {
+            "default": "all",
+            "enum": [
+              "all",
+              "github"
+            ],
+            "title": "Source",
+            "type": "string"
           }
         },
         "required": [

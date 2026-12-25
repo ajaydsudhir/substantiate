@@ -146,7 +146,11 @@ def _store(engine: Engine, origin: str, content: str, page: int) -> UUID:
 
 def _runner(engine: Engine, ids: Sequence[UUID]) -> RunInvestigation:
     def run(
-        investigation_id: UUID, session_id: UUID, query: str, on_stage: StageSink
+        investigation_id: UUID,
+        session_id: UUID,
+        query: str,
+        on_stage: StageSink,
+        source: str = "all",
     ) -> InvestigationResult:
         replies = [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, SUPPORTS, SUPPORTS]
         replies.append(ADVISORY_YES)

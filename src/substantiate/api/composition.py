@@ -37,6 +37,7 @@ from substantiate.llm.client import StructuredClient
 from substantiate.llm.litellm_completer import LiteLLMCompleter
 from substantiate.llm.retry import RetryingCompleter
 from substantiate.llm.tiers import demo_tier_models, load_tier_models
+from substantiate.orchestration.ablation import FULL, GITHUB_FOLLOW_UP
 from substantiate.orchestration.graph import build_graph
 from substantiate.orchestration.run import (
     InvestigationResult,
@@ -180,6 +181,13 @@ def _workers(
             bounds=Bounds(max_steps=VISUAL_MAX_STEPS, max_calls=VISUAL_MAX_CALLS),
             web=web_images,
         ),
+        # The GitHub-only search for a follow-up run (see `run`).
+        "github-scholarly": scholarly_worker(
+            registry=ProviderRegistry([ProviderEntry(github)]),
+            ingest=ingest,
+            bounds=Bounds(max_steps=SCHOLARLY_MAX_STEPS, max_calls=SCHOLARLY_MAX_CALLS),
+            lookups=(GitHubReleaseAndDocsLookup(github),),
+        ),
     }
 
 
@@ -272,7 +280,11 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
         session_id: UUID,
         query: str,
         on_stage: StageSink,
+        source: str = "all",
     ) -> InvestigationResult:
+        if source not in ("all", "github"):
+            raise ValueError(f"unknown source {source!r}")
+        github_only = source == "github"
         with Session(engine) as db:
             prior = SessionRepository(db).prior_verdicts(session_id)
         http = httpx.Client(timeout=HTTP_TIMEOUT_SECONDS, follow_redirects=False)
@@ -284,15 +296,22 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
             k=STORED_VISUAL_K,
         )
         try:
+            workers = _workers(
+                settings=settings, http=http, llm=llm, engine=engine, store=store
+            )
+            if github_only:
+                # A follow-up searches GitHub only, and keeps the session's earlier
+                # evidence without settling its claims, so every claim is searched.
+                workers = {**workers, "scholarly": workers["github-scholarly"]}
             graph = build_graph(
                 client=llm,
-                workers=_workers(
-                    settings=settings, http=http, llm=llm, engine=engine, store=store
-                ),
+                workers=workers,
                 load=load,
                 today=date.today,
                 prior=prior,
                 visual_for=visual_for,
+                ablation=GITHUB_FOLLOW_UP if github_only else FULL,
+                settle_prior=not github_only,
             )
             return run_investigation(
                 query,

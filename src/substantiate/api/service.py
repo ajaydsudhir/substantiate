@@ -29,7 +29,7 @@ log = structlog.get_logger()
 
 # Runs the graph for one question. The service passes the investigation id it
 # created, so the claims and trace it stores point at the right row.
-RunInvestigation = Callable[[UUID, UUID, str, StageSink], InvestigationResult]
+RunInvestigation = Callable[[UUID, UUID, str, StageSink, str], InvestigationResult]
 
 
 class SessionNotFound(Exception):
@@ -109,9 +109,17 @@ class InvestigationService:
         ):
             raise DailyCapReached(str(self._daily_cap))
 
-    def launch(self, investigation_id: UUID, session_id: UUID, query: str) -> None:
+    def launch(
+        self,
+        investigation_id: UUID,
+        session_id: UUID,
+        query: str,
+        source: str = "all",
+    ) -> None:
         """Start the run as a background task. Must be called inside a running loop."""
-        task = asyncio.create_task(self._execute(investigation_id, session_id, query))
+        task = asyncio.create_task(
+            self._execute(investigation_id, session_id, query, source)
+        )
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
@@ -121,7 +129,7 @@ class InvestigationService:
             await asyncio.gather(*list(self._tasks), return_exceptions=True)
 
     async def _execute(
-        self, investigation_id: UUID, session_id: UUID, query: str
+        self, investigation_id: UUID, session_id: UUID, query: str, source: str
     ) -> None:
         bind_log_ids(investigation_id=str(investigation_id))
 
@@ -130,7 +138,7 @@ class InvestigationService:
 
         try:
             result = await asyncio.to_thread(
-                self._run, investigation_id, session_id, query, on_stage
+                self._run, investigation_id, session_id, query, on_stage, source
             )
             await asyncio.to_thread(
                 self._write, lambda repo: _store(repo, investigation_id, result)

@@ -25,7 +25,11 @@ EXPECTED_GUARDED_ROUTES = 8
 
 
 def _runner(
-    _investigation: UUID, _session: UUID, _query: str, _on_stage: Callable[[str], None]
+    _investigation: UUID,
+    _session: UUID,
+    _query: str,
+    _on_stage: Callable[[str], None],
+    _source: str = "all",
 ) -> InvestigationResult:
     # Never reached by these tests: the ask is refused before a run starts.
     raise AssertionError("no run should start")

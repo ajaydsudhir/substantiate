@@ -31,7 +31,7 @@ def _result(answer: str = "Verified: done.") -> InvestigationResult:
 
 
 def fake_runner(
-    investigation_id: UUID, session_id: UUID, query: str, on_stage
+    investigation_id: UUID, session_id: UUID, query: str, on_stage, source: str = "all"
 ) -> InvestigationResult:
     on_stage("interpret")
     on_stage("answer")
@@ -39,7 +39,7 @@ def fake_runner(
 
 
 def failing_runner(
-    investigation_id: UUID, session_id: UUID, query: str, on_stage
+    investigation_id: UUID, session_id: UUID, query: str, on_stage, source: str = "all"
 ) -> InvestigationResult:
     raise RuntimeError("provider key sk-secret leaked in message")
 
@@ -205,3 +205,62 @@ def test_record_reports_the_configured_cost_cap(migrated_engine: Engine) -> None
         body = _wait_until_finished(client, session_id, investigation_id)
 
     assert Decimal(body["cost_cap_usd"]) == Decimal("0.50")
+
+
+def _recording_runner(sources: list[str]):
+    def runner(
+        investigation_id: UUID,
+        session_id: UUID,
+        query: str,
+        on_stage,
+        source: str = "all",
+    ) -> InvestigationResult:
+        sources.append(source)
+        on_stage("answer")
+        return _result()
+
+    return runner
+
+
+def test_ask_defaults_to_all_sources(make_client) -> None:
+    sources: list[str] = []
+    client = make_client(_recording_runner(sources))
+    session_id = _open_session(client)
+
+    client.post(f"/v1/sessions/{session_id}/ask", json={"query": "q"})
+
+    _wait_for_runs(sources, 1)
+    assert sources == ["all"]
+
+
+def test_ask_with_github_source_is_passed_to_the_runner(make_client) -> None:
+    sources: list[str] = []
+    client = make_client(_recording_runner(sources))
+    session_id = _open_session(client)
+
+    response = client.post(
+        f"/v1/sessions/{session_id}/ask",
+        json={"query": "q", "source": "github"},
+    )
+
+    assert response.status_code == 202
+    _wait_for_runs(sources, 1)
+    assert sources == ["github"]
+
+
+def test_unknown_source_is_rejected(client: TestClient) -> None:
+    session_id = _open_session(client)
+
+    response = client.post(
+        f"/v1/sessions/{session_id}/ask", json={"query": "q", "source": "web"}
+    )
+
+    assert response.status_code == 422
+
+
+def _wait_for_runs(sources: list[str], count: int) -> None:
+    for _ in range(200):
+        if len(sources) >= count:
+            return
+        sleep(0.05)
+    raise AssertionError("runner was not called")

@@ -25,9 +25,17 @@ def normalise_claim_text(text: str) -> str:
 
 
 def reuse_node(
-    prior: Sequence[tuple[str, EvidenceRelationship]], load: EvidenceLoader
+    prior: Sequence[tuple[str, EvidenceRelationship]],
+    load: EvidenceLoader,
+    *,
+    settle: bool = True,
 ) -> Node:
-    """Node after decompose: copy earlier verdicts onto claims with the same text."""
+    """Node after decompose: copy earlier verdicts onto claims with the same text.
+
+    With `settle=False` the earlier evidence is kept but the claims keep their
+    status. A follow-up run uses this, so its workers still search every claim;
+    verify then settles each claim from all its evidence.
+    """
     by_text: dict[str, list[EvidenceRelationship]] = {}
     for text, relationship in prior:
         by_text.setdefault(normalise_claim_text(text), []).append(relationship)
@@ -46,8 +54,7 @@ def reuse_node(
         if not reused:
             return {}
         loaded = load(list({rel.evidence_id for rel in reused}))
-        return {
-            "claims": settle_claims(claims, reused, loaded),
+        update: dict[str, Any] = {
             "relationships": reused,
             "sources": {eid: facts for eid, (_, facts) in loaded.items()},
             "trace": [
@@ -59,5 +66,8 @@ def reuse_node(
                 )
             ],
         }
+        if settle:
+            update["claims"] = settle_claims(claims, reused, loaded)
+        return update
 
     return node
