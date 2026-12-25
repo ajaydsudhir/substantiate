@@ -58,6 +58,9 @@ class InvestigationState(TypedDict, total=False):
     query: str
     query_type: QueryType
     claims: list[Claim]
+    # Set by the decompose node: the model that wrote the claim text, which the answer
+    # is composed from. The judge's provider check uses it.
+    generator_model: str
     limits: Limits
     iteration: int
     iteration_limit: int

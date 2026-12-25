@@ -201,7 +201,6 @@ Recorded from the review of phases 0 to 11. Items marked phase 12 are planned fo
 - **Spend accounting.** A failed run counts at its full per-run cap. Spend made before a non-LLM error inside a worker is lost. The pre-call cost check uses tokens and calls; cost is checked after each call.
 - **One process.** The rate limits, the failed-key throttle, the admission lock and the daily cap hold for one API process.
 - **Ingestion.** Parser boxes are not used to identify a repeated passage's place; the unit's position in its source is used (boxes differ slightly between parses).
-- **Judge provider check.** Agent and PaperQA answers report no model, so the judge's provider check does not apply to them (phase 12).
 - **Evaluation results.** Results on dev subsets are not the full runs. See [docs/results](docs/results/).
 
 ## Success criteria

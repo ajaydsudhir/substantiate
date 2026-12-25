@@ -204,3 +204,18 @@ def test_streamed_run_reports_each_stage_and_matches_the_plain_run() -> None:
     assert streamed.answer == plain.answer
     assert streamed.answer_status == plain.answer_status
     assert len(streamed.relationships) == len(plain.relationships) > 0
+
+
+def test_result_names_the_model_that_wrote_the_claims() -> None:
+    # No evidence: the run still answers, and the claim text came from decompose.
+    client, _ = _client([INTERPRET, DECOMPOSE])
+    graph = build_graph(
+        client=client,
+        workers=_workers((), ()),
+        load=_loader(),
+        today=lambda: TODAY,
+    )
+
+    result = run_investigation(QUERY, limits=LIMITS, iteration_limit=2, graph=graph)
+
+    assert result.generator_model == CHEAP[0]

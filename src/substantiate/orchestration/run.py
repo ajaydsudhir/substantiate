@@ -29,6 +29,9 @@ class InvestigationResult:
     trace: tuple[TraceEvent, ...]
     spent: Usage
     relationships: tuple[EvidenceRelationship, ...] = field(default=())
+    # The model that wrote the claim text the answer is built from. None if no run
+    # reached decompose.
+    generator_model: str | None = None
 
 
 # Receives the name of each graph node as it finishes, in run order.
@@ -67,6 +70,7 @@ def run_investigation(
         trace=tuple(final.get("trace", [])),
         spent=final.get("spent", Usage()),
         relationships=tuple(final.get("relationships", [])),
+        generator_model=final.get("generator_model"),
     )
 
 

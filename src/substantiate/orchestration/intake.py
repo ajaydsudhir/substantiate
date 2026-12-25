@@ -68,6 +68,7 @@ def decompose_node(client: LLMClient) -> Node:
         )
         return {
             "claims": claims,
+            "generator_model": result.model,
             "spent": result.budget.spent,
             "trace": [
                 trace_event(

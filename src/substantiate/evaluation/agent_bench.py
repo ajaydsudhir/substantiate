@@ -73,8 +73,8 @@ DEV_SIZE = 10
 K = 5
 OUT_DIR = Path("data/runs/agents-dev")
 SUMMARY_FILE = "agents-dev.summary.json"
-# Answers are composed from claims, not by a model. The judge only needs a provider
-# that differs from the judge's, so this label stands in for a generator model.
+# Answers are composed from claims. The judge checks the provider of the model that
+# wrote the claim text, which the agent variants report.
 ANSWER_SHARE = Decimal("0.70")
 TODAY = date.today
 MAX_SECONDS = 4 * 3600.0

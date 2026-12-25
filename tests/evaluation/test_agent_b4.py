@@ -15,6 +15,7 @@ from substantiate.evaluation.agent_b4 import (
     single_agent_variant,
 )
 from substantiate.evaluation.dataset import Question
+from substantiate.evaluation.judge import AnswerJudge, pinned_judge_client
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.fake import ScriptedCompleter
 from substantiate.llm.types import Tier
@@ -123,3 +124,29 @@ def test_remaining_limits_subtracts_what_was_spent() -> None:
 
     assert left.max_calls == LIMITS.max_calls - 2
     assert left.max_cost_usd == Decimal("9")
+
+
+def test_b4_answer_names_the_model_that_wrote_its_claims() -> None:
+    # The answer text is composed from claims that the decompose model wrote, so the
+    # judge's provider check must see that model, not None.
+    variant, _, budget = _fixture()
+
+    assert variant.answer(QUESTION, budget=budget).generator == CHEAP[0]
+
+
+def test_judge_refuses_a_b4_answer_from_the_judges_provider_before_any_call() -> None:
+    # CHEAP is openai, the same provider as the judge model: refused, nothing sent.
+    variant, _, budget = _fixture()
+    answer = variant.answer(QUESTION, budget=budget)
+    judge_completer = ScriptedCompleter([])
+    judge = AnswerJudge(client=pinned_judge_client(judge_completer))
+
+    with pytest.raises(ValueError, match="generator's provider"):
+        judge.grade(
+            question=QUESTION.text,
+            gold_answer="yes",
+            answer=answer.text,
+            generator_model=answer.generator,
+            budget=budget,
+        )
+    assert judge_completer.calls == []

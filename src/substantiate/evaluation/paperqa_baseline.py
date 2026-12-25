@@ -20,6 +20,7 @@ class PaperQAReply:
     text: str
     cost_usd: Decimal
     tokens: int
+    model: str  # the model PaperQA2 answered with, for the judge's provider check
 
 
 class PaperQAVariant:
@@ -33,7 +34,6 @@ class PaperQAVariant:
         # One charge per question: PaperQA2 runs its own agent loop, so its internal
         # calls are counted by the cost and tokens it reports, not as separate calls.
         usage = Usage(tokens=reply.tokens, cost_usd=reply.cost_usd, calls=1)
-        # PaperQA2 does not report which model wrote the text: no provider check.
         return VariantAnswer(
-            text=reply.text, budget=budget.charge(usage), generator=None
+            text=reply.text, budget=budget.charge(usage), generator=reply.model
         )
