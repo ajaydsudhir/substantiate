@@ -60,6 +60,15 @@ _TAGS: Final = ("query", "claims")
 # source is older than this. The refresh node then searches for newer sources (161).
 MAX_EVIDENCE_AGE_DAYS: Final = 730
 
+
+def _short_corroboration(claim: ClaimState) -> bool:
+    """A supported claim with fewer independent sources than it requires (232)."""
+    return (
+        claim.status is VerificationStatus.SUPPORTED
+        and claim.corroborating_sources < claim.required_sources
+    )
+
+
 ADVISORY_PROMPT = """Decide whether the verified claims below are enough to answer the
 query. Answer "no" if a claim the query needs is missing or unsupported.
 
@@ -180,7 +189,7 @@ def assess_node(client: LLMClient | None, *, today: Callable[[], date]) -> Node:
         stale = [
             c.claim_id
             for c in claims
-            if c.temporal.status is TemporalStatus.OUTDATED
+            if (c.temporal.status is TemporalStatus.OUTDATED or _short_corroboration(c))
             and c.claim_id not in refreshed
         ]
 

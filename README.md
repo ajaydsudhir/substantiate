@@ -195,7 +195,7 @@ Each milestone has acceptance criteria defined in the architecture document.
 
 Recorded from the review of phases 0 to 11. Items marked phase 12 are planned for version 1.0.0 in the build plan.
 
-- **Dispatch re-search.** Only claims that are pending or insufficient are searched again. A supported claim whose corroboration is short is not searched again (phase 12 adds this on request).
+- **Re-search.** A claim gets at most one follow-up search: when its evidence is outdated, or when it is supported by fewer independent sources than it requires. Pending and insufficient claims keep their own retry.
 - **Citation check.** An answer sentence with no supporting evidence is flagged as uncited. The unverified list stays empty: the body cites only verified evidence, so a citation that fails its sentence cannot occur until the body is drafted by a model.
 - **Version check not built.** A claim that names a software version is not checked against the version of its source. Planned after v1.0.0.
 - **Numeric check is a note only.** A supporting table that lacks a number the claim states adds a gap note to the answer; the verdict does not change.

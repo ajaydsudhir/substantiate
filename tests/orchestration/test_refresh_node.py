@@ -5,7 +5,12 @@ from uuid import UUID, uuid4
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
 from substantiate.domain.budget import Budget, Limits, Usage
-from substantiate.domain.claims import Claim, EvidenceRelationship, TemporalScope
+from substantiate.domain.claims import (
+    Claim,
+    EvidenceRelationship,
+    RequiredEvidence,
+    TemporalScope,
+)
 from substantiate.domain.enums import (
     Modality,
     RelationshipType,
@@ -43,6 +48,7 @@ QUERY = "does tool X support JSON output"
 def _claim(
     scope: TemporalScope | None = None,
     status: VerificationStatus = VerificationStatus.SUPPORTED,
+    required: RequiredEvidence | None = None,
 ) -> Claim:
     return Claim(
         id=uuid4(),
@@ -51,6 +57,7 @@ def _claim(
         claim_type="capability",
         verification_status=status,
         temporal_scope=scope or TemporalScope(),
+        required_evidence=required or RequiredEvidence(),
     )
 
 
@@ -216,3 +223,40 @@ def test_unchecked_contradiction_is_routed_before_the_answer() -> None:
     state["outcome"] = "stalled"
 
     assert route_after_followups(state) == INVESTIGATE_NODE
+
+
+TWO_SOURCES = RequiredEvidence(min_independent_sources=2)
+
+
+def test_supported_claim_with_short_corroboration_is_searched_again() -> None:
+    claim = _claim(required=TWO_SOURCES)  # one supporting source, two required
+    state = _state(claim, published=RECENT)
+
+    update = _assess(state)
+
+    assert update["stale"] == [claim.id]
+    assert update["outcome"] == "continue"  # the corroboration gap is still open
+
+
+def test_claim_with_enough_independent_sources_is_not_searched_again() -> None:
+    claim = _claim()  # one source required, one found
+    assert _assess(_state(claim, published=RECENT))["stale"] == []
+
+
+def test_insufficient_claim_is_not_searched_for_corroboration() -> None:
+    # Insufficient claims take the retry round, not the refresh node.
+    claim = _claim(required=TWO_SOURCES, status=VerificationStatus.INSUFFICIENT)
+    assert _assess(_state(claim, published=RECENT))["stale"] == []
+
+
+def test_short_corroboration_is_searched_once_then_routed_on() -> None:
+    worker = CountingWorker()
+    claim = _claim(required=TWO_SOURCES)
+    state = _merged(
+        _state(claim, published=RECENT), _assess(_state(claim, published=RECENT))
+    )
+    assert route_after_followups(state) == REFRESH_NODE
+
+    state = _merged(state, refresh_node(worker)(state))
+    assert [call.claim_id for call in worker.calls] == [claim.id]
+    assert route_after_followups(state) != REFRESH_NODE

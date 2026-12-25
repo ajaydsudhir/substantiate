@@ -158,7 +158,11 @@ def test_one_source_stops_after_the_round_that_found_nothing_new() -> None:
     assert result.answer_status is AnswerStatus.LIMITED
     assert "needs 2 independent sources, has 1" in result.answer
     rounds = [e for e in result.trace if e.stage is Stage.PLAN]
-    assert len(rounds) == 2  # round 2 searched nothing, so the loop stopped there
+    assert len(rounds) == 1
+    # The short claim gets one follow-up search (232); it finds nothing new, so the
+    # loop stops with the gap still open.
+    refreshes = [e for e in result.trace if e.stage is Stage.REFRESH]
+    assert [e.decision["searched"] for e in refreshes] == [True]
 
 
 def test_no_evidence_still_ends_with_an_answer() -> None:

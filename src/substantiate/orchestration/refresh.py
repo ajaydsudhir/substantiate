@@ -1,7 +1,8 @@
-"""Outdated-evidence follow-up: one bounded search for newer sources per stale claim.
+"""Follow-up search: one bounded search per stale claim, for newer or more sources.
 
 The assess node marks a claim stale when its newest supporting source is older than
-MAX_EVIDENCE_AGE_DAYS. The refresh node runs the web worker once for each stale claim,
+MAX_EVIDENCE_AGE_DAYS, or when a supported claim has fewer independent sources than it
+requires (step 232). The refresh node runs the web worker once for each stale claim,
 then records the claim in `refreshed`, so the loop cannot return to it. The next
 verify and assess rounds then judge the new sources. A claim that cannot be searched
 (budget used up, or the worker fails) is recorded as a gap and still marked refreshed.
