@@ -5,7 +5,12 @@ import pytest
 pytest.importorskip("docling", reason="needs the ml dependency group")
 
 from substantiate.domain.enums import Modality  # noqa: E402
-from substantiate.ingestion.pdf_document import parse_pdf, render_pages  # noqa: E402
+from substantiate.ingestion.pdf_document import (  # noqa: E402
+    DoclingParser,
+    PdfParser,
+    parse_pdf,
+    render_pages,
+)
 
 ROWS = [["Model", "Score"], ["Alpha", "0.71"]]
 
@@ -65,3 +70,16 @@ def test_render_gives_one_png_per_page(
 
     assert len(pages) == 3
     assert all(page.startswith(b"\x89PNG\r\n\x1a\n") for page in pages)
+
+
+def test_docling_parser_meets_the_pdf_parser_protocol(
+    make_pdf: Callable[[list[list[str]]], bytes],
+) -> None:
+    parser: PdfParser = DoclingParser()
+    body = make_pdf([["Revenue grew."], []])
+
+    parsed = parser.parse(body, "fixture.pdf")
+
+    assert parsed.page_count == 2
+    assert parsed.routes.image_only_pages == (2,)
+    assert any("Revenue grew." in e.text for e in parsed.elements)

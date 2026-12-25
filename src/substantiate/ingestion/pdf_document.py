@@ -12,6 +12,7 @@ group is installed.
 import io
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from typing import Protocol
 
 import pypdfium2 as pdfium
 from sqlalchemy.orm import Session
@@ -33,6 +34,23 @@ class ParsedPdf:
     crops: dict[int, bytes]  # element index -> PNG crop, for figures with text
     page_count: int
     routes: PageRoute
+
+
+class PdfParser(Protocol):
+    """Turns PDF bytes into elements, page routes and figure crops (ADR 0006).
+
+    Docling is the implementation. Another parser implements this method and is
+    passed to `ingest_pdf`; ingestion does not change.
+    """
+
+    def parse(self, body: bytes, name: str) -> ParsedPdf: ...
+
+
+class DoclingParser:
+    """The PdfParser backed by Docling (see `parse_pdf`)."""
+
+    def parse(self, body: bytes, name: str) -> ParsedPdf:
+        return parse_pdf(body, name)
 
 
 def parse_pdf(body: bytes, name: str = "document.pdf") -> ParsedPdf:
@@ -86,13 +104,15 @@ def ingest_pdf(
     embedder: Embedder,
     extraction_method: str = "docling",
     page_images: Sequence[bytes] | None = None,
+    parser: PdfParser | None = None,
 ) -> IngestReport:
     """Store page images and crops, then ingest the parsed elements of one PDF.
 
     `page_images` may be given when the caller already has them (for example,
     a dataset that ships page images). Otherwise pages are rendered here.
+    `parser` defaults to DoclingParser.
     """
-    parsed = parse_pdf(body, name=f"{source.id}.pdf")
+    parsed = (parser or DoclingParser()).parse(body, name=f"{source.id}.pdf")
     images = list(page_images) if page_images is not None else render_pages(body)
     page_paths = {
         number: store.save_page(source.id, number, png)
