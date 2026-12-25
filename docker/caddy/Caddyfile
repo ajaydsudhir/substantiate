@@ -1,0 +1,6 @@
+# Public entry point. Caddy obtains the certificate for DEMO_DOMAIN and serves the UI.
+# The API is not published: only the UI calls it, on the internal network.
+{$DEMO_DOMAIN:localhost} {
+	encode zstd gzip
+	reverse_proxy ui:7860
+}

@@ -1,0 +1,79 @@
+# Production stack for one host: Postgres, API, UI and Caddy with automatic HTTPS.
+# Only Caddy publishes ports. Start with (see docs/development.md):
+#   docker compose -f compose.prod.yaml up -d --build
+# Set API_KEYS, SUBSTANTIATE_API_KEY, DEMO_DOMAIN and the POSTGRES_* values in .env.
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./docker:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # The API runs migrations on start (see the Dockerfile CMD).
+  app:
+    build:
+      context: .
+      args:
+        TORCH_BACKEND: cpu
+    image: substantiate:cpu
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
+      API_KEYS: ${API_KEYS:?set API_KEYS in .env}
+      EMBEDDING_DEVICE: cpu
+      PAGE_STORE_DIR: /app/data/pages
+      DEMO_MODE: "true"
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - app-data:/app/data
+
+  ui:
+    image: substantiate:cpu
+    restart: unless-stopped
+    command: ["python", "-m", "substantiate.ui.app"]
+    environment:
+      SUBSTANTIATE_API_URL: http://app:8000
+      SUBSTANTIATE_API_KEY: ${SUBSTANTIATE_API_KEY:?set SUBSTANTIATE_API_KEY in .env}
+      SUBSTANTIATE_UI_HOST: 0.0.0.0
+      SUBSTANTIATE_UI_PORT: "7860"
+      DEMO_MODE: "true"
+    expose:
+      - "7860"
+    depends_on:
+      - app
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DEMO_DOMAIN: ${DEMO_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - ui
+
+volumes:
+  postgres-data:
+  app-data:
+  caddy-data:
+  caddy-config:
