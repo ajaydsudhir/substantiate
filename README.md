@@ -13,11 +13,27 @@ uv sync                      # install dependencies (app and dev groups)
 cp .env.example .env         # then set POSTGRES_* and, optionally, provider keys
 just up                      # start Postgres with pgvector and the mlflow database
 just migrate                 # apply database migrations
-just api                     # API on http://127.0.0.1:8000 (see /docs for the OpenAPI schema)
+just api                     # API on http://127.0.0.1:8000 (needs API_KEYS; see the OpenAPI schema in docs/openapi.json)
 just ui                      # Gradio UI on port 7860; calls the API
 ```
 
-Set `API_KEYS` in `.env` (see [docs/development.md](docs/development.md)). The production entry point refuses to start without it. With `API_KEYS` empty, a local `just api` accepts requests without a key, which is for development only.
+### Set up your keys
+
+Every key below is yours. The project uses only the keys you put in your own `.env`, and it makes paid calls with them. Keep `.env` on your machine: it is git-ignored, and you must never commit it.
+
+| Variable | Used for | Needed |
+|---|---|---|
+| `DATABASE_URL`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Local Postgres (`just up`) | Yes |
+| `API_KEYS` | Your own access key for the API. Generate one with the command in [docs/development.md](docs/development.md). `just api` refuses to start without it | Yes |
+| `OPENAI_API_KEY` | Cheap model tier, and the fallback of the strong tier (`src/substantiate/llm/tiers.yaml`) | Yes, for questions |
+| `ANTHROPIC_API_KEY` | Strong model tier (`src/substantiate/llm/tiers.yaml`) | Yes, for questions |
+| `GEMINI_API_KEY` | Vision model for figures and tables | Yes, for multimodal questions |
+| `TAVILY_API_KEY` | Live web search. Without it, each search reports a gap | Recommended |
+| `HF_TOKEN` | Read token for gated benchmark downloads (`just data`) | Only for those datasets |
+
+Set a monthly spend limit on each provider account before you add its key. Each question has a cost cap (`INVESTIGATION_COST_CAP_USD`, default 0.50 USD) and each UTC day has a cap (`DAILY_COST_CAP_USD`, default 5.00 USD). Both are in `src/substantiate/settings.py`. A question that reaches its cap stops there.
+
+Once `.env` has these values, `just api` and `just ui` run. With `API_KEYS` set, the interactive docs at `/docs` are off, so call the API with the `X-API-Key` header.
 
 Checks, as run in CI:
 

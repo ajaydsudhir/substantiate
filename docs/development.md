@@ -42,7 +42,7 @@ cp .env.example .env
 - `DATABASE_URL`: the connection string the application uses.
 - `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`: the credentials for the local database.
 - `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`: keys for the hosted model providers in use. Leave them empty for setup, tests and CI. Add them only when you run a spike that calls a paid model.
-- `API_KEYS`: the keys that callers of the HTTP API must send in `X-API-Key`, comma-separated. Each key is at least 32 characters. The API refuses to start in production without it. Leave it empty only for local development, where the API is open. Generate a key with:
+- `API_KEYS`: the keys that callers of the HTTP API must send in `X-API-Key`, comma-separated. Each key is at least 32 characters. `just api` refuses to start without it, locally too. Set one key in `.env` for local runs. Generate a key with:
 
   ```bash
   python -c "import secrets; print(secrets.token_urlsafe(32))"
