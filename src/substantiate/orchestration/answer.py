@@ -1,11 +1,12 @@
 """Answer node: the status rule names the answer; each sentence cites verified evidence.
 
-The answer is built from the claims, not drafted by a model. Each claim with a
-supporting verdict becomes one sentence that cites exactly the evidence that supports
-it. The citation check runs on those sentences, and its result feeds the draft check,
-so the sufficiency rule and the status use real citations instead of the placeholders
-the assess node uses. A model-drafted body would need a structured draft that names
-its citations; verification.answer.draft_body returns free text, so it is not used.
+The answer is built from the claims, not drafted by a model. Each claim becomes one
+sentence that cites exactly the evidence that supports it. A claim with no support is
+flagged as uncited and left out of the body. The citation check runs on every
+sentence, and its result feeds the draft check, so the sufficiency rule and the status
+use real citations instead of the placeholders the assess node uses. A model-drafted
+body would need a structured draft that names its citations;
+verification.answer.draft_body returns free text, so it is not used.
 """
 
 from collections.abc import Callable
@@ -42,18 +43,22 @@ def answer_node(*, today: Callable[[], date]) -> Node:
         for rel in relationships:
             if rel.verification_status in SUPPORTING:
                 cited.setdefault(rel.claim_id, []).append(rel.evidence_id)
-        sentences = [
-            AnswerClaim(text=c.text, claim_id=c.id, cited_evidence=tuple(cited[c.id]))
+        # Every claim is an answer sentence, so a claim with no supporting evidence
+        # is checked as uncited instead of being dropped before the check.
+        answer_claims = [
+            AnswerClaim(
+                text=c.text, claim_id=c.id, cited_evidence=tuple(cited.get(c.id, ()))
+            )
             for c in claims
-            if c.id in cited
         ]
         citations = check_citations(
-            sentences,
+            answer_claims,
             verified_pairs(
                 (r.claim_id, r.evidence_id, r.verification_status)
                 for r in relationships
             ),
         )
+        sentences = [sentence for sentence in answer_claims if sentence.cited_evidence]
         sufficiency = SufficiencyState(
             claims=tuple(claim_state(c, state, when, relationships) for c in claims),
             draft=DraftCheck(

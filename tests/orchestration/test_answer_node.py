@@ -165,6 +165,25 @@ def test_insufficient_claim_gives_insufficient_and_lists_the_gap() -> None:
     assert "claim one" in update["answer"]
 
 
+def test_claim_without_support_is_flagged_as_uncited() -> None:
+    evidence = uuid4()
+    good = _claim(VerificationStatus.SUPPORTED, text="claim one")
+    weak = _claim(VerificationStatus.INSUFFICIENT, text="claim two")
+    state = _state(
+        [good, weak],
+        [_verdict(good, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, RECENT)},
+        outcome="continue",
+    )
+
+    update = _answer(state)
+
+    (event,) = update["trace"]
+    assert event.decision["citations_ok"] is False
+    assert event.decision["sentences"] == 1
+    assert "claim two" not in update["answer"]
+
+
 def test_only_tertiary_support_gives_unreliable() -> None:
     evidence = uuid4()
     claim = _claim(VerificationStatus.SUPPORTED)
