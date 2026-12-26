@@ -44,20 +44,37 @@ class KnowledgeFirstWorker:
 
     def run(self, task: WorkerTask, *, budget: Budget) -> WorkerRun:
         supporting: list[Hit] = []
-        for hit in self._retriever.retrieve(task.query, Filters(), self._k):
+        candidates = self._retriever.retrieve(task.query, Filters(), self._k)
+        for hit in candidates:
             ok, budget = self._judge.supports(task.query, hit, budget)
             if ok:
                 supporting.append(hit)
                 if len(supporting) >= self._need:
                     break
 
-        if len(supporting) < self._need:
-            return self._live.run(task, budget=budget)
+        if len(supporting) >= self._need:
+            bundle = EvidenceBundle(
+                investigation_id=task.investigation_id,
+                worker=self.name,
+                evidence_ids=tuple(hit.evidence_id for hit in supporting),
+                rationale=f"{len(supporting)} stored passages verified; no live search",
+            )
+            return WorkerRun(bundle=bundle, budget=budget, stored=bundle.evidence_ids)
 
+        # No match: the stored candidates are pooled with the live results, so the
+        # verifier weighs both sources. The judge's verdicts only pick the candidates.
+        live = self._live.run(task, budget=budget)
+        stored_ids = tuple(hit.evidence_id for hit in candidates)
         bundle = EvidenceBundle(
-            investigation_id=task.investigation_id,
-            worker=self.name,
-            evidence_ids=tuple(hit.evidence_id for hit in supporting),
-            rationale=f"{len(supporting)} stored passages verified; no live search",
+            investigation_id=live.bundle.investigation_id,
+            worker=live.bundle.worker,
+            evidence_ids=tuple(dict.fromkeys(stored_ids + live.bundle.evidence_ids)),
+            rationale=live.bundle.rationale,
         )
-        return WorkerRun(bundle=bundle, budget=budget)
+        return WorkerRun(
+            bundle=bundle,
+            budget=live.budget,
+            gaps=live.gaps,
+            findings=live.findings,
+            stored=stored_ids,
+        )

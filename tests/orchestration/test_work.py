@@ -114,7 +114,7 @@ def _claim(text: str = QUERY) -> Claim:
 
 
 def _state(
-    claims: list[Claim], *, retrieved=(), calls: int = 100
+    claims: list[Claim], *, retrieved=(), stored=(), calls: int = 100
 ) -> InvestigationState:
     state = initial_state(
         investigation_id=claims[0].investigation_id if claims else uuid4(),
@@ -125,6 +125,7 @@ def _state(
     )
     state["claims"] = claims
     state["retrieved"] = list(retrieved)
+    state["stored"] = list(stored)
     return state
 
 
@@ -423,6 +424,24 @@ def test_verification_is_capped_per_claim_per_round() -> None:
     assert len(completer.calls) <= 2 * MAX_PAIRS_PER_CLAIM
     skipped = 25 - MAX_PAIRS_PER_CLAIM
     assert any(f"{skipped} passages" in gap for gap in update["gaps"])
+
+
+def test_stored_passages_are_verified_before_live_ones_under_the_cap() -> None:
+    claim = _claim()
+    labels = {f"live{i}": f"origin-{i}" for i in range(12)}
+    labels["stored"] = "wikipedia"
+    store = Store(labels)
+    # The stored passage comes last in retrieval order but must still be checked.
+    pairs = [(claim.id, store.id(label)) for label in labels if label != "stored"]
+    pairs.append((claim.id, store.id("stored")))
+    client, _ = _client([_verdict("supports")] * 200)
+
+    update = verify_node(client, store)(
+        _state([claim], retrieved=pairs, stored=[store.id("stored")])
+    )
+
+    checked = {r.evidence_id for r in update["relationships"]}
+    assert store.id("stored") in checked
 
 
 def test_capped_round_reports_the_pairs_still_waiting_for_a_verdict() -> None:

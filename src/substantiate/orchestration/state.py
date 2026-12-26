@@ -69,6 +69,8 @@ class InvestigationState(TypedDict, total=False):
     bundles: Annotated[list[EvidenceBundle], operator.add]
     # (claim id, evidence id) pairs that workers found this run; verify reads them.
     retrieved: Annotated[list[tuple[UUID, UUID]], operator.add]
+    # Evidence ids that came from the stored knowledge base. Verify checks them first.
+    stored: Annotated[list[UUID], operator.add]
     sources: Annotated[dict[UUID, SourceFacts], _merge_sources]
     # Claims the investigate node has searched for (contradiction, commit 160).
     investigated: Annotated[list[UUID], operator.add]

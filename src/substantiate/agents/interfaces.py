@@ -88,6 +88,8 @@ class WorkerRun:
     budget: Budget
     gaps: tuple[str, ...] = ()
     findings: tuple[Finding, ...] = ()
+    # Evidence ids from the stored knowledge base. Verification checks these first.
+    stored: tuple[UUID, ...] = ()
 
 
 class Worker(Protocol):

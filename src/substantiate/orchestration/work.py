@@ -92,6 +92,7 @@ def worker_node(worker: Worker, *, visual_for: VisualFor | None = None) -> Paylo
             "gaps": list(run.gaps),
             "spent": run.budget.spent,
             "retrieved": [(claim.id, eid) for eid in run.bundle.evidence_ids],
+            "stored": list(run.stored),
         }
 
     return node
@@ -186,6 +187,10 @@ def verify_node(client: LLMClient, load: EvidenceLoader) -> Node:
             for pair in dict.fromkeys(state.get("retrieved", []))
             if pair not in checked
         ]
+        # Stored passages first: the per-claim cap then never leaves them unchecked
+        # while live results are checked. The sort is stable within each group.
+        stored = set(state.get("stored", []))
+        pending.sort(key=lambda pair: pair[1] not in stored)
 
         loaded = load(
             list({eid for _, eid in pending} | {r.evidence_id for r in existing})

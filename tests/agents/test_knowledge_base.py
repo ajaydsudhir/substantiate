@@ -105,7 +105,9 @@ def test_no_verified_match_falls_through_to_the_live_worker() -> None:
     run = worker.run(_task(), budget=_budget())
 
     assert live.calls == 1
-    assert run.bundle.evidence_ids == (_id("live"),)
+    # The stored candidate is pooled with the live results, so verification sees both.
+    assert run.bundle.evidence_ids == (_id("near miss"), _id("live"))
+    assert run.stored == (_id("near miss"),)
 
 
 def test_retrieval_alone_is_not_a_match() -> None:

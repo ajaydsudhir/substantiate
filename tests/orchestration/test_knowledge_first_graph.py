@@ -171,8 +171,11 @@ def test_one_stored_passage_is_not_enough_and_the_live_search_runs() -> None:
         need=2,
         k=2,
     )
-    client, _ = _client([INTERPRET, DECOMPOSE])
+    # The stored candidate is pooled with the live results and verified by the model.
+    client, _ = _client([INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, ADVISORY_YES])
 
     _run(client, web, [stored])
 
-    assert live.calls == 1
+    # One initial live search, then one refresh search: the verified stored passage
+    # supports the claim with one source, short of the two required (step 232).
+    assert live.calls == 2
