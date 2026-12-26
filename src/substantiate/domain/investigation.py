@@ -82,5 +82,6 @@ class InvestigationRecord(_Model):
     answer: str | None = None
     answer_status: str | None = None
     gaps: tuple[str, ...] = ()
+    answer_claim_ids: tuple[UUID, ...] = ()
     spent_usd: Decimal | None = Field(default=None, ge=0)
     failure: str | None = None

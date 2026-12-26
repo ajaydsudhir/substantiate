@@ -155,6 +155,7 @@ class SessionRepository:
         claims: Sequence[Claim],
         relationships: Sequence[EvidenceRelationship],
         trace: Sequence[TraceEvent],
+        answer_claim_ids: Sequence[UUID],
     ) -> bool:
         """Store a finished run: its answer, claims, verdicts and trace together.
 
@@ -168,6 +169,7 @@ class SessionRepository:
         row.answer = answer
         row.answer_status = answer_status
         row.gaps = list(gaps)
+        row.answer_claim_ids = [str(claim_id) for claim_id in answer_claim_ids]
         row.spent_usd = spent_usd
         self._commit_to_day(row.created_at, spent_usd)
         for claim in claims:
@@ -225,6 +227,7 @@ class SessionRepository:
             answer=row.answer,
             answer_status=row.answer_status,
             gaps=tuple(row.gaps or ()),
+            answer_claim_ids=tuple(UUID(v) for v in row.answer_claim_ids or ()),
             spent_usd=row.spent_usd,
             failure=row.failure,
         )

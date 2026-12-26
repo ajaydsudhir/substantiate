@@ -80,6 +80,7 @@ def answer_node(*, today: Callable[[], date]) -> Node:
         return {
             "answer_status": status.value,
             "answer": compose(status, body, gaps),
+            "answer_claim_ids": [c.id for c in claims if c.id in cited],
             "trace": [
                 trace_event(
                     state,

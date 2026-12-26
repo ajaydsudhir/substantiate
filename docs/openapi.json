@@ -35,6 +35,27 @@
         "title": "AnswerClaimOut",
         "type": "object"
       },
+      "AnswerSentenceOut": {
+        "additionalProperties": false,
+        "description": "One sentence of the answer body, tied to the claim it states.",
+        "properties": {
+          "claim_id": {
+            "format": "uuid",
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "text"
+        ],
+        "title": "AnswerSentenceOut",
+        "type": "object"
+      },
       "AskIn": {
         "additionalProperties": false,
         "properties": {
@@ -131,6 +152,10 @@
             ],
             "title": "Credibility Tier"
           },
+          "display": {
+            "title": "Display",
+            "type": "string"
+          },
           "evidence_id": {
             "format": "uuid",
             "title": "Evidence Id",
@@ -176,6 +201,7 @@
         "required": [
           "evidence_id",
           "excerpt",
+          "display",
           "origin",
           "source_type",
           "credibility_tier",
@@ -399,6 +425,13 @@
             "title": "Query",
             "type": "string"
           },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerSentenceOut"
+            },
+            "title": "Sentences",
+            "type": "array"
+          },
           "session_id": {
             "format": "uuid",
             "title": "Session Id",
@@ -454,7 +487,8 @@
           "cost_cap_usd",
           "failure",
           "created_at",
-          "claims"
+          "claims",
+          "sentences"
         ],
         "title": "InvestigationDetailOut",
         "type": "object"

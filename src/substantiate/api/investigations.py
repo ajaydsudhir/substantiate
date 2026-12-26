@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from substantiate.api.deps import DbSession, Now
 from substantiate.api.schemas import (
     AnswerClaimOut,
+    AnswerSentenceOut,
     AskIn,
     AskOut,
     InvestigationDetailOut,
@@ -111,8 +112,14 @@ def get_investigation(
 ) -> InvestigationDetailOut:
     cap: Decimal | None = request.app.state.cost_cap_usd
     base = InvestigationOut.of(record, cost_cap_usd=cap)
+    claims = _answer_claims(db, record)
+    by_id = {claim.id: claim for claim in claims}
+    sentences = [
+        AnswerSentenceOut(claim_id=claim_id, text=by_id[claim_id].text)
+        for claim_id in record.answer_claim_ids
+    ]
     return InvestigationDetailOut(
-        **base.model_dump(), claims=_answer_claims(db, record)
+        **base.model_dump(), claims=claims, sentences=sentences
     )
 
 

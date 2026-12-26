@@ -288,3 +288,20 @@ def test_advisory_no_from_the_last_assess_is_kept_when_the_loop_stops() -> None:
 
 def test_advisory_yes_at_the_limit_keeps_strong() -> None:
     assert _answer(_stopped_at_limit_with_advisory(True))["answer_status"] == "strong"
+
+
+def test_answer_claim_ids_name_the_claims_that_became_sentences() -> None:
+    evidence = uuid4()
+    supported = _claim(VerificationStatus.SUPPORTED, text="Tool X returns JSON.")
+    unsupported = _claim(VerificationStatus.PENDING, text="Tool X is free.")
+    state = _state(
+        [supported, unsupported],
+        [_verdict(supported, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, RECENT)},
+    )
+
+    update = _answer(state)
+
+    assert update["answer_claim_ids"] == [supported.id]
+    assert "Tool X returns JSON." in update["answer"]
+    assert "Tool X is free." not in update["answer"]

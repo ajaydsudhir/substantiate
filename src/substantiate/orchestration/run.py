@@ -29,6 +29,7 @@ class InvestigationResult:
     trace: tuple[TraceEvent, ...]
     spent: Usage
     relationships: tuple[EvidenceRelationship, ...] = field(default=())
+    answer_claim_ids: tuple[UUID, ...] = ()
     # The model that wrote the claim text the answer is built from. None if no run
     # reached decompose.
     generator_model: str | None = None
@@ -70,6 +71,7 @@ def run_investigation(
         trace=tuple(final.get("trace", [])),
         spent=final.get("spent", Usage()),
         relationships=tuple(final.get("relationships", [])),
+        answer_claim_ids=tuple(final.get("answer_claim_ids", [])),
         generator_model=final.get("generator_model"),
     )
 

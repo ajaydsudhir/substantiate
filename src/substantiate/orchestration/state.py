@@ -87,6 +87,8 @@ class InvestigationState(TypedDict, total=False):
     # Set by the answer node: the status name and the text shown to the user.
     answer_status: str
     answer: str
+    # The claim ids of the answer's sentences, in the order they appear in the body.
+    answer_claim_ids: list[UUID]
     # Evidence items this round that were not known before. -1 before round one.
     new_sources: int
     # Retrieved pairs the last verify round left for a later round (over the cap).

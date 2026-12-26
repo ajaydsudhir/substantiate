@@ -9,12 +9,15 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from substantiate.api.app import create_app
+from substantiate.api.schemas import display_for
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import (
+    Modality,
     RelationshipType,
     VerificationMethod,
     VerificationStatus,
 )
+from substantiate.storage.orm import InvestigationRow
 from substantiate.storage.session_repository import SessionRepository
 
 
@@ -164,3 +167,50 @@ def test_claim_without_support_is_marked_and_quotes_nothing(
     by_id = {claim["id"]: claim for claim in response.json()["claims"]}
     assert by_id[str(unsupported_id)]["evidence"] == []
     assert by_id[str(seeded["claim"])]["evidence"]
+
+
+def test_answer_sentences_name_their_claims_in_body_order(
+    migrated_engine: Engine, client: TestClient, seeded: dict[str, UUID]
+) -> None:
+    unsupported_id = _add_unsupported_claim(migrated_engine, seeded)
+    with Session(migrated_engine) as db:
+        row = db.get(InvestigationRow, seeded["investigation"])
+        assert row is not None
+        row.answer = "Verified: done.\n\nTool X supports JSON output."
+        row.answer_claim_ids = [str(seeded["claim"])]
+        db.commit()
+
+    body = client.get(
+        f"/v1/investigations/{seeded['investigation']}", headers=_owner(seeded)
+    ).json()
+
+    assert body["sentences"] == [
+        {"claim_id": str(seeded["claim"]), "text": "Tool X supports JSON output."}
+    ]
+    assert body["sentences"][0]["text"] in body["answer"]
+    assert str(unsupported_id) not in {s["claim_id"] for s in body["sentences"]}
+
+
+@pytest.mark.parametrize(
+    ("modality", "display"),
+    [
+        (Modality.TEXT, "text"),
+        (Modality.CODE, "text"),
+        (Modality.TABLE, "table"),
+        (Modality.FIGURE, "image"),
+        (Modality.CHART, "image"),
+    ],
+)
+def test_each_evidence_has_a_display_type(modality: Modality, display: str) -> None:
+    assert display_for(modality) == display
+
+
+def test_cited_evidence_carries_its_display_type(
+    client: TestClient, seeded: dict[str, UUID]
+) -> None:
+    response = client.get(
+        f"/v1/investigations/{seeded['investigation']}", headers=_owner(seeded)
+    )
+
+    [item] = response.json()["claims"][0]["evidence"]
+    assert item["display"] == "text"

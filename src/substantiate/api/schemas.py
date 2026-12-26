@@ -3,12 +3,13 @@
 from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Final, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 from substantiate.domain.claims import Claim, EvidenceRelationship
+from substantiate.domain.enums import Modality
 from substantiate.domain.investigation import InvestigationRecord, TraceEvent
 from substantiate.domain.sessions import ResearchSession
 from substantiate.ingestion.page_store import PAGE_RENDER_SCALE
@@ -241,11 +242,26 @@ class EvidenceOut(_Out):
         )
 
 
+DISPLAY_BY_MODALITY: Final[dict[Modality, str]] = {
+    Modality.TEXT: "text",
+    Modality.CODE: "text",
+    Modality.TABLE: "table",
+    Modality.FIGURE: "image",
+    Modality.CHART: "image",
+}
+
+
+def display_for(modality: Modality) -> str:
+    """How the UI shows a passage: text, table or image. One icon per claim uses it."""
+    return DISPLAY_BY_MODALITY[modality]
+
+
 class CitedEvidenceOut(_Out):
     """One supporting passage a claim cites, with the verdict that cites it."""
 
     evidence_id: UUID
     excerpt: str
+    display: str
     origin: str
     source_type: str
     credibility_tier: str | None
@@ -261,6 +277,7 @@ class CitedEvidenceOut(_Out):
         return cls(
             evidence_id=view.evidence.id,
             excerpt=view.evidence.content,
+            display=display_for(view.evidence.modality),
             origin=view.source.origin,
             source_type=view.source.source_type,
             credibility_tier=view.source.credibility_tier,
@@ -300,7 +317,15 @@ class AnswerClaimOut(_Out):
         )
 
 
+class AnswerSentenceOut(_Out):
+    """One sentence of the answer body, tied to the claim it states."""
+
+    claim_id: UUID
+    text: str
+
+
 class InvestigationDetailOut(InvestigationOut):
     """The investigation with its claims. Served by the read route, not the export."""
 
     claims: list[AnswerClaimOut]
+    sentences: list[AnswerSentenceOut]

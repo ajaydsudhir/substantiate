@@ -99,6 +99,7 @@ def test_closing_a_session_keeps_its_spend_in_the_day_total(session: Session) ->
         claims=[],
         relationships=[],
         trace=[],
+        answer_claim_ids=[],
     )
     session.commit()
 
@@ -144,6 +145,7 @@ def test_answered_runs_add_their_recorded_spend(session: Session) -> None:
         claims=[],
         relationships=[],
         trace=[],
+        answer_claim_ids=[],
     )
     session.commit()
 

@@ -180,6 +180,8 @@ class InvestigationRow(Base):
     answer: Mapped[str | None] = mapped_column(Text)
     answer_status: Mapped[str | None] = mapped_column(Text)
     gaps: Mapped[list[str] | None] = mapped_column(JSONB)
+    # Claim ids of the answer's sentences, as strings, in body order.
+    answer_claim_ids: Mapped[list[str] | None] = mapped_column(JSONB)
     spent_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
     failure: Mapped[str | None] = mapped_column(Text)
 
