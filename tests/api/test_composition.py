@@ -4,11 +4,13 @@ from pydantic import SecretStr
 from sqlalchemy import Engine
 
 from substantiate.api.composition import (
+    KNOWLEDGE_K,
     _MissingSearchKey,
     _scholarly_registry,
     build_run_investigation,
     production_app,
 )
+from substantiate.orchestration.work import MAX_PAIRS_PER_CLAIM
 from substantiate.retrieval.providers.base import ProviderError
 from substantiate.retrieval.providers.github import GitHubProvider
 from substantiate.settings import Settings
@@ -80,3 +82,9 @@ def test_scholarly_registry_searches_semantic_scholar_with_the_configured_key(
     assert len(s2) == 1
     assert s2[0].headers.get("x-api-key") == key
     assert [r.provider for r in outcome.results] == ["semantic_scholar"]
+
+
+def test_every_stored_candidate_is_checked_in_the_first_round() -> None:
+    # Stored candidates are verified first. A candidate count above the per-claim
+    # round cap would leave the lowest-ranked stored passages for a later round.
+    assert KNOWLEDGE_K <= MAX_PAIRS_PER_CLAIM

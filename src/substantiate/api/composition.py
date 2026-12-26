@@ -87,7 +87,10 @@ MAX_IMAGE_BYTES = 5_000_000
 # live web search is skipped. Verification needs two independent sources, so one
 # passage could never make a strong answer.
 KNOWLEDGE_NEED = 2
-KNOWLEDGE_K = 5
+# Stored candidates pooled into verification. Ten, not five: the top five for a claim
+# were all blog and glossary pages, so the seeded Wikipedia passages ranked 8th and
+# never reached the verifier. Ten fits the per-claim round cap (see the test).
+KNOWLEDGE_K = 10
 
 log = structlog.get_logger()
 
