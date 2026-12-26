@@ -17,7 +17,7 @@ A claim's status is the first rule that applies:
 
 from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
-from typing import Any
+from typing import Any, Final
 from uuid import UUID
 
 import structlog
@@ -197,7 +197,13 @@ def verify_node(client: LLMClient, load: EvidenceLoader) -> Node:
             return _unverified_round(state, claims, existing, loaded)
         gaps: list[str] = []
         new: list[EvidenceRelationship] = []
-        for claim_id, evidence_id in pending:
+        chosen, left_out = _capped(pending)
+        gaps.extend(
+            f"{count} passages for claim {claim_id} not verified this round "
+            f"(limit {MAX_PAIRS_PER_CLAIM} per round)"
+            for claim_id, count in left_out.items()
+        )
+        for claim_id, evidence_id in chosen:
             claim = by_claim.get(claim_id)
             if claim is None or evidence_id not in loaded:
                 gaps.append(f"evidence {evidence_id} not found for verification")
@@ -242,6 +248,27 @@ def verify_node(client: LLMClient, load: EvidenceLoader) -> Node:
 
 
 ACCEPT_EXPLANATION = "ablation without verifier: retrieved evidence counted as support"
+# Each (claim, passage) check costs about two model calls. Capping the checks per claim
+# per round keeps one claim from using the investigation's call limit, so the refresh
+# search and later rounds still have budget. Unchecked passages stay pending: a later
+# round checks the next ones, and the gap says how many were left out.
+MAX_PAIRS_PER_CLAIM: Final = 10
+
+
+def _capped(
+    pending: Sequence[tuple[UUID, UUID]],
+) -> tuple[list[tuple[UUID, UUID]], dict[UUID, int]]:
+    """The first MAX_PAIRS_PER_CLAIM pairs of each claim, and the count left out."""
+    taken: dict[UUID, int] = {}
+    left_out: dict[UUID, int] = {}
+    chosen: list[tuple[UUID, UUID]] = []
+    for claim_id, evidence_id in pending:
+        if taken.get(claim_id, 0) < MAX_PAIRS_PER_CLAIM:
+            taken[claim_id] = taken.get(claim_id, 0) + 1
+            chosen.append((claim_id, evidence_id))
+        else:
+            left_out[claim_id] = left_out.get(claim_id, 0) + 1
+    return chosen, left_out
 
 
 def accept_node(load: EvidenceLoader) -> Node:

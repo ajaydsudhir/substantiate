@@ -13,7 +13,7 @@ from uuid import UUID
 
 import httpx
 from fastapi import FastAPI
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from substantiate.agents.github_tools import GitHubReleaseAndDocsLookup
@@ -46,9 +46,11 @@ from substantiate.orchestration.run import (
 )
 from substantiate.orchestration.state import SourceFacts
 from substantiate.orchestration.work import EvidenceLoader
-from substantiate.retrieval.dense import DenseRetriever
+from substantiate.retrieval.dense import DenseRetriever, QueryEmbedder
 from substantiate.retrieval.filters import Filters
+from substantiate.retrieval.hybrid import HybridConfig, HybridRetriever
 from substantiate.retrieval.interfaces import Hit, SearchResult, WebImage
+from substantiate.retrieval.keyword import Bm25Retriever, IndexedEvidence
 from substantiate.retrieval.providers.arxiv import ArxivProvider
 from substantiate.retrieval.providers.base import CreditCap, ProviderError
 from substantiate.retrieval.providers.crossref import CrossrefProvider
@@ -59,7 +61,7 @@ from substantiate.retrieval.providers.semantic_scholar import SemanticScholarPro
 from substantiate.retrieval.providers.tavily import TavilyProvider
 from substantiate.settings import Settings
 from substantiate.storage.engine import make_engine
-from substantiate.storage.orm import SourceRow
+from substantiate.storage.orm import EvidenceRow, SourceRow
 from substantiate.storage.repositories import EvidenceRepository
 from substantiate.storage.session_repository import SessionRepository
 from substantiate.verification.relationship import SupportJudge
@@ -175,7 +177,7 @@ def _workers(
         limit=WEB_IMAGE_LIMIT,
     )
     live_web = web_worker(search=search, ingest=ingest, bounds=bounds)
-    stored = _StoredDense(engine, embedder)
+    stored = _StoredHybrid(engine, embedder)
     return {
         "web": KnowledgeFirstWorker(
             retriever=stored,
@@ -205,17 +207,50 @@ def _workers(
     }
 
 
-class _StoredDense:
-    """Dense retrieval over the stored evidence, with a session per search."""
+class _StoredHybrid:
+    """Keyword (BM25) and dense search over the stored evidence, fused by rank.
 
-    name = "dense"
+    Dense alone ranked generic blog passages above the seeded Wikipedia passages
+    that use the claim's own terms. Keyword search finds those terms, and RRF
+    keeps both signals. There is no reranker here, so the cost stays at two
+    searches plus one scan of the stored evidence.
+    """
 
-    def __init__(self, engine: Engine, embedder: SentenceTransformerEmbedder) -> None:
+    name = "hybrid"
+
+    def __init__(self, engine: Engine, embedder: QueryEmbedder) -> None:
         self._engine = engine
         self._embedder = embedder
 
     def retrieve(self, query: str, filters: Filters, k: int) -> list[Hit]:
-        return _dense_hits(self._engine, self._embedder, query, filters, k)
+        with Session(self._engine) as db:
+            # The BM25 index is built from the stored text on each call, so new
+            # evidence is searchable at once. Fine at current corpus size; a
+            # persistent index is the next step if the store grows.
+            items = [
+                IndexedEvidence(
+                    evidence_id=row.id,
+                    content=row.content,
+                    source_type=SourceType(row.source_type),
+                    published_on=row.published_on,
+                    modality=Modality(row.modality),
+                )
+                for row in db.execute(
+                    select(
+                        EvidenceRow.id,
+                        EvidenceRow.content,
+                        EvidenceRow.modality,
+                        SourceRow.source_type,
+                        SourceRow.published_on,
+                    ).join(SourceRow, SourceRow.id == EvidenceRow.source_id)
+                )
+            ]
+            retriever = HybridRetriever(
+                config=HybridConfig(use_rerank=False),
+                keyword=Bm25Retriever(items),
+                dense=DenseRetriever(db, self._embedder),
+            )
+            return retriever.retrieve(query, filters, k)
 
 
 def _dense_hits(

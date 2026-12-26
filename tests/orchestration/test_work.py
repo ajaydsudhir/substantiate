@@ -26,7 +26,12 @@ from substantiate.orchestration.state import (
     SourceFacts,
     initial_state,
 )
-from substantiate.orchestration.work import claim_status, verify_node, worker_node
+from substantiate.orchestration.work import (
+    MAX_PAIRS_PER_CLAIM,
+    claim_status,
+    verify_node,
+    worker_node,
+)
 
 CHEAP = ("openai/gpt-6-luna",)
 QUERY = "does tool X support JSON output"
@@ -402,3 +407,33 @@ def test_money_spent_before_a_worker_failure_is_kept() -> None:
 
     assert update["spent"].cost_usd == Decimal("0.002")
     assert update["spent"].calls == 1
+
+
+def test_verification_is_capped_per_claim_per_round() -> None:
+    # 25 passages for one claim: only the first MAX_PAIRS_PER_CLAIM are checked.
+    claim = _claim()
+    labels = {f"p{i}": f"origin-{i}" for i in range(25)}
+    store = Store(labels)
+    pairs = [(claim.id, store.id(label)) for label in labels]
+    client, completer = _client([_verdict("contradicts")] * 200)
+
+    update = verify_node(client, store)(_state([claim], retrieved=pairs))
+
+    assert len(update["relationships"]) == MAX_PAIRS_PER_CLAIM
+    assert len(completer.calls) <= 2 * MAX_PAIRS_PER_CLAIM
+    skipped = 25 - MAX_PAIRS_PER_CLAIM
+    assert any(f"{skipped} passages" in gap for gap in update["gaps"])
+
+
+def test_capped_round_leaves_budget_for_later_steps() -> None:
+    # The 87-pair round from the investigation trace used most of a 200-call limit.
+    claim = _claim()
+    labels = {f"p{i}": f"origin-{i}" for i in range(87)}
+    store = Store(labels)
+    pairs = [(claim.id, store.id(label)) for label in labels]
+    client, completer = _client([_verdict("supports")] * 400)
+
+    update = verify_node(client, store)(_state([claim], retrieved=pairs, calls=200))
+
+    assert len(completer.calls) <= 2 * MAX_PAIRS_PER_CLAIM
+    assert update["spent"].calls <= 2 * MAX_PAIRS_PER_CLAIM
