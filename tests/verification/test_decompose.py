@@ -70,6 +70,17 @@ def test_query_is_wrapped_as_data_and_claim_cap_is_stated() -> None:
     assert f"at most {MAX_CLAIMS} claims" in prompt
 
 
+def test_prompt_keeps_the_query_sense_of_ambiguous_terms() -> None:
+    completer = ScriptedCompleter([claims_reply("x")])
+    client = StructuredClient(completer=completer, models={Tier.CHEAP: CHEAP})
+
+    decompose(
+        "What is a transformer?", QueryType.VERIFICATION, client=client, budget=budget()
+    )
+
+    assert "Do not\nswitch to another sense." in completer.calls[0].prompt
+
+
 def test_empty_query_is_refused_before_any_call() -> None:
     completer = ScriptedCompleter([])
     client = StructuredClient(completer=completer, models={Tier.CHEAP: CHEAP})
