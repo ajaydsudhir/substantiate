@@ -232,6 +232,7 @@ def verify_node(client: LLMClient, load: EvidenceLoader) -> Node:
             "relationships": new,
             "sources": {eid: facts for eid, (_, facts) in loaded.items()},
             "new_sources": len(fresh),
+            "unverified": sum(left_out.values()),
             "gaps": gaps,
             "spent": budget.spent,
             "trace": [

@@ -87,6 +87,8 @@ class InvestigationState(TypedDict, total=False):
     answer: str
     # Evidence items this round that were not known before. -1 before round one.
     new_sources: int
+    # Retrieved pairs the last verify round left for a later round (over the cap).
+    unverified: int
     findings: Annotated[list[Finding], operator.add]
     relationships: Annotated[list[EvidenceRelationship], operator.add]
     gaps: Annotated[list[str], operator.add]

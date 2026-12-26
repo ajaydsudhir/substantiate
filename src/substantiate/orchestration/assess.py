@@ -168,6 +168,7 @@ def loop_state(state: InvestigationState) -> LoopState:
         iteration_limit=state["iteration_limit"],
         budget_exhausted=not has_budget(state),
         new_sources_last_round=None if new_sources < 0 else new_sources,
+        unverified_pairs=state.get("unverified", 0),
     )
 
 

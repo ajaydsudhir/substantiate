@@ -425,6 +425,18 @@ def test_verification_is_capped_per_claim_per_round() -> None:
     assert any(f"{skipped} passages" in gap for gap in update["gaps"])
 
 
+def test_capped_round_reports_the_pairs_still_waiting_for_a_verdict() -> None:
+    claim = _claim()
+    labels = {f"p{i}": f"origin-{i}" for i in range(25)}
+    store = Store(labels)
+    pairs = [(claim.id, store.id(label)) for label in labels]
+    client, _ = _client([_verdict("contradicts")] * 200)
+
+    update = verify_node(client, store)(_state([claim], retrieved=pairs))
+
+    assert update["unverified"] == 25 - MAX_PAIRS_PER_CLAIM
+
+
 def test_capped_round_leaves_budget_for_later_steps() -> None:
     # The 87-pair round from the investigation trace used most of a 200-call limit.
     claim = _claim()

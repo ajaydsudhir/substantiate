@@ -197,6 +197,17 @@ def test_stalled_when_last_round_found_no_new_sources() -> None:
     assert decision.outcome is Outcome.STALLED
 
 
+def test_no_new_sources_does_not_stall_while_pairs_await_verification() -> None:
+    decision = assess_sufficiency(
+        _state(
+            claims=[_claim(corroborating_sources=1, required_sources=2)],
+            loop=_loop(iterations_used=1, new_sources_last_round=0, unverified_pairs=3),
+        )
+    )
+
+    assert decision.outcome is Outcome.CONTINUE
+
+
 def test_stalled_when_iteration_limit_is_spent() -> None:
     decision = assess_sufficiency(
         _state(

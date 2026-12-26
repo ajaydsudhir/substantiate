@@ -45,6 +45,9 @@ class LoopState(_Model):
     budget_exhausted: bool = False
     # None before the first round has finished, so "no progress" cannot apply yet.
     new_sources_last_round: int | None = Field(default=None, ge=0)
+    # Pairs the last round left unchecked. A round that checked nothing new but left
+    # pairs behind is still progress: the next round checks them.
+    unverified_pairs: int = Field(default=0, ge=0)
 
 
 class SufficiencyState(_Model):
@@ -121,6 +124,6 @@ def assess_sufficiency(state: SufficiencyState) -> Decision:
 
     loop = state.loop
     limits_spent = loop.budget_exhausted or loop.iterations_used >= loop.iteration_limit
-    no_progress = loop.new_sources_last_round == 0
+    no_progress = loop.new_sources_last_round == 0 and loop.unverified_pairs == 0
     outcome = Outcome.STALLED if limits_spent or no_progress else Outcome.CONTINUE
     return Decision(outcome=outcome, gaps=tuple(gaps))
