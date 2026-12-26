@@ -305,3 +305,15 @@ def test_answer_claim_ids_name_the_claims_that_became_sentences() -> None:
     assert update["answer_claim_ids"] == [supported.id]
     assert "Tool X returns JSON." in update["answer"]
     assert "Tool X is free." not in update["answer"]
+
+
+def test_answer_confidence_is_high_for_a_well_supported_answer() -> None:
+    evidence = uuid4()
+    claim = _claim(VerificationStatus.SUPPORTED)
+    state = _state(
+        [claim],
+        [_verdict(claim, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, RECENT)},
+    )
+
+    assert _answer(state)["answer_confidence"] == "high"

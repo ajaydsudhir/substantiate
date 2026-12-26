@@ -89,6 +89,8 @@ class InvestigationState(TypedDict, total=False):
     answer: str
     # The claim ids of the answer's sentences, in the order they appear in the body.
     answer_claim_ids: list[UUID]
+    # Set by the answer node: the rule-based confidence next to answer_status.
+    answer_confidence: str
     # Evidence items this round that were not known before. -1 before round one.
     new_sources: int
     # Retrieved pairs the last verify round left for a later round (over the cap).

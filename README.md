@@ -172,6 +172,7 @@ Python 3.14, FastAPI, LangGraph, PostgreSQL with pgvector, PyTorch, LiteLLM, opt
 |---|---|---|
 | [0015 Demo hosting](docs/adr/0015-demo-hosting.md) | Superseded by 0016 | A paid VPS for a live demo and a free Space for the replay |
 | 0016 Local and self-hosted use only | Accepted | No paid hosted service. The free replay demo is the public page. Users run the project with their own keys, locally or self-hosted. The owner host, deploy workflow and uptime checks are dropped, because they cost money |
+| Rule-based answer confidence | Accepted (rule v1, `src/substantiate/domain/answer_confidence.py`) | Shown next to the answer status as none, low, medium or high, from verified counts, independent sources, contradictions and gaps. Not a model's self-rating. A percentage is shown only after calibration against the gold set, once it exists |
 
 ## Roadmap
 

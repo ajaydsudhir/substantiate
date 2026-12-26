@@ -182,6 +182,7 @@ class InvestigationRow(Base):
     gaps: Mapped[list[str] | None] = mapped_column(JSONB)
     # Claim ids of the answer's sentences, as strings, in body order.
     answer_claim_ids: Mapped[list[str] | None] = mapped_column(JSONB)
+    answer_confidence: Mapped[str | None] = mapped_column(Text)
     spent_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
     failure: Mapped[str | None] = mapped_column(Text)
 

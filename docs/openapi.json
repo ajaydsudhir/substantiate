@@ -364,6 +364,17 @@
             ],
             "title": "Answer"
           },
+          "answer_confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Confidence"
+          },
           "answer_status": {
             "anyOf": [
               {
@@ -482,6 +493,7 @@
           "steps",
           "answer",
           "answer_status",
+          "answer_confidence",
           "gaps",
           "spent_usd",
           "cost_cap_usd",

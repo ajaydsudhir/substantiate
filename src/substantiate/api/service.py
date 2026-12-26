@@ -174,4 +174,5 @@ def _store(
         relationships=result.relationships,
         trace=result.trace,
         answer_claim_ids=result.answer_claim_ids,
+        answer_confidence=result.answer_confidence,
     )

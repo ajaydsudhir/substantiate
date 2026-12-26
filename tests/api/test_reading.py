@@ -214,3 +214,21 @@ def test_cited_evidence_carries_its_display_type(
 
     [item] = response.json()["claims"][0]["evidence"]
     assert item["display"] == "text"
+
+
+def test_answer_reports_its_stored_confidence(
+    migrated_engine: Engine, client: TestClient, seeded: dict[str, UUID]
+) -> None:
+    with Session(migrated_engine) as db:
+        row = db.get(InvestigationRow, seeded["investigation"])
+        assert row is not None
+        row.answer_status = "limited"
+        row.answer_confidence = "medium"
+        db.commit()
+
+    body = client.get(
+        f"/v1/investigations/{seeded['investigation']}", headers=_owner(seeded)
+    ).json()
+
+    assert body["answer_status"] == "limited"
+    assert body["answer_confidence"] == "medium"

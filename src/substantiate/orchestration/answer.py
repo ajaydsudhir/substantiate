@@ -15,6 +15,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from substantiate.domain.answer_confidence import answer_confidence
 from substantiate.domain.answer_status import answer_status
 from substantiate.domain.investigation import Stage
 from substantiate.domain.sufficiency import (
@@ -81,6 +82,7 @@ def answer_node(*, today: Callable[[], date]) -> Node:
             "answer_status": status.value,
             "answer": compose(status, body, gaps),
             "answer_claim_ids": [c.id for c in claims if c.id in cited],
+            "answer_confidence": answer_confidence(sufficiency.claims, len(gaps)).value,
             "trace": [
                 trace_event(
                     state,

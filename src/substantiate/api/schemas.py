@@ -80,6 +80,7 @@ class InvestigationOut(_Out):
     steps: int
     answer: str | None
     answer_status: str | None
+    answer_confidence: str | None
     gaps: list[str]
     spent_usd: Decimal | None
     cost_cap_usd: Decimal | None
@@ -101,6 +102,7 @@ class InvestigationOut(_Out):
             steps=record.steps,
             answer=record.answer,
             answer_status=record.answer_status,
+            answer_confidence=record.answer_confidence,
             gaps=list(record.gaps),
             spent_usd=record.spent_usd,
             failure=record.failure,
