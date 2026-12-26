@@ -1,6 +1,8 @@
 import math
+from collections.abc import Sequence
 from uuid import uuid4
 
+import pytest
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
@@ -8,6 +10,7 @@ from substantiate.api.composition import _StoredHybrid
 from substantiate.domain.enums import Modality, SourceType
 from substantiate.domain.evidence import Evidence, Location, Source, content_hash
 from substantiate.retrieval.filters import Filters
+from substantiate.retrieval.interfaces import Hit
 from substantiate.storage.orm import EMBEDDING_DIMENSION
 from substantiate.storage.repositories import EvidenceRepository, SourceRepository
 
@@ -74,3 +77,68 @@ def test_empty_store_returns_no_hits(migrated_engine: Engine) -> None:
         _StoredHybrid(migrated_engine, embedder).retrieve("anything", Filters(), 5)
         == []
     )
+
+
+class ReverseReranker:
+    """Reverses the fused order, to show the reranker's order is the one returned."""
+
+    name = "reverse"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def rerank(self, query: str, candidates: Sequence[Hit], k: int) -> list[Hit]:
+        self.calls += 1
+        return list(reversed(candidates))[:k]
+
+
+def test_reranker_order_is_returned_when_one_is_given(migrated_engine: Engine) -> None:
+    with Session(migrated_engine) as db:
+        blog = _store(db, "A blog that restates the idea in other words.", 0)
+        lead = _store(db, "The transformer uses attention to process sequences.", 60)
+        db.commit()
+    embedder = FixedEmbedder({"transformer attention": _angle(0)})
+    reranker = ReverseReranker()
+
+    hits = _StoredHybrid(migrated_engine, embedder, reranker).retrieve(
+        "transformer attention", Filters(), 1
+    )
+
+    # Fusion puts the lead first; the reranker's reversed order puts the blog first.
+    assert reranker.calls == 1
+    assert [hit.evidence_id for hit in hits] == [blog.id]
+    assert lead.id != blog.id
+
+
+def test_a_failing_reranker_falls_back_to_the_fused_order(
+    migrated_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import substantiate.retrieval.rerank as rerank_module
+    from substantiate.api.composition import _LazyCrossEncoder
+
+    calls = {"built": 0}
+
+    class BrokenScorer:
+        def __init__(self, *, device: str) -> None:
+            calls["built"] += 1
+            raise RuntimeError("CUDA error: out of memory")
+
+    monkeypatch.setattr(rerank_module, "CrossEncoderScorer", BrokenScorer)
+    with Session(migrated_engine) as db:
+        _store(db, "A blog that restates the idea in other words.", 0)
+        lead = _store(db, "The transformer uses attention to process sequences.", 60)
+        db.commit()
+    embedder = FixedEmbedder({"transformer attention": _angle(0)})
+    reranker = _LazyCrossEncoder()
+
+    hits = _StoredHybrid(migrated_engine, embedder, reranker).retrieve(
+        "transformer attention", Filters(), 1
+    )
+    again = _StoredHybrid(migrated_engine, embedder, reranker).retrieve(
+        "transformer attention", Filters(), 1
+    )
+
+    # Fused order returned, failure not raised, model not retried.
+    assert [hit.evidence_id for hit in hits] == [lead.id]
+    assert [hit.evidence_id for hit in again] == [lead.id]
+    assert calls["built"] == 1

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 import httpx
+import structlog
 from fastapi import FastAPI
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
@@ -49,7 +50,7 @@ from substantiate.orchestration.work import EvidenceLoader
 from substantiate.retrieval.dense import DenseRetriever, QueryEmbedder
 from substantiate.retrieval.filters import Filters
 from substantiate.retrieval.hybrid import HybridConfig, HybridRetriever
-from substantiate.retrieval.interfaces import Hit, SearchResult, WebImage
+from substantiate.retrieval.interfaces import Hit, Reranker, SearchResult, WebImage
 from substantiate.retrieval.keyword import Bm25Retriever, IndexedEvidence
 from substantiate.retrieval.providers.arxiv import ArxivProvider
 from substantiate.retrieval.providers.base import CreditCap, ProviderError
@@ -87,6 +88,8 @@ MAX_IMAGE_BYTES = 5_000_000
 # passage could never make a strong answer.
 KNOWLEDGE_NEED = 2
 KNOWLEDGE_K = 5
+
+log = structlog.get_logger()
 
 
 if TYPE_CHECKING:
@@ -177,7 +180,7 @@ def _workers(
         limit=WEB_IMAGE_LIMIT,
     )
     live_web = web_worker(search=search, ingest=ingest, bounds=bounds)
-    stored = _StoredHybrid(engine, embedder)
+    stored = _StoredHybrid(engine, embedder, _lazy_reranker())
     return {
         "web": KnowledgeFirstWorker(
             retriever=stored,
@@ -207,20 +210,65 @@ def _workers(
     }
 
 
+class _LazyCrossEncoder:
+    """The cross-encoder, loaded on first use, on CPU.
+
+    The GPU is shared with the local model and the embedder (ADR 0004), so the
+    cross-encoder cannot always load there. It reads at most 30 pairs per lookup,
+    which is fast enough on CPU. If it still fails, the lookup keeps the fused
+    order: a missing reranker must not drop the claim's stored evidence.
+    """
+
+    name = "cross-encoder"
+
+    def __init__(self) -> None:
+        self._reranker: Reranker | None = None
+        self._failed = False
+
+    def rerank(self, query: str, candidates: Sequence[Hit], k: int) -> list[Hit]:
+        if self._failed:
+            return list(candidates)[:k]
+        try:
+            if self._reranker is None:
+                # Imported here: the ml group (torch) is optional.
+                from substantiate.retrieval.rerank import (
+                    CrossEncoderScorer,
+                    ScoringReranker,
+                )
+
+                self._reranker = ScoringReranker(CrossEncoderScorer(device="cpu"))
+            return self._reranker.rerank(query, candidates, k)
+        except Exception as error:
+            self._failed = True
+            log.warning("reranker_unavailable", error_type=type(error).__name__)
+            return list(candidates)[:k]
+
+
+@cache
+def _lazy_reranker() -> _LazyCrossEncoder:
+    return _LazyCrossEncoder()
+
+
 class _StoredHybrid:
     """Keyword (BM25) and dense search over the stored evidence, fused by rank.
 
     Dense alone ranked generic blog passages above the seeded Wikipedia passages
     that use the claim's own terms. Keyword search finds those terms, and RRF
-    keeps both signals. There is no reranker here, so the cost stays at two
-    searches plus one scan of the stored evidence.
+    keeps both signals. The cross-encoder then reads the query with each fused
+    candidate, and its order is the one used when one is given.
     """
 
     name = "hybrid"
 
-    def __init__(self, engine: Engine, embedder: QueryEmbedder) -> None:
+    def __init__(
+        self,
+        engine: Engine,
+        embedder: QueryEmbedder,
+        reranker: Reranker | None = None,
+    ) -> None:
         self._engine = engine
         self._embedder = embedder
+        self._reranker = reranker
 
     def retrieve(self, query: str, filters: Filters, k: int) -> list[Hit]:
         with Session(self._engine) as db:
@@ -246,9 +294,10 @@ class _StoredHybrid:
                 )
             ]
             retriever = HybridRetriever(
-                config=HybridConfig(use_rerank=False),
+                config=HybridConfig(use_rerank=self._reranker is not None),
                 keyword=Bm25Retriever(items),
                 dense=DenseRetriever(db, self._embedder),
+                reranker=self._reranker,
             )
             return retriever.retrieve(query, filters, k)
 

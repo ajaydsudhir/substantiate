@@ -20,7 +20,11 @@ def test_missing_search_key_reports_a_provider_error_without_the_key() -> None:
 
 
 def test_runner_builds_without_network_or_keys(migrated_engine: Engine) -> None:
-    settings = Settings(database_url="postgresql://u:p@localhost/substantiate_test")
+    # CPU: the build must not depend on the GPU being free.
+    settings = Settings(
+        database_url="postgresql://u:p@localhost/substantiate_test",
+        embedding_device="cpu",
+    )
 
     runner = build_run_investigation(settings, migrated_engine)
 

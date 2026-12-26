@@ -15,7 +15,7 @@ import sys
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from substantiate.api.composition import _StoredHybrid
+from substantiate.api.composition import _lazy_reranker, _StoredHybrid
 from substantiate.ingestion.embedding import SentenceTransformerEmbedder
 from substantiate.retrieval.filters import Filters
 from substantiate.settings import Settings
@@ -42,7 +42,9 @@ def main() -> int:
     embedder = SentenceTransformerEmbedder(device=settings.embedding_device)
 
     with Session(engine) as db:
-        hits = _StoredHybrid(engine, embedder).retrieve(query, Filters(), k)
+        hits = _StoredHybrid(engine, embedder, _lazy_reranker()).retrieve(
+            query, Filters(), k
+        )
         seeded_hits = 0
         for rank, hit in enumerate(hits, start=1):
             origin = db.scalar(
