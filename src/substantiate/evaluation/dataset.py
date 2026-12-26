@@ -8,6 +8,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from substantiate.domain.enums import Modality
+
 
 @dataclass(frozen=True)
 class GoldEvidence:
@@ -15,12 +17,14 @@ class GoldEvidence:
 
     `locator` names the place in the source (page, paragraph, table cell).
     `bbox` is (x0, y0, x1, y1) on the page image, when the dataset gives one.
+    `modality` is how the evidence is shown: text, table, figure or chart.
     """
 
     source_id: str
     locator: str | None = None
     text: str | None = None
     bbox: tuple[float, float, float, float] | None = None
+    modality: Modality = Modality.TEXT
 
     def __post_init__(self) -> None:
         if not self.source_id:

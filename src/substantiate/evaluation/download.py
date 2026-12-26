@@ -83,6 +83,25 @@ SPECS: dict[str, Spec] = {
         note="cc-by-sa-4.0; out of domain; parquet from the converted branch",
         revision="refs/convert/parquet",
     ),
+    "feverous": Spec(
+        "fever/feverous",
+        ("default/validation/*",),
+        gated=False,
+        note="cc-by-sa-3.0 (card); annotations follow Wikipedia terms too",
+        revision="refs/convert/parquet",
+    ),
+    "labbench": Spec(
+        "futurehouse/lab-bench",
+        ("FigQA/*", "TableQA/*"),
+        gated=False,
+        note="cc-by-sa-4.0; public part is about 80%; canary strings",
+    ),
+    "chartqapro": Spec(
+        "ahmed-masry/ChartQAPro",
+        ("data/*",),
+        gated=False,
+        note="mit (card); chart images stored in the parquet; out of domain",
+    ),
     "wikicontradict": Spec(
         "ibm-research/Wikipedia_contradict_benchmark",
         ("WikiContradict_dataset_v1_rag_qa.csv",),
