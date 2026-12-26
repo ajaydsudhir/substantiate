@@ -131,3 +131,24 @@ def test_to_claims_gives_each_claim_the_query_type_requirement() -> None:
     for claim in claims:
         assert Modality.CODE in claim.required_evidence.modalities
         assert claim.required_evidence.min_independent_sources == 1
+
+
+def test_sense_note_is_returned_and_defaults_to_empty() -> None:
+    reply = json.dumps(
+        {
+            "claims": [{"text": "x", "claim_type": "definition"}],
+            "sense_note": "transformer: read as an electrical device",
+        }
+    )
+    completer = ScriptedCompleter([reply, claims_reply("y")])
+    client = StructuredClient(completer=completer, models={Tier.CHEAP: CHEAP})
+
+    noted = decompose(
+        "What is a transformer?", QueryType.VERIFICATION, client=client, budget=budget()
+    )
+    plain = decompose(
+        "What is a transformer?", QueryType.VERIFICATION, client=client, budget=budget()
+    )
+
+    assert noted.output.sense_note == "transformer: read as an electrical device"
+    assert plain.output.sense_note == ""

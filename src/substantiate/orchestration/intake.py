@@ -66,8 +66,11 @@ def decompose_node(client: LLMClient) -> Node:
             query_type=query_type,
             investigation_id=state["investigation_id"],
         )
+        # The answer's gaps tell the reader which sense the claims assume.
+        note = result.output.sense_note.strip()
         return {
             "claims": claims,
+            "gaps": [f"sense: {note}"] if note else [],
             "generator_model": result.model,
             "spent": result.budget.spent,
             "trace": [

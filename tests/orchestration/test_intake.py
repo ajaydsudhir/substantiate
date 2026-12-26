@@ -99,3 +99,25 @@ def test_blank_query_is_refused_before_any_model_call() -> None:
     with pytest.raises(ValueError):
         interpret_node(client)(state)
     assert completer.calls == []
+
+
+def test_sense_note_becomes_an_answer_gap() -> None:
+    state = _state()
+    state["query_type"] = QueryType.COMPARISON
+    reply = (
+        '{"claims": [{"text": "Tool X is a device", "claim_type": "definition"}],'
+        ' "sense_note": "tool: read as a software library"}'
+    )
+    client, _ = _client([reply])
+    update = decompose_node(client)(state)
+
+    assert update["gaps"] == ["sense: tool: read as a software library"]
+
+
+def test_no_sense_note_adds_no_gap() -> None:
+    state = _state()
+    state["query_type"] = QueryType.COMPARISON
+    client, _ = _client([DECOMPOSE_REPLY])
+    update = decompose_node(client)(state)
+
+    assert update["gaps"] == []
