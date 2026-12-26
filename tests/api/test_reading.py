@@ -6,8 +6,16 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
+from sqlalchemy.orm import Session
 
 from substantiate.api.app import create_app
+from substantiate.domain.claims import Claim, EvidenceRelationship
+from substantiate.domain.enums import (
+    RelationshipType,
+    VerificationMethod,
+    VerificationStatus,
+)
+from substantiate.storage.session_repository import SessionRepository
 
 
 def _owner(seeded: dict[str, UUID]) -> dict[str, str]:
@@ -93,3 +101,66 @@ def test_unknown_ids_are_404(client: TestClient) -> None:
         ).status_code
         == 404
     )
+
+
+def _add_unsupported_claim(engine: Engine, seeded: dict[str, UUID]) -> UUID:
+    """A second claim whose only verdict contradicts its evidence: no support."""
+    claim = Claim(
+        id=uuid4(),
+        investigation_id=seeded["investigation"],
+        text="Tool X is free.",
+        claim_type="pricing",
+    )
+    verdict = EvidenceRelationship(
+        claim_id=claim.id,
+        evidence_id=seeded["evidence"],
+        relationship_type=RelationshipType.CONTRADICTS,
+        explanation="The passage says nothing about price.",
+        verification_method=VerificationMethod.MODEL,
+        verification_status=VerificationStatus.CONTRADICTED,
+        verifier_model="claude-haiku-5-5",
+        prompt_version="verify-v1",
+    )
+    with Session(engine) as db:
+        repo = SessionRepository(db)
+        repo.add_claim(claim)
+        repo.add_relationship(verdict)
+        db.commit()
+    return claim.id
+
+
+def test_answer_lists_each_claim_with_its_cited_evidence(
+    client: TestClient, seeded: dict[str, UUID]
+) -> None:
+    response = client.get(
+        f"/v1/investigations/{seeded['investigation']}", headers=_owner(seeded)
+    )
+
+    assert response.status_code == 200
+    [claim] = response.json()["claims"]
+    assert claim["id"] == str(seeded["claim"])
+    assert claim["text"] == "Tool X supports JSON output."
+    [item] = claim["evidence"]
+    assert item["evidence_id"] == str(seeded["evidence"])
+    assert item["excerpt"] == PASSAGE
+    assert item["origin"] == "doi:10.1000/tool-x"
+    assert item["source_type"] == "peer_reviewed_paper"
+    assert item["published_on"] == "2025-03-01"
+    assert item["credibility_tier"] == "primary"
+    assert item["relationship_type"] == "supports"
+    assert item["verification_status"] == "supported"
+    assert item["explanation"] == "The passage states it directly."
+
+
+def test_claim_without_support_is_marked_and_quotes_nothing(
+    migrated_engine: Engine, client: TestClient, seeded: dict[str, UUID]
+) -> None:
+    unsupported_id = _add_unsupported_claim(migrated_engine, seeded)
+
+    response = client.get(
+        f"/v1/investigations/{seeded['investigation']}", headers=_owner(seeded)
+    )
+
+    by_id = {claim["id"]: claim for claim in response.json()["claims"]}
+    assert by_id[str(unsupported_id)]["evidence"] == []
+    assert by_id[str(seeded["claim"])]["evidence"]

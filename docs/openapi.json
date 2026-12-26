@@ -1,6 +1,40 @@
 {
   "components": {
     "schemas": {
+      "AnswerClaimOut": {
+        "additionalProperties": false,
+        "description": "A claim of the answer. `evidence` is empty unless the claim is supported.",
+        "properties": {
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/CitedEvidenceOut"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "verification_status": {
+            "title": "Verification Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "verification_status",
+          "evidence"
+        ],
+        "title": "AnswerClaimOut",
+        "type": "object"
+      },
       "AskIn": {
         "additionalProperties": false,
         "properties": {
@@ -80,6 +114,77 @@
           "y1"
         ],
         "title": "BoundingBoxOut",
+        "type": "object"
+      },
+      "CitedEvidenceOut": {
+        "additionalProperties": false,
+        "description": "One supporting passage a claim cites, with the verdict that cites it.",
+        "properties": {
+          "credibility_tier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credibility Tier"
+          },
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "published_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published On"
+          },
+          "relationship_type": {
+            "title": "Relationship Type",
+            "type": "string"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          },
+          "verification_status": {
+            "title": "Verification Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "excerpt",
+          "origin",
+          "source_type",
+          "credibility_tier",
+          "published_on",
+          "relationship_type",
+          "verification_status",
+          "explanation"
+        ],
+        "title": "CitedEvidenceOut",
         "type": "object"
       },
       "ClaimOut": {
@@ -218,8 +323,9 @@
         "title": "ImageOut",
         "type": "object"
       },
-      "InvestigationOut": {
+      "InvestigationDetailOut": {
         "additionalProperties": false,
+        "description": "The investigation with its claims. Served by the read route, not the export.",
         "properties": {
           "answer": {
             "anyOf": [
@@ -242,6 +348,13 @@
               }
             ],
             "title": "Answer Status"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerClaimOut"
+            },
+            "title": "Claims",
+            "type": "array"
           },
           "cost_cap_usd": {
             "anyOf": [
@@ -340,9 +453,10 @@
           "spent_usd",
           "cost_cap_usd",
           "failure",
-          "created_at"
+          "created_at",
+          "claims"
         ],
-        "title": "InvestigationOut",
+        "title": "InvestigationDetailOut",
         "type": "object"
       },
       "JsonValue": {},
@@ -850,7 +964,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvestigationOut"
+                  "$ref": "#/components/schemas/InvestigationDetailOut"
                 }
               }
             },

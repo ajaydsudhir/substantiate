@@ -1,5 +1,6 @@
 """Request and response bodies. They are the public contract shown in OpenAPI."""
 
+from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
@@ -12,6 +13,7 @@ from substantiate.domain.investigation import InvestigationRecord, TraceEvent
 from substantiate.domain.sessions import ResearchSession
 from substantiate.ingestion.page_store import PAGE_RENDER_SCALE
 from substantiate.storage.views import EvidenceView
+from substantiate.verification.citation import SUPPORTING
 
 
 class _Out(BaseModel):
@@ -237,3 +239,68 @@ class EvidenceOut(_Out):
             ),
             image=image,
         )
+
+
+class CitedEvidenceOut(_Out):
+    """One supporting passage a claim cites, with the verdict that cites it."""
+
+    evidence_id: UUID
+    excerpt: str
+    origin: str
+    source_type: str
+    credibility_tier: str | None
+    published_on: date | None
+    relationship_type: str
+    verification_status: str
+    explanation: str
+
+    @classmethod
+    def of(
+        cls, relationship: EvidenceRelationship, view: EvidenceView
+    ) -> CitedEvidenceOut:
+        return cls(
+            evidence_id=view.evidence.id,
+            excerpt=view.evidence.content,
+            origin=view.source.origin,
+            source_type=view.source.source_type,
+            credibility_tier=view.source.credibility_tier,
+            published_on=view.source.published_on,
+            relationship_type=relationship.relationship_type.value,
+            verification_status=relationship.verification_status.value,
+            explanation=relationship.explanation,
+        )
+
+
+class AnswerClaimOut(_Out):
+    """A claim of the answer. `evidence` is empty unless the claim is supported."""
+
+    id: UUID
+    text: str
+    verification_status: str
+    evidence: list[CitedEvidenceOut]
+
+    @classmethod
+    def of(
+        cls,
+        claim: Claim,
+        relationships: list[EvidenceRelationship],
+        views: Mapping[UUID, EvidenceView],
+    ) -> AnswerClaimOut:
+        cited = [
+            CitedEvidenceOut.of(relationship, views[relationship.evidence_id])
+            for relationship in relationships
+            if relationship.verification_status in SUPPORTING
+            and relationship.evidence_id in views
+        ]
+        return cls(
+            id=claim.id,
+            text=claim.text,
+            verification_status=claim.verification_status.value,
+            evidence=cited,
+        )
+
+
+class InvestigationDetailOut(InvestigationOut):
+    """The investigation with its claims. Served by the read route, not the export."""
+
+    claims: list[AnswerClaimOut]

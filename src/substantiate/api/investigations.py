@@ -11,8 +11,14 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from substantiate.api.deps import Now
-from substantiate.api.schemas import AskIn, AskOut, InvestigationOut
+from substantiate.api.deps import DbSession, Now
+from substantiate.api.schemas import (
+    AnswerClaimOut,
+    AskIn,
+    AskOut,
+    InvestigationDetailOut,
+    InvestigationOut,
+)
 from substantiate.api.service import (
     DailyCapReached,
     InvestigationService,
@@ -21,6 +27,8 @@ from substantiate.api.service import (
 )
 from substantiate.domain.investigation import InvestigationRecord
 from substantiate.storage.session_repository import SessionRepository
+from substantiate.storage.views import EvidenceView, evidence_view
+from substantiate.verification.citation import SUPPORTING
 
 router = APIRouter(tags=["investigations"])
 
@@ -98,9 +106,30 @@ Found = Annotated[InvestigationRecord, Depends(require_investigation)]
 
 
 @router.get("/investigations/{investigation_id}")
-def get_investigation(record: Found, request: Request) -> InvestigationOut:
+def get_investigation(
+    record: Found, request: Request, db: DbSession
+) -> InvestigationDetailOut:
     cap: Decimal | None = request.app.state.cost_cap_usd
-    return InvestigationOut.of(record, cost_cap_usd=cap)
+    base = InvestigationOut.of(record, cost_cap_usd=cap)
+    return InvestigationDetailOut(
+        **base.model_dump(), claims=_answer_claims(db, record)
+    )
+
+
+def _answer_claims(db: Session, record: InvestigationRecord) -> list[AnswerClaimOut]:
+    """Each claim with its supporting passages. Evidence is read once per passage."""
+    pairs = SessionRepository(db).list_claims(record.investigation.id)
+    views: dict[UUID, EvidenceView] = {}
+    for _, verdicts in pairs:
+        for verdict in verdicts:
+            if verdict.verification_status not in SUPPORTING:
+                continue
+            if verdict.evidence_id in views:
+                continue
+            view = evidence_view(db, verdict.evidence_id)
+            if view is not None:
+                views[verdict.evidence_id] = view
+    return [AnswerClaimOut.of(claim, verdicts, views) for claim, verdicts in pairs]
 
 
 def _progress(record: InvestigationRecord) -> dict[str, object]:
