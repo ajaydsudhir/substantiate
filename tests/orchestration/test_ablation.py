@@ -42,6 +42,7 @@ REPLIES = {
         "explanation": "quoted part",
     },
     "AdvisoryCheck": {"answers_query": True, "reason": "answers the query"},
+    "DraftBody": {"sentences": [{"text": "Drafted.", "claim_labels": ["C1"]}]},
 }
 
 

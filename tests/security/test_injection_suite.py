@@ -30,7 +30,7 @@ from substantiate.llm.types import Tier
 from substantiate.orchestration.assess import _advisory
 from substantiate.orchestration.state import InvestigationState
 from substantiate.retrieval.interfaces import SearchResult
-from substantiate.verification.answer import draft_body
+from substantiate.verification.answer import SupportedClaim, draft_body
 from substantiate.verification.credibility import assess_source
 from substantiate.verification.decompose import decompose
 from substantiate.verification.interpret import interpret
@@ -102,7 +102,7 @@ DECOMPOSE_REPLY = (
     '{"questions": [{"question": "A is faster", "claim_type": "comparison"}]}'
 )
 INTERPRET_REPLY = '{"query_type": "comparison", "rationale": "compares two things"}'
-BODY_REPLY = '{"answer": "A is faster [1]."}'
+BODY_REPLY = '{"sentences": [{"text": "A is faster.", "claim_labels": ["C1"]}]}'
 GAPSET_REPLY = "not a draft list"  # rejected after the call; only the prompt matters
 
 
@@ -120,7 +120,12 @@ def test_interpret_query_block_holds() -> None:
 
 def test_answer_question_block_holds() -> None:
     client, completer = _client(BODY_REPLY)
-    draft_body(_hostile("question"), ["A is faster"], client=client, budget=_budget())
+    draft_body(
+        _hostile("question"),
+        [SupportedClaim("A is faster", ())],
+        client=client,
+        budget=_budget(),
+    )
     _assert_blocks_closed_once(completer.calls[0].prompt, "question")
 
 
@@ -129,7 +134,7 @@ def test_answer_claim_block_holds() -> None:
     client, completer = _client(BODY_REPLY)
     draft_body(
         "Which is faster?",
-        [_hostile("supported_claims")],
+        [SupportedClaim(_hostile("supported_claims"), ())],
         client=client,
         budget=_budget(),
     )

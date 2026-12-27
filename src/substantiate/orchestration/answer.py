@@ -1,15 +1,16 @@
-"""Answer node: the status rule names the answer; each sentence cites verified evidence.
+"""Answer node: the status rule names the answer; the body cites verified evidence.
 
-The answer is built from the claims, not drafted by a model. Each claim becomes one
-sentence that cites exactly the evidence that supports it. A claim with no support is
-flagged as uncited and left out of the body. The citation check runs on every
-sentence, and its result feeds the draft check, so the sufficiency rule and the status
-use real citations instead of the placeholders the assess node uses. A model-drafted
-body would need a structured draft that names its citations;
-verification.answer.draft_body returns free text, so it is not used.
+The body is drafted by the strong tier from the supported claims only, with their
+evidence excerpts. Each drafted sentence names its claims, and a sentence is kept
+only if every claim it names is supported and cited. If drafting fails, or no
+sentence survives, the body is the supported claim texts in order, with no model
+prose. The status statement and the gap list are fixed text.
+
+The citation check of every claim feeds the draft check, so the sufficiency rule and
+the status use real citations instead of the placeholders the assess node uses.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -17,24 +18,126 @@ from uuid import UUID
 
 from substantiate.domain.answer_confidence import answer_confidence
 from substantiate.domain.answer_status import answer_status
+from substantiate.domain.budget import BudgetExceeded, Usage
+from substantiate.domain.claims import Claim
 from substantiate.domain.investigation import Stage
 from substantiate.domain.sufficiency import (
     DraftCheck,
     SufficiencyState,
     assess_sufficiency,
 )
+from substantiate.llm.types import LLMClient, LLMError
 from substantiate.orchestration.assess import SUPPORTING, claim_state, loop_state
 from substantiate.orchestration.intake import Node, trace_event
-from substantiate.orchestration.state import InvestigationState
-from substantiate.verification.answer import compose
+from substantiate.orchestration.state import (
+    BudgetExhausted,
+    InvestigationState,
+    remaining,
+)
+from substantiate.orchestration.work import EvidenceLoader
+from substantiate.verification.answer import (
+    DraftBody,
+    SupportedClaim,
+    claim_label,
+    compose,
+    draft_body,
+)
 from substantiate.verification.citation import (
     AnswerClaim,
     check_citations,
     verified_pairs,
 )
 
+EXCERPTS_PER_CLAIM = 3
+EXCERPT_CHARS = 600
 
-def answer_node(*, today: Callable[[], date]) -> Node:
+
+def _valid_sentences(
+    draft: DraftBody,
+    accepted: Sequence[Claim],
+    cited: dict[UUID, list[UUID]],
+) -> list[str]:
+    """Drafted sentences whose named claims are all accepted and cited (citation check).
+
+    A sentence with an unknown label, or naming any claim without verified support,
+    is dropped whole: a partly supported sentence would state more than its evidence.
+    """
+    by_label = {claim_label(index): claim for index, claim in enumerate(accepted)}
+    supported = frozenset(
+        (claim.id, evidence_id) for claim in accepted for evidence_id in cited[claim.id]
+    )
+    kept: list[str] = []
+    for sentence in draft.sentences:
+        named = [by_label.get(label) for label in sentence.claim_labels]
+        if any(claim is None for claim in named):
+            continue
+        if all(
+            check_citations(
+                [
+                    AnswerClaim(
+                        text=sentence.text,
+                        claim_id=claim.id,
+                        cited_evidence=tuple(cited[claim.id]),
+                    )
+                ],
+                supported,
+            ).ok
+            for claim in named
+            if claim is not None
+        ):
+            kept.append(sentence.text)
+    return kept
+
+
+def _draft(
+    state: InvestigationState,
+    *,
+    client: LLMClient,
+    load: EvidenceLoader,
+    accepted: Sequence[Claim],
+    cited: dict[UUID, list[UUID]],
+) -> tuple[str | None, list[str], Usage]:
+    """The drafted body, or None with a gap that says why the template is used."""
+    if not accepted:
+        return None, [], Usage()
+    try:
+        share = remaining(state)
+    except BudgetExhausted:
+        return None, ["answer drafting skipped: budget used up"], Usage()
+
+    loaded = load(list({eid for claim in accepted for eid in cited[claim.id]}))
+    supported = [
+        SupportedClaim(
+            text=claim.text,
+            excerpts=tuple(
+                loaded[eid][0].content[:EXCERPT_CHARS]
+                for eid in cited[claim.id][:EXCERPTS_PER_CLAIM]
+                if eid in loaded
+            ),
+        )
+        for claim in accepted
+    ]
+    try:
+        result = draft_body(state["query"], supported, client=client, budget=share)
+    except (LLMError, BudgetExceeded) as error:
+        # Money a failed call spent still counts; the template body is used instead.
+        spent = (
+            error.budget.spent.since(share.spent)
+            if error.budget is not None
+            else Usage()
+        )
+        return None, ["answer drafting failed: template body used"], spent
+
+    spent = result.budget.spent.since(share.spent)
+    sentences = _valid_sentences(result.output, accepted, cited)
+    if not sentences:
+        return None, ["drafted answer had no valid sentence: template body used"], spent
+    return "\n".join(sentences), [], spent
+
+
+def answer_node(
+    *, today: Callable[[], date], client: LLMClient, load: EvidenceLoader
+) -> Node:
     def node(state: InvestigationState) -> dict[str, Any]:
         when = today()
         relationships = list(state.get("relationships", []))
@@ -71,10 +174,15 @@ def answer_node(*, today: Callable[[], date]) -> Node:
         )
         decision = assess_sufficiency(sufficiency)
         status = answer_status(sufficiency, decision)
-        body = "\n".join(sentence.text for sentence in sentences) or None
+        accepted = [c for c in claims if c.id in cited]
+        drafted, draft_gaps, spent = _draft(
+            state, client=client, load=load, accepted=accepted, cited=cited
+        )
+        template = "\n".join(sentence.text for sentence in sentences) or None
+        body = drafted if drafted is not None else template
         # The answer discloses what the run could not do: failed workers, skipped
         # checks, and a budget used up before the loop could finish.
-        gaps = [*decision.gaps, *state.get("gaps", [])]
+        gaps = [*decision.gaps, *state.get("gaps", []), *draft_gaps]
         if sufficiency.loop.budget_exhausted:
             gaps.append("investigation budget used up before the answer")
 
@@ -83,6 +191,7 @@ def answer_node(*, today: Callable[[], date]) -> Node:
             "answer": compose(status, body, gaps),
             "answer_claim_ids": [c.id for c in claims if c.id in cited],
             "answer_confidence": answer_confidence(sufficiency.claims, len(gaps)).value,
+            "spent": spent,
             "trace": [
                 trace_event(
                     state,
@@ -90,6 +199,7 @@ def answer_node(*, today: Callable[[], date]) -> Node:
                     {
                         "status": status.value,
                         "sentences": len(sentences),
+                        "drafted": drafted is not None,
                         "citations_ok": citations.ok,
                         "gaps": len(gaps),
                     },

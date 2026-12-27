@@ -8,7 +8,12 @@ from substantiate.domain.enums import AnswerStatus
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.fake import ScriptedCompleter
 from substantiate.llm.types import Tier
-from substantiate.verification.answer import STATEMENTS, compose, draft_body
+from substantiate.verification.answer import (
+    STATEMENTS,
+    SupportedClaim,
+    compose,
+    draft_body,
+)
 
 STRONG = ("anthropic/claude-haiku-5-5",)
 
@@ -52,19 +57,23 @@ def test_statements_do_not_claim_more_than_the_status() -> None:
 
 
 def test_draft_uses_only_the_supported_claims_on_the_strong_tier() -> None:
-    completer = ScriptedCompleter([json.dumps({"answer": "Yes, it does."})])
+    reply = {"sentences": [{"text": "Yes, it does.", "claim_labels": ["C1"]}]}
+    completer = ScriptedCompleter([json.dumps(reply)])
     client = StructuredClient(completer=completer, models={Tier.STRONG: STRONG})
 
     result = draft_body(
         "Does tool X support JSON?",
-        ["Tool X supports JSON output."],
+        [SupportedClaim("Tool X supports JSON output.", ("It accepts JSON output.",))],
         client=client,
         budget=budget(),
     )
 
-    assert result.output.answer == "Yes, it does."
+    assert result.output.sentences[0].text == "Yes, it does."
+    assert result.output.sentences[0].claim_labels == ["C1"]
     assert completer.calls[0].model == STRONG[0]
-    assert "- Tool X supports JSON output." in completer.calls[0].prompt
+    prompt = completer.calls[0].prompt
+    assert "C1: Tool X supports JSON output." in prompt
+    assert "<excerpt>It accepts JSON output.</excerpt>" in prompt
 
 
 def test_draft_refuses_to_run_without_supported_claims() -> None:

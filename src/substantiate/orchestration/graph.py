@@ -153,7 +153,7 @@ def build_graph(
         _add_node(graph, INVESTIGATE_NODE, investigate_node(workers["web"]))
     if refresh_on:
         _add_node(graph, REFRESH_NODE, refresh_node(workers["web"]))
-    _add_node(graph, ANSWER_NODE, answer_node(today=today))
+    _add_node(graph, ANSWER_NODE, answer_node(today=today, client=client, load=load))
 
     graph.add_edge(START, "interpret")
     graph.add_edge("interpret", "decompose")

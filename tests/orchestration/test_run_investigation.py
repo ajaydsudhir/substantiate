@@ -39,6 +39,9 @@ DECOMPOSE = (
 )
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claim answers the query"}'
+DRAFT = (
+    '{"sentences": [{"text": "Tool X supports JSON output.", "claim_labels": ["C1"]}]}'
+)
 LIMITS = Limits(
     max_tokens=1_000_000,
     max_cost_usd=Decimal("10"),
@@ -115,7 +118,16 @@ def test_two_independent_sources_run_end_to_end_to_a_strong_answer() -> None:
     second, second_facts = _item(PASSAGE_2, "doi:10.1000/tool-x-docs")
     # interpret, decompose, two cheap verdicts per pair (both orders), advisory
     client, completer = _client(
-        [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, SUPPORTS, SUPPORTS, ADVISORY_YES]
+        [
+            INTERPRET,
+            DECOMPOSE,
+            SUPPORTS,
+            SUPPORTS,
+            SUPPORTS,
+            SUPPORTS,
+            ADVISORY_YES,
+            DRAFT,
+        ]
     )
     graph = build_graph(
         client=client,
@@ -130,7 +142,7 @@ def test_two_independent_sources_run_end_to_end_to_a_strong_answer() -> None:
     assert result.answer.startswith("Verified:")
     assert CLAIM in result.answer
     assert result.claims[0].verification_status is VerificationStatus.SUPPORTED
-    assert len(completer.calls) == 7  # every scripted reply was used
+    assert len(completer.calls) == 8  # every scripted reply was used
     stages = {event.stage for event in result.trace}
     assert {
         Stage.INTERPRET,
@@ -146,7 +158,7 @@ def test_two_independent_sources_run_end_to_end_to_a_strong_answer() -> None:
 def test_one_source_stops_after_the_round_that_found_nothing_new() -> None:
     # The verification query needs two independent sources; one is found.
     only, facts = _item(PASSAGE, "doi:10.1000/tool-x-paper")
-    client, _ = _client([INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS])
+    client, _ = _client([INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, DRAFT])
     graph = build_graph(
         client=client,
         workers=_workers((only.id,), ()),
@@ -189,6 +201,7 @@ def test_streamed_run_reports_each_stage_and_matches_the_plain_run() -> None:
     second, second_facts = _item(PASSAGE_2, "doi:10.1000/tool-x-docs")
     replies = [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, SUPPORTS, SUPPORTS]
     replies.append(ADVISORY_YES)
+    replies.append(DRAFT)
 
     def build():
         client, _ = _client(list(replies))
@@ -241,7 +254,16 @@ def test_visual_worker_runs_for_every_claim_and_its_finding_is_verified() -> Non
         "Table 2: context window 8k", "doi:10.1000/tool-x-docs"
     )
     text_client, text_completer = _client(
-        [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, SUPPORTS, SUPPORTS, ADVISORY_YES]
+        [
+            INTERPRET,
+            DECOMPOSE,
+            SUPPORTS,
+            SUPPORTS,
+            SUPPORTS,
+            SUPPORTS,
+            ADVISORY_YES,
+            DRAFT,
+        ]
     )
     vision_completer = ScriptedCompleter(
         ['{"relevant": true, "reading": "context window 8k", "bbox": null}']
@@ -271,5 +293,5 @@ def test_visual_worker_runs_for_every_claim_and_its_finding_is_verified() -> Non
 
     assert len(vision_completer.calls) == 1  # the visual worker ran on the claim
     assert vision_completer.calls[0].image_count == 1
-    assert len(text_completer.calls) == 7  # every scripted text reply was used
+    assert len(text_completer.calls) == 8  # every scripted text reply was used
     assert result.answer_status is AnswerStatus.STRONG

@@ -25,6 +25,7 @@ DECOMPOSE = (
 )
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claim answers the query"}'
+DRAFT = '{"sentences": [{"text": "Drafted answer.", "claim_labels": ["C1"]}]}'
 LIMITS = Limits(
     max_tokens=1_000_000,
     max_cost_usd=Decimal("10"),
@@ -74,7 +75,16 @@ def test_b5_uses_separate_workers_and_answers_the_fixture() -> None:
     second, second_facts = _item("Tool X manual lists JSON.", "doi:10.1000/docs")
     table = {first.id: (first, first_facts), second.id: (second, second_facts)}
     completer = ScriptedCompleter(
-        [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, SUPPORTS, SUPPORTS, ADVISORY_YES]
+        [
+            INTERPRET,
+            DECOMPOSE,
+            SUPPORTS,
+            SUPPORTS,
+            SUPPORTS,
+            SUPPORTS,
+            ADVISORY_YES,
+            DRAFT,
+        ]
     )
     client = StructuredClient(
         completer=completer,
@@ -97,5 +107,5 @@ def test_b5_uses_separate_workers_and_answers_the_fixture() -> None:
 
     assert variant.name == "B5"
     assert result.text.startswith("Verified:")
-    assert len(completer.calls) == 7
+    assert len(completer.calls) == 8
     assert web.calls == 1  # one round of search; no contradiction investigation

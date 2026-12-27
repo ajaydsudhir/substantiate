@@ -36,6 +36,9 @@ INTERPRET = '{"query_type": "verification", "rationale": "checks a capability"}'
 DECOMPOSE = f'{{"questions": [{{"question": "{CLAIM}", "claim_type": "capability"}}]}}'
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claim answers the query"}'
+DRAFT = (
+    '{"sentences": [{"text": "Tool X supports JSON output.", "claim_labels": ["C1"]}]}'
+)
 LIMITS = Limits(
     max_tokens=1_000_000,
     max_cost_usd=Decimal("10"),
@@ -171,7 +174,7 @@ def test_github_follow_up_searches_a_claim_that_earlier_evidence_supports() -> N
     }
     scholarly = GitHubScholarly(new_repo.id)
     completer = ScriptedCompleter(
-        [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, ADVISORY_YES]
+        [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, ADVISORY_YES, DRAFT]
     )
     client = StructuredClient(
         completer=completer,

@@ -41,7 +41,9 @@ TWO_CLAIMS = (
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
 CONTRADICTS = '{"relationship_type": "contradicts", "explanation": "quoted part"}'
 DOES_NOT = '{"relationship_type": "does_not_address", "explanation": "off topic"}'
+DRAFT = '{"sentences": [{"text": "Drafted answer.", "claim_labels": ["C1"]}]}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claims answer the query"}'
+DRAFT = '{"sentences": [{"text": "Drafted answer.", "claim_labels": ["C1"]}]}'
 LIMITS = Limits(
     max_tokens=1_000_000,
     max_cost_usd=Decimal("10"),
@@ -104,7 +106,7 @@ def _run(
 ) -> AnswerStatus:
     table = {item.evidence.id: (item.evidence, item.facts) for item in items}
     client = StructuredClient(
-        completer=ScriptedCompleter(replies),
+        completer=ScriptedCompleter([*replies, DRAFT]),
         models={Tier.CHEAP: CHEAP, Tier.STRONG: STRONG},
         max_attempts=1,
     )
@@ -126,7 +128,16 @@ def _strong() -> AnswerStatus:
     first = _item("Tool X returns JSON.", "doi:10.1000/paper")
     second = _item("Tool X manual lists JSON.", "doi:10.1000/docs")
     return _run(
-        [INTERPRET, ONE_CLAIM, SUPPORTS, SUPPORTS, SUPPORTS, SUPPORTS, ADVISORY_YES],
+        [
+            INTERPRET,
+            ONE_CLAIM,
+            SUPPORTS,
+            SUPPORTS,
+            SUPPORTS,
+            SUPPORTS,
+            ADVISORY_YES,
+            DRAFT,
+        ],
         [first, second],
         web=(first.evidence.id,),
         scholarly=(second.evidence.id,),

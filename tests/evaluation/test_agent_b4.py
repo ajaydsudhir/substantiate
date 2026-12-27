@@ -32,6 +32,7 @@ DECOMPOSE = (
 )
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claim answers the query"}'
+DRAFT = '{"sentences": [{"text": "Drafted answer.", "claim_labels": ["C1"]}]}'
 LIMITS = Limits(
     max_tokens=1_000_000,
     max_cost_usd=Decimal("10"),
@@ -82,7 +83,16 @@ def _fixture() -> tuple[AgentVariant, ScriptedCompleter, Budget]:
     second, second_facts = _item("Tool X manual lists JSON.", "doi:10.1000/docs")
     table = {first.id: (first, first_facts), second.id: (second, second_facts)}
     completer = ScriptedCompleter(
-        [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, SUPPORTS, SUPPORTS, ADVISORY_YES]
+        [
+            INTERPRET,
+            DECOMPOSE,
+            SUPPORTS,
+            SUPPORTS,
+            SUPPORTS,
+            SUPPORTS,
+            ADVISORY_YES,
+            DRAFT,
+        ]
     )
     client = StructuredClient(
         completer=completer,
@@ -107,7 +117,7 @@ def test_b4_answers_the_fixture_question_and_charges_the_run() -> None:
     assert result.text.startswith("Verified:")
     assert result.budget.spent.calls > 0
     assert result.budget.spent.cost_usd > 0
-    assert len(completer.calls) == 7  # every scripted reply was used
+    assert len(completer.calls) == 8  # every scripted reply was used
 
 
 def test_b4_stops_with_budget_exceeded_when_nothing_is_left() -> None:

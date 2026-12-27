@@ -23,7 +23,9 @@ DECOMPOSE = (
     '{"questions": [{"question": "Tool X supports JSON output.", '
     '"claim_type": "capability"}]}'
 )
+DRAFT = '{"sentences": [{"text": "Drafted answer.", "claim_labels": ["C1"]}]}'
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
+DRAFT = '{"sentences": [{"text": "Drafted answer.", "claim_labels": ["C1"]}]}'
 CONTRADICTS = '{"relationship_type": "contradicts", "explanation": "quoted part"}'
 LIMITS = Limits(
     max_tokens=1_000_000,
@@ -79,7 +81,7 @@ def test_b6_investigates_a_contradiction_and_says_so_in_the_answer() -> None:
     # Pair 1 supports (two orders), pair 2 contradicts (two orders). The investigate
     # search returns the same two sources, so it adds no new verdict to check.
     completer = ScriptedCompleter(
-        [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, CONTRADICTS, CONTRADICTS]
+        [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, CONTRADICTS, CONTRADICTS, DRAFT]
     )
     client = StructuredClient(
         completer=completer,
@@ -106,4 +108,4 @@ def test_b6_investigates_a_contradiction_and_says_so_in_the_answer() -> None:
     # Round one searches with web and scholarly; the investigation adds one web search.
     assert web.calls == 2
     assert scholarly.calls == 1
-    assert len(completer.calls) == 6  # the investigation added no verification call
+    assert len(completer.calls) == 7  # the investigation added no verification call

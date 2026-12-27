@@ -1,7 +1,10 @@
+import re
 from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import uuid4
+
+from pydantic import BaseModel
 
 from substantiate.domain.budget import Limits, Usage
 from substantiate.domain.claims import Claim, EvidenceRelationship, TemporalScope
@@ -13,6 +16,7 @@ from substantiate.domain.enums import (
     VerificationStatus,
 )
 from substantiate.domain.investigation import Stage
+from substantiate.llm.types import LLMResult, MalformedOutputError
 from substantiate.orchestration.answer import answer_node
 from substantiate.orchestration.state import (
     InvestigationState,
@@ -93,8 +97,27 @@ def _state(
     return state
 
 
-def _answer(state: InvestigationState) -> dict[str, Any]:
-    return answer_node(today=lambda: TODAY)(state)
+class EchoDrafter:
+    """Fake strong tier: one sentence per claim label, restating that claim's text."""
+
+    def __init__(self) -> None:
+        self.prompts: list[str] = []
+
+    def generate(
+        self, *, prompt: str, schema: type[BaseModel], tier: Any, budget: Any, images=()
+    ):
+        self.prompts.append(prompt)
+        labels = re.findall(r"^(C\d+): (.+)$", prompt, flags=re.MULTILINE)
+        sentences = [{"text": text, "claim_labels": [label]} for label, text in labels]
+        output = schema.model_validate({"sentences": sentences})
+        return LLMResult(
+            output=output, model="fake/strong", usage=Usage(), budget=budget
+        )
+
+
+def _answer(state: InvestigationState, client: Any = None) -> dict[str, Any]:
+    drafter = client or EchoDrafter()
+    return answer_node(today=lambda: TODAY, client=drafter, load=lambda ids: {})(state)
 
 
 def test_supported_claim_with_a_primary_recent_source_is_strong() -> None:
@@ -230,6 +253,7 @@ def test_trace_event_records_status_citations_and_zero_cost() -> None:
     assert event.decision == {
         "status": "strong",
         "sentences": 1,
+        "drafted": True,
         "citations_ok": True,
         "gaps": 0,
     }
@@ -317,3 +341,85 @@ def test_answer_confidence_is_high_for_a_well_supported_answer() -> None:
     )
 
     assert _answer(state)["answer_confidence"] == "high"
+
+
+class ScriptedDrafter:
+    """Fake strong tier that returns a fixed draft, or raises, and records prompts."""
+
+    def __init__(self, reply: dict[str, Any] | Exception) -> None:
+        self.reply = reply
+        self.prompts: list[str] = []
+
+    def generate(
+        self, *, prompt: str, schema: type[BaseModel], tier: Any, budget: Any, images=()
+    ):
+        self.prompts.append(prompt)
+        if isinstance(self.reply, Exception):
+            raise self.reply
+        output = schema.model_validate(self.reply)
+        return LLMResult(
+            output=output, model="fake/strong", usage=Usage(), budget=budget
+        )
+
+
+def _accepted_and_weak_state() -> tuple[InvestigationState, Claim, Claim]:
+    evidence = uuid4()
+    good = _claim(VerificationStatus.SUPPORTED, text="claim one")
+    weak = _claim(VerificationStatus.INSUFFICIENT, text="secret unaccepted claim")
+    state = _state(
+        [good, weak],
+        [_verdict(good, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, RECENT)},
+        outcome="continue",
+    )
+    return state, good, weak
+
+
+def test_unaccepted_claim_text_never_reaches_the_drafting_prompt() -> None:
+    state, _, _ = _accepted_and_weak_state()
+    drafter = ScriptedDrafter({"sentences": [{"text": "x", "claim_labels": ["C1"]}]})
+
+    _answer(state, drafter)
+
+    assert "claim one" in drafter.prompts[0]
+    assert "secret unaccepted claim" not in drafter.prompts[0]
+
+
+def test_sentence_naming_no_accepted_claim_is_removed() -> None:
+    state, _, _ = _accepted_and_weak_state()
+    drafter = ScriptedDrafter(
+        {
+            "sentences": [
+                {"text": "Kept sentence.", "claim_labels": ["C1"]},
+                {"text": "Removed sentence.", "claim_labels": ["C2"]},
+            ]
+        }
+    )
+
+    update = _answer(state, drafter)
+
+    assert "Kept sentence." in update["answer"]
+    assert "Removed sentence." not in update["answer"]
+
+
+def test_failing_drafter_falls_back_to_the_claim_texts_and_says_so() -> None:
+    state, _, _ = _accepted_and_weak_state()
+    drafter = ScriptedDrafter(MalformedOutputError("bad reply"))
+
+    update = _answer(state, drafter)
+
+    assert "claim one" in update["answer"]
+    assert "answer drafting failed: template body used" in update["answer"]
+    assert update["trace"][0].decision["drafted"] is False
+
+
+def test_status_statement_is_fixed_whatever_the_draft_says() -> None:
+    state, _, _ = _accepted_and_weak_state()
+    drafter = ScriptedDrafter(
+        {"sentences": [{"text": "Certainly true.", "claim_labels": ["C1"]}]}
+    )
+
+    update = _answer(state, drafter)
+
+    assert update["answer_status"] == "insufficient"
+    assert update["answer"].startswith("Insufficient:")
