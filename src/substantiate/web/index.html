@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Substantiate</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Substantiate</h1>
+      <p class="intro">
+        Ask a question. Each claim in the answer is checked against the sources, and
+        every verdict links to the excerpt and page it rests on.
+      </p>
+      <details id="keys">
+        <summary>Access key and provider keys (kept in this browser tab only)</summary>
+        <label>Access key
+          <input id="access-key" type="password" autocomplete="off" />
+        </label>
+        <label>OpenAI key
+          <input id="key-openai" type="password" autocomplete="off" />
+        </label>
+        <label>Anthropic key
+          <input id="key-anthropic" type="password" autocomplete="off" />
+        </label>
+        <label>Gemini key
+          <input id="key-gemini" type="password" autocomplete="off" />
+        </label>
+        <label>Tavily key
+          <input id="key-tavily" type="password" autocomplete="off" />
+        </label>
+        <button id="save-keys" type="button">Save for this tab</button>
+        <p class="note" id="keys-note">Keys are sent with each question and never stored on the server.</p>
+      </details>
+    </header>
+
+    <main>
+      <section id="chat-panel">
+        <div id="chat" aria-live="polite"></div>
+        <form id="ask-form">
+          <textarea id="question" rows="2" maxlength="500" placeholder="Ask a question"></textarea>
+          <div class="controls">
+            <label>Source
+              <select id="source">
+                <option value="all">All</option>
+                <option value="github">GitHub repositories</option>
+                <option disabled>Papers (future work)</option>
+                <option disabled>Documents (future work)</option>
+              </select>
+            </label>
+            <label class="inline">
+              <input id="low-cost" type="checkbox" /> Low-cost mode
+            </label>
+            <button id="ask" type="submit" class="primary">Ask</button>
+          </div>
+        </form>
+        <div id="banner" class="banner" hidden>Low-cost mode: cheap models, lower limits.</div>
+        <div class="bar">
+          <span>Status: <strong id="status-value">none</strong></span>
+          <span>Confidence: <strong id="confidence-value">none</strong></span>
+          <span>Cost: <strong id="cost-value">0 / 0 USD</strong>
+            <meter id="cost-meter" min="0" max="1" value="0"></meter>
+          </span>
+        </div>
+        <ul id="gaps"></ul>
+      </section>
+
+      <section id="side-panel">
+        <h2>Claims</h2>
+        <ul id="claims"></ul>
+        <h2>Evidence</h2>
+        <div id="evidence" class="evidence"></div>
+        <h2>Trace</h2>
+        <ol id="trace"></ol>
+      </section>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

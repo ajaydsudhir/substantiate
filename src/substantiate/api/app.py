@@ -4,6 +4,7 @@ import threading
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from decimal import Decimal
+from pathlib import Path
 from typing import cast
 
 from fastapi import APIRouter, Depends, FastAPI, Request
@@ -11,6 +12,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
 
 from substantiate.api.deps import utc_now
@@ -47,6 +49,9 @@ def _health_router() -> APIRouter:
         return {"status": "ok"}
 
     return router
+
+
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 
 async def _validation_error(_request: Request, error: Exception) -> JSONResponse:
@@ -136,4 +141,7 @@ def create_app(
     app.include_router(investigations_router, prefix=API_PREFIX, dependencies=guarded)
     app.include_router(reading_router, prefix=API_PREFIX, dependencies=guarded)
     app.include_router(export_router, prefix=API_PREFIX, dependencies=guarded)
+    # The chat frontend (step 262). Static files only: the page holds no secret, and
+    # every data call it makes carries X-API-Key.
+    app.mount("/app", StaticFiles(directory=WEB_DIR, html=True), name="web")
     return app
