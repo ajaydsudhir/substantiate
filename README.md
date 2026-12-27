@@ -80,6 +80,8 @@ Follow-up questions are supported within a session, which keeps its claims, evid
 
 ## Approach
 
+The system does not answer from the model's memory. For each query it first looks for evidence in its knowledge base and on the web, ingests the relevant sources, and checks whether the evidence is enough to answer. Only then does it draft the answer. Each claim in the answer links to the source passages it was drafted from. If the evidence is not enough, the answer says what could not be established.
+
 An orchestrator agent runs a fixed investigation lifecycle and makes evidence-aware decisions inside it. Three bounded worker agents search for evidence:
 
 - a web worker that finds and fetches original sources,
@@ -126,7 +128,7 @@ Search is used to discover sources. Important claims are checked against the ret
 | Insufficient | What cannot be established |
 | None | A statement that no reliable answer can be given |
 
-The system does not report invented confidence scores. Every answer comes with an inspectable investigation record. In this version, human oversight means inspection of evidence and trace, with intervention added later.
+The system does not report invented confidence scores. Every answer comes with an inspectable investigation record. A person can take part at fixed decision points: when a claim has conflicting evidence, or when the evidence may not be enough. There the person can choose evidence, ask for more search on a claim, or confirm sufficiency. A person cannot raise an answer's status or add evidence the system did not find. Every decision is recorded in the trace.
 
 ## Evaluation
 
@@ -145,10 +147,10 @@ Datasets come from public benchmarks first:
 | Claim verification | SciClaimEval, SciVer, MuSciClaims, SciFact |
 | Questions over scientific papers | QASPER |
 | Text retrieval sanity check | BEIR (SciFact, SCIDOCS) |
-| Knowledge conflicts | WikiContradict (ConflictBank later) |
-| Temporal relevance | FreshQA, PAT-Questions (HoH later) |
+| Knowledge conflicts | WikiContradict |
+| Temporal relevance | FreshQA, HoH-QAs |
 
-Supplementary benchmarks (HotpotQA, HoVer, FEVEROUS and AVeriTeC, LAB-Bench, ChartQAPro, QAMPARI) are added only if time allows and are labelled out-of-domain where they are. Document parsers are compared on OmniDocBench and DocLayNet samples. Licences differ by dataset, so scripts download data and never redistribute it. The full mapping is in [docs/architecture.md](docs/architecture.md), section 8.
+Supplementary benchmarks (HotpotQA, FEVEROUS, AVeriTeC, LAB-Bench, ChartQAPro) are labelled out-of-domain. QAMPARI is not built, because no primary licence was found. HoVer is not used, because it states no data licence. Document parsers are compared on OmniDocBench and DocLayNet samples. Licences differ by dataset, so scripts download data and never redistribute it. The full mapping is in [docs/architecture.md](docs/architecture.md), section 8.
 
 No public benchmark covers source credibility, sufficiency decisions or AI/ML-specific questions, so a small hand-verified set of about 30 questions fills that gap. Runs are reproducible: pinned models and prompts, recorded search and model responses, tracked configurations, repeated runs with confidence intervals. Limitations such as judge bias, small sample sizes and domain mismatch will be reported with the results.
 
@@ -172,6 +174,8 @@ Python 3.14, FastAPI, LangGraph, PostgreSQL with pgvector, PyTorch, LiteLLM, opt
 |---|---|---|
 | [0015 Demo hosting](docs/adr/0015-demo-hosting.md) | Superseded by 0016 | A paid VPS for a live demo and a free Space for the replay |
 | 0016 Local and self-hosted use only | Accepted | No paid hosted service. The free replay demo is the public page. Users run the project with their own keys, locally or self-hosted. The owner host, deploy workflow and uptime checks are dropped, because they cost money |
+| [0017 Evidence-first answers](docs/adr/0017-evidence-first-answers.md) | Accepted (implementation in progress) | The model writes answer claims only after evidence is retrieved and verified. Decomposition yields questions, not assertions. Claims are extracted from retrieved passages and checked before drafting. Closed-book B0 stays as the comparison |
+| [0018 Human review](docs/adr/0018-human-review.md) | Accepted (implementation in progress) | A person is asked at fixed decision points (conflicting evidence, insufficient evidence with budget left). Chooses evidence among those found, or asks for more search. Cannot raise the answer status or add evidence. Every decision is in the trace |
 | Rule-based answer confidence | Accepted (rule v1, `src/substantiate/domain/answer_confidence.py`) | Shown next to the answer status as none, low, medium or high, from verified counts, independent sources, contradictions and gaps. Not a model's self-rating. A percentage is shown only after calibration against the gold set, once it exists |
 | Supplementary multimodal and fact-checking loaders | Accepted | Out-of-domain, labelled. FEVEROUS (CC BY-SA 3.0), LAB-Bench FigQA and TableQA (CC BY-SA 4.0) and ChartQAPro (MIT) load for evaluation. AVeriTeC (CC BY-NC 4.0 per its page) loads offline only and never reaches the public demo. QAMPARI is not built: no primary licence was found |
 
