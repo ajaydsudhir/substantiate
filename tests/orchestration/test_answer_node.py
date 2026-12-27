@@ -442,3 +442,21 @@ def test_unaddressed_question_makes_a_supported_answer_insufficient() -> None:
     assert update["answer_status"] == "insufficient"
     assert "claim one" in update["answer"]
     assert "question still open" not in update["answer"]
+
+
+def test_a_reviewer_confirmation_leaves_the_status_unchanged() -> None:
+    # ADR 0018 (step 255): a confirmation on a claim with no support does not change the
+    # answer status, and does not make the claim an answer sentence. It adds a note.
+    claim = _claim(VerificationStatus.INSUFFICIENT)
+    plain = _state([claim])
+    confirmed = _state([claim])
+    confirmed["confirmed"] = [claim.id]
+
+    before = _answer(plain)
+    after = _answer(confirmed)
+
+    assert after["answer_status"] == before["answer_status"]
+    assert after["answer_claim_ids"] == before["answer_claim_ids"] == []
+    assert "Reviewer confirmed:" not in before["answer"]
+    assert "Reviewer confirmed:" in after["answer"]
+    assert claim.text in after["answer"]
