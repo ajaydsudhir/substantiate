@@ -120,6 +120,15 @@ def test_docs_and_schema_are_off_when_keys_are_set(migrated_engine: Engine) -> N
         assert client.get("/openapi.json").status_code == 404
 
 
+def test_api_docs_setting_serves_docs_with_keys_set(migrated_engine: Engine) -> None:
+    with _client(migrated_engine, api_keys=frozenset({KEY}), api_docs=True) as client:
+        assert client.get("/docs").status_code == 200
+        assert client.get("/redoc").status_code == 200
+        assert client.get("/openapi.json").status_code == 200
+        # The docs open does not open the data routes.
+        assert client.post("/v1/sessions").status_code == 401
+
+
 def test_docs_and_schema_are_served_in_open_mode(migrated_engine: Engine) -> None:
     with _client(migrated_engine) as client:
         assert client.get("/openapi.json").status_code == 200

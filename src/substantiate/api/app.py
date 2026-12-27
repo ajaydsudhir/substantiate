@@ -58,6 +58,7 @@ def create_app(
     daily_cost_cap_usd: Decimal | None = None,
     kill_switch: bool = False,
     review_search_limit: int = 2,
+    api_docs: bool = False,
 ) -> FastAPI:
     """Without an engine, routes that need the database answer 503.
 
@@ -65,9 +66,10 @@ def create_app(
     images answer 404. With `kill_switch`, asking answers 503 and no run starts.
     `daily_cost_cap_usd` limits one UTC day's spending. It needs the per-run cap too.
     """
-    # With keys set (production), the interactive docs and the schema URL are off.
-    # Without keys (local development and tests), they stay on.
-    docs_on = not api_keys
+    # With keys set (production), the interactive docs and the schema URL are off
+    # unless `api_docs` turns them on. Without keys (local development and tests),
+    # they stay on.
+    docs_on = api_docs or not api_keys
     app = FastAPI(
         title="Substantiate",
         version="0.1.0",

@@ -33,6 +33,7 @@ services:
       API_KEYS: ${API_KEYS:?set API_KEYS in .env}
       EMBEDDING_DEVICE: cpu
       PAGE_STORE_DIR: /app/data/pages
+      API_DOCS: "false"
     expose:
       - "8000"
     depends_on:

@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     kill_switch: bool = False
     # Comma-separated. Empty api_keys leaves the API open: local development only.
     api_keys: str = ""
+    # Serve /docs, /redoc and /openapi.json even with API_KEYS set. The schema holds
+    # no secrets; the data routes still need X-API-Key. Off in production.
+    api_docs: bool = False
     cors_origins: str = ""
     max_body_bytes: int = Field(default=16_384, gt=0)
     rate_limit_per_minute: int = Field(default=60, gt=0)
