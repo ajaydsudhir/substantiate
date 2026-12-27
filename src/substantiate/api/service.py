@@ -9,7 +9,7 @@ still going; their rows stay "running" and are reported as such.
 
 import asyncio
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -21,15 +21,27 @@ from sqlalchemy.orm import Session
 
 from substantiate.domain.budget import day_has_room
 from substantiate.domain.investigation import Investigation, InvestigationStatus
+from substantiate.domain.review import ReviewAction
 from substantiate.logging_setup import bind_log_ids
-from substantiate.orchestration.run import InvestigationResult, StageSink
+from substantiate.orchestration.decisions import apply_decision
+from substantiate.orchestration.run import (
+    InvestigationResult,
+    PausedRun,
+    RunOutcome,
+)
+from substantiate.orchestration.snapshot import decode, encode
+from substantiate.orchestration.state import InvestigationState
 from substantiate.storage.session_repository import SessionRepository
 
 log = structlog.get_logger()
 
-# Runs the graph for one question. The service passes the investigation id it
-# created, so the claims and trace it stores point at the right row.
-RunInvestigation = Callable[[UUID, UUID, str, StageSink, str], InvestigationResult]
+
+# Runs the graph for one question, or resumes a paused run when `resume` is passed.
+# The service passes the investigation id it created, so the claims and trace it
+# stores point at the right row. The keyword arguments `review`,
+# `review_before_answer` and `resume` are passed only when set, so a runner that does
+# not review still takes the plain five arguments.
+RunInvestigation = Callable[..., RunOutcome]
 
 
 class SessionNotFound(Exception):
@@ -42,6 +54,14 @@ class SessionClosed(Exception):
 
 class DailyCapReached(Exception):
     """Starting another run could take the day's spending past its cap."""
+
+
+class InvestigationNotFound(Exception):
+    """No investigation with this id belongs to this session."""
+
+
+class NotAwaitingReview(Exception):
+    """The investigation is not paused for a decision."""
 
 
 class InvestigationService:
@@ -57,15 +77,18 @@ class InvestigationService:
         run_cap_usd: Decimal | None = None,
         daily_cap_usd: Decimal | None = None,
         admission: threading.Lock | None = None,
+        review_search_limit: int = 2,
     ) -> None:
         """`admission` is shared with the session close route, so a close and an
         ask cannot interleave. The app passes its lock; without one, the service
-        makes its own."""
+        makes its own. `review_search_limit` caps the search requests a run's reviewer
+        may make (ADR 0018)."""
         self._engine = engine
         self._run = run
         self._run_cap = run_cap_usd
         self._daily_cap = daily_cap_usd
         self._admission = admission or threading.Lock()
+        self._search_limit = review_search_limit
         self._tasks: set[asyncio.Task[None]] = set()
 
     def accept(self, session_id: UUID, query: str, now: datetime) -> UUID:
@@ -109,16 +132,88 @@ class InvestigationService:
         ):
             raise DailyCapReached(str(self._daily_cap))
 
+    def decide(
+        self,
+        investigation_id: UUID,
+        session_id: UUID,
+        actions: Sequence[ReviewAction],
+        now: datetime,
+    ) -> tuple[InvestigationState, str]:
+        """Check and apply a person's decisions to a paused run, then mark it resumed.
+
+        Synchronous: run it in a thread. Returns the state to resume from and the source
+        the run searches with; the caller launches it with `resume`. Nothing is written
+        when a decision is refused.
+        """
+        with self._admission, Session(self._engine) as db:
+            repo = SessionRepository(db)
+            record = repo.get_session(session_id, for_update=True)
+            if record is None:
+                raise SessionNotFound(str(session_id))
+            if not record.is_open:
+                raise SessionClosed(str(session_id))
+            found = repo.get_record(investigation_id)
+            if found is None or found.investigation.session_id != session_id:
+                raise InvestigationNotFound(str(investigation_id))
+            saved = repo.load_pause(investigation_id)
+            if saved is None:
+                raise NotAwaitingReview(str(investigation_id))
+            state = _restore(saved)
+            source = str(saved["source"])
+            prepared = apply_decision(
+                state,
+                actions,
+                session_id=session_id,
+                at=now,
+                search_limit=self._search_limit,
+            )
+            repo.clear_pause(investigation_id)
+            repo.touch(session_id, now)
+            db.commit()
+        return prepared, source
+
     def launch(
         self,
         investigation_id: UUID,
         session_id: UUID,
         query: str,
         source: str = "all",
+        *,
+        review: bool = False,
+        review_before_answer: bool = False,
     ) -> None:
         """Start the run as a background task. Must be called inside a running loop."""
         task = asyncio.create_task(
-            self._execute(investigation_id, session_id, query, source)
+            self._execute(
+                investigation_id,
+                session_id,
+                query,
+                source,
+                review=review,
+                review_before_answer=review_before_answer,
+            )
+        )
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    def resume(
+        self,
+        investigation_id: UUID,
+        session_id: UUID,
+        state: InvestigationState,
+        source: str,
+    ) -> None:
+        """Continue a run from the state `decide` returned, as a background task."""
+        task = asyncio.create_task(
+            self._execute(
+                investigation_id,
+                session_id,
+                state["query"],
+                source,
+                review=bool(state.get("review_enabled")),
+                review_before_answer=bool(state.get("review_before_answer")),
+                resume=state,
+            )
         )
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
@@ -129,7 +224,15 @@ class InvestigationService:
             await asyncio.gather(*list(self._tasks), return_exceptions=True)
 
     async def _execute(
-        self, investigation_id: UUID, session_id: UUID, query: str, source: str
+        self,
+        investigation_id: UUID,
+        session_id: UUID,
+        query: str,
+        source: str,
+        *,
+        review: bool = False,
+        review_before_answer: bool = False,
+        resume: InvestigationState | None = None,
     ) -> None:
         bind_log_ids(investigation_id=str(investigation_id))
 
@@ -137,11 +240,33 @@ class InvestigationService:
             self._write(lambda repo: repo.record_stage(investigation_id, stage))
 
         try:
-            result = await asyncio.to_thread(
-                self._run, investigation_id, session_id, query, on_stage, source
+            options: dict[str, Any] = {}
+            if review:
+                options["review"] = True
+            if review_before_answer:
+                options["review_before_answer"] = True
+            if resume is not None:
+                options["resume"] = resume
+            outcome = await asyncio.to_thread(
+                self._run,
+                investigation_id,
+                session_id,
+                query,
+                on_stage,
+                source,
+                **options,
             )
+            if isinstance(outcome, PausedRun):
+                await asyncio.to_thread(
+                    self._write,
+                    lambda repo: _pause(repo, investigation_id, source, outcome),
+                )
+                log.info(
+                    "investigation paused for review", reason=outcome.request.reason
+                )
+                return
             await asyncio.to_thread(
-                self._write, lambda repo: _store(repo, investigation_id, result)
+                self._write, lambda repo: _store(repo, investigation_id, outcome)
             )
         except Exception as error:
             reason = type(error).__name__
@@ -176,3 +301,31 @@ def _store(
         answer_claim_ids=result.answer_claim_ids,
         answer_confidence=result.answer_confidence,
     )
+
+
+def _pause(
+    repo: SessionRepository,
+    investigation_id: UUID,
+    source: str,
+    paused: PausedRun,
+) -> None:
+    """Save a paused run: its whole state, and the source it searches with."""
+    spent = paused.state["spent"].cost_usd
+    repo.save_pause(
+        investigation_id,
+        {"source": source, "state": encode(paused.state)},
+        spent,
+    )
+
+
+def _restore(saved: dict[str, Any]) -> InvestigationState:
+    state: InvestigationState = decode(saved["state"])
+    return state
+
+
+def pending_state(
+    repo: SessionRepository, investigation_id: UUID
+) -> InvestigationState | None:
+    """The state of a run waiting for a decision, or None if it is not waiting."""
+    saved = repo.load_pause(investigation_id)
+    return None if saved is None else _restore(saved)

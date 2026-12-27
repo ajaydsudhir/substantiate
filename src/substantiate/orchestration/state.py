@@ -26,6 +26,7 @@ from substantiate.domain.investigation import (
     InvestigationStatus,
     TraceEvent,
 )
+from substantiate.domain.review import ReviewRequest
 
 # The round in which a claim left INSUFFICIENT gets its one retry (sufficiency rule, 1).
 # Dispatch searches it then; assess treats the claim as retried from then on.
@@ -113,6 +114,28 @@ class InvestigationState(TypedDict, total=False):
     relationships: Annotated[list[EvidenceRelationship], operator.add]
     gaps: Annotated[list[str], operator.add]
     trace: Annotated[list[TraceEvent], operator.add]
+    # Human review (ADR 0018). Off unless the investigation asks for it.
+    review_enabled: bool
+    review_before_answer: bool
+    # Keys of the decision points already reviewed, so a resumed run does not pause
+    # again for the same point.
+    reviewed: Annotated[list[str], operator.add]
+    # The decision point the run is paused at, or None.
+    review_request: ReviewRequest | None
+    # Human decisions (ADR 0018). Applied before a paused run continues.
+    # (claim id, evidence id) pairs a person dropped: never counted, never judged again.
+    dropped: Annotated[list[tuple[UUID, UUID]], operator.add]
+    # Claims a person confirmed as sufficient: they no longer hold the loop open.
+    confirmed: Annotated[list[UUID], operator.add]
+    # Search requests from the last decision, as (claim id, hint). Plan consumes them.
+    search_requested: list[tuple[UUID, str]]
+    # Claims plan sent back out for search this round, and their hints.
+    searching: list[UUID]
+    search_hints: dict[UUID, str]
+    # Search requests granted so far, counted against the settings limit.
+    review_searches: int
+    # Where a resumed run re-enters the graph: "plan", "verify" or "assess".
+    resume_at: str
 
 
 def initial_state(
@@ -122,6 +145,8 @@ def initial_state(
     query: str,
     limits: Limits,
     iteration_limit: int,
+    review: bool = False,
+    review_before_answer: bool = False,
 ) -> InvestigationState:
     if iteration_limit < 1:
         raise ValueError("iteration_limit must be at least 1")
@@ -136,6 +161,10 @@ def initial_state(
         spent=Usage(),
         iteration=0,
         iteration_limit=iteration_limit,
+        review_enabled=review,
+        review_before_answer=review_before_answer,
+        reviewed=[],
+        review_request=None,
     )
 
 

@@ -65,6 +65,16 @@
             "title": "Query",
             "type": "string"
           },
+          "review": {
+            "default": false,
+            "title": "Review",
+            "type": "boolean"
+          },
+          "review_before_answer": {
+            "default": false,
+            "title": "Review Before Answer",
+            "type": "boolean"
+          },
           "source": {
             "default": "all",
             "enum": [
@@ -135,6 +145,54 @@
           "y1"
         ],
         "title": "BoundingBoxOut",
+        "type": "object"
+      },
+      "CandidateOut": {
+        "additionalProperties": false,
+        "description": "One piece of evidence the run judged for the claim under review.",
+        "properties": {
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "relationship_type": {
+            "title": "Relationship Type",
+            "type": "string"
+          },
+          "verification_status": {
+            "title": "Verification Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "relationship_type",
+          "verification_status",
+          "explanation",
+          "origin",
+          "excerpt"
+        ],
+        "title": "CandidateOut",
         "type": "object"
       },
       "CitedEvidenceOut": {
@@ -249,6 +307,118 @@
           "relationships"
         ],
         "title": "ClaimOut",
+        "type": "object"
+      },
+      "ConfirmClaim": {
+        "additionalProperties": false,
+        "description": "A person accepts that the claim has enough evidence. Ends the loop for it, and\nthe answer says so. The status is still the rule's status.",
+        "properties": {
+          "claim_id": {
+            "format": "uuid",
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "confirm",
+            "default": "confirm",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id"
+        ],
+        "title": "ConfirmClaim",
+        "type": "object"
+      },
+      "DecisionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "confirm": "#/components/schemas/ConfirmClaim",
+                  "drop": "#/components/schemas/DropEvidence",
+                  "search": "#/components/schemas/RequestSearch",
+                  "select": "#/components/schemas/SelectEvidence"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/SelectEvidence"
+                },
+                {
+                  "$ref": "#/components/schemas/DropEvidence"
+                },
+                {
+                  "$ref": "#/components/schemas/ConfirmClaim"
+                },
+                {
+                  "$ref": "#/components/schemas/RequestSearch"
+                }
+              ]
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Actions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "actions"
+        ],
+        "title": "DecisionIn",
+        "type": "object"
+      },
+      "DecisionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "investigation_id": {
+            "format": "uuid",
+            "title": "Investigation Id",
+            "type": "string"
+          },
+          "status": {
+            "const": "running",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "investigation_id",
+          "status"
+        ],
+        "title": "DecisionOut",
+        "type": "object"
+      },
+      "DropEvidence": {
+        "additionalProperties": false,
+        "description": "Leave this candidate out of the claim: it is no longer counted or cited.",
+        "properties": {
+          "claim_id": {
+            "format": "uuid",
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "drop",
+            "default": "drop",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "evidence_id"
+        ],
+        "title": "DropEvidence",
         "type": "object"
       },
       "EvidenceOut": {
@@ -473,6 +643,7 @@
           "status": {
             "enum": [
               "running",
+              "awaiting_review",
               "answered",
               "failed"
             ],
@@ -596,6 +767,155 @@
           "explanation"
         ],
         "title": "RelationshipOut",
+        "type": "object"
+      },
+      "RequestSearch": {
+        "additionalProperties": false,
+        "description": "Search again for this claim, optionally with a hint added to the query.",
+        "properties": {
+          "claim_id": {
+            "format": "uuid",
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint"
+          },
+          "type": {
+            "const": "search",
+            "default": "search",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id"
+        ],
+        "title": "RequestSearch",
+        "type": "object"
+      },
+      "ReviewClaimOut": {
+        "additionalProperties": false,
+        "description": "A claim the run holds while it waits, with its status so far.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "verification_status": {
+            "title": "Verification Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "verification_status"
+        ],
+        "title": "ReviewClaimOut",
+        "type": "object"
+      },
+      "ReviewOut": {
+        "additionalProperties": false,
+        "description": "The decision point a paused run waits at, and the claims it holds.",
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateOut"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "claim_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Id"
+          },
+          "claim_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Text"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewClaimOut"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "reason",
+          "claim_id",
+          "claim_text",
+          "candidates",
+          "claims"
+        ],
+        "title": "ReviewOut",
+        "type": "object"
+      },
+      "SelectEvidence": {
+        "additionalProperties": false,
+        "description": "Judge this candidate passage for the claim under review. A verdict still comes\nfrom the verifier; a selection never makes a passage support on its own.",
+        "properties": {
+          "claim_id": {
+            "format": "uuid",
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "select",
+            "default": "select",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "evidence_id"
+        ],
+        "title": "SelectEvidence",
         "type": "object"
       },
       "SessionClosedOut": {
@@ -1106,6 +1426,86 @@
         ]
       }
     },
+    "/v1/investigations/{investigation_id}/decisions": {
+      "post": {
+        "description": "Apply a person's decisions to a waiting run and resume it. Refused decisions\nchange nothing.",
+        "operationId": "decide_v1_investigations__investigation_id__decisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "investigation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Investigation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Session-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Session-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide",
+        "tags": [
+          "investigations"
+        ]
+      }
+    },
     "/v1/investigations/{investigation_id}/events": {
       "get": {
         "description": "Server-sent progress: one event per change, then `done` at the end.",
@@ -1269,6 +1669,76 @@
         "summary": "Export",
         "tags": [
           "export"
+        ]
+      }
+    },
+    "/v1/investigations/{investigation_id}/review": {
+      "get": {
+        "description": "The decision the run waits for: the claim, and each candidate passage with its\nverifier label. 404 when the run is not waiting.",
+        "operationId": "get_review_v1_investigations__investigation_id__review_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "investigation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Investigation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Session-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Session-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Review",
+        "tags": [
+          "investigations"
         ]
       }
     },

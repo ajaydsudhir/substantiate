@@ -28,7 +28,9 @@ from substantiate.orchestration.ablation import FULL, Ablation
 from substantiate.orchestration.answer import answer_node
 from substantiate.orchestration.assess import (
     ANSWER_NODE,
+    AWAITING_REVIEW,
     PLAN_NODE,
+    REVIEW_NODE,
     assess_node,
     route_after_assess,
 )
@@ -51,6 +53,7 @@ from substantiate.orchestration.refresh import (
     route_after_followups,
     stale_claims,
 )
+from substantiate.orchestration.review import review_node
 from substantiate.orchestration.session_context import reuse_node
 from substantiate.orchestration.state import InvestigationState
 from substantiate.orchestration.work import (
@@ -67,8 +70,21 @@ REUSE_NODE = "reuse"
 WORKER_NAMES: tuple[str, ...] = (*TEXT_WORKERS, VISUAL_WORKER)
 
 
+def route_start(state: InvestigationState) -> str:
+    """Fresh runs start with interpret. A resumed run re-enters where its decision
+    left it: plan for a search request, verify for an unjudged passage, else assess."""
+    resume_at = state.get("resume_at")
+    if resume_at == "plan":
+        return PLAN_NODE
+    if resume_at == "verify":
+        return VERIFY_NODE
+    return ASSESS_NODE if state.get("iteration", 0) > 0 else "interpret"
+
+
 def route_without_investigation(state: InvestigationState) -> str:
     """Route out of assess when the contradiction node is left out."""
+    if state.get("outcome") == AWAITING_REVIEW:
+        return REVIEW_NODE
     if stale_claims(state):
         return REFRESH_NODE
     return route_after_assess(state)
@@ -157,8 +173,12 @@ def build_graph(
     if refresh_on:
         _add_node(graph, REFRESH_NODE, refresh_node(workers["web"]))
     _add_node(graph, ANSWER_NODE, answer_node(today=today, client=client, load=load))
+    _add_node(graph, REVIEW_NODE, review_node())
 
-    graph.add_edge(START, "interpret")
+    # A run with rounds already done is a resumed one: it goes back to assess.
+    graph.add_conditional_edges(
+        START, route_start, ["interpret", PLAN_NODE, VERIFY_NODE, ASSESS_NODE]
+    )
     graph.add_edge("interpret", "decompose")
     graph.add_edge("decompose", REUSE_NODE)
     graph.add_edge(REUSE_NODE, PLAN_NODE)
@@ -175,20 +195,21 @@ def build_graph(
         graph.add_conditional_edges(
             ASSESS_NODE,
             route_after_followups,
-            [REFRESH_NODE, INVESTIGATE_NODE, PLAN_NODE, ANSWER_NODE],
+            [REFRESH_NODE, INVESTIGATE_NODE, PLAN_NODE, ANSWER_NODE, REVIEW_NODE],
         )
         graph.add_edge(INVESTIGATE_NODE, VERIFY_NODE)
     elif refresh_on:
         graph.add_conditional_edges(
             ASSESS_NODE,
             route_without_investigation,
-            [REFRESH_NODE, PLAN_NODE, ANSWER_NODE],
+            [REFRESH_NODE, PLAN_NODE, ANSWER_NODE, REVIEW_NODE],
         )
     else:
         graph.add_conditional_edges(
-            ASSESS_NODE, route_after_assess, [PLAN_NODE, ANSWER_NODE]
+            ASSESS_NODE, route_after_assess, [PLAN_NODE, ANSWER_NODE, REVIEW_NODE]
         )
     if refresh_on:
         graph.add_edge(REFRESH_NODE, VERIFY_NODE)
     graph.add_edge(ANSWER_NODE, END)
+    graph.add_edge(REVIEW_NODE, END)
     return graph.compile()

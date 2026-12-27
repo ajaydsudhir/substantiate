@@ -205,3 +205,7 @@ def test_github_follow_up_searches_a_claim_that_earlier_evidence_supports() -> N
     assert result.answer_status is AnswerStatus.STRONG
     evidence_used = {rel.evidence_id for rel in result.relationships}
     assert evidence_used == {prior_evidence.id, new_repo.id}
+    # Reused verdicts sat on the question, which extraction replaced. Every stored
+    # verdict must belong to a stored claim, or the claim foreign key rejects it.
+    claim_ids = {claim.id for claim in result.claims}
+    assert all(rel.claim_id in claim_ids for rel in result.relationships)

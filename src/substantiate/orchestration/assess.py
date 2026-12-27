@@ -24,6 +24,7 @@ from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import SourceTier, VerificationStatus
 from substantiate.domain.independence import lineage_key
 from substantiate.domain.investigation import Stage
+from substantiate.domain.review import find_review_request
 from substantiate.domain.sufficiency import (
     ClaimState,
     DraftCheck,
@@ -51,6 +52,9 @@ from substantiate.orchestration.state import (
 
 PLAN_NODE: Final = "plan"
 ANSWER_NODE: Final = "answer"
+REVIEW_NODE: Final = "review"
+# Outcome of assess when the run pauses for a person (domain.review).
+AWAITING_REVIEW: Final = "awaiting_review"
 SUPPORTING: Final = frozenset(
     {VerificationStatus.SUPPORTED, VerificationStatus.PARTIALLY_SUPPORTED}
 )
@@ -176,8 +180,14 @@ def assess_node(client: LLMClient | None, *, today: Callable[[], date]) -> Node:
     def node(state: InvestigationState) -> dict[str, Any]:
         when = today()
         relationships = list(state.get("relationships", []))
+        # A claim a person confirmed as sufficient holds the loop open no longer (ADR
+        # 0018). The answer computes its status without this flag.
+        confirmed = set(state.get("confirmed", []))
         claims = tuple(
-            claim_state(c, state, when, relationships) for c in state.get("claims", [])
+            claim_state(c, state, when, relationships).model_copy(
+                update={"reviewer_confirmed": c.id in confirmed}
+            )
+            for c in state.get("claims", [])
         )
         budget_left = has_budget(state)
         loop = loop_state(state)
@@ -192,6 +202,7 @@ def assess_node(client: LLMClient | None, *, today: Callable[[], date]) -> Node:
             for c in claims
             if (c.temporal.status is TemporalStatus.OUTDATED or _short_corroboration(c))
             and c.claim_id not in refreshed
+            and not c.reviewer_confirmed
         ]
 
         spent = Usage()
@@ -213,8 +224,23 @@ def assess_node(client: LLMClient | None, *, today: Callable[[], date]) -> Node:
                     SufficiencyState(claims=claims, draft=draft, loop=loop)
                 )
 
+        review = None
+        if state.get("review_enabled"):
+            review = find_review_request(
+                claims=state.get("claims", []),
+                relationships=relationships,
+                reviewed=frozenset(state.get("reviewed", [])),
+                stalled=decision.outcome is Outcome.STALLED,
+                budget_left=budget_left and loop.iterations_used < loop.iteration_limit,
+                iteration=loop.iterations_used,
+                about_to_answer=decision.outcome
+                in (Outcome.SUFFICIENT, Outcome.STALLED),
+                before_answer=bool(state.get("review_before_answer")),
+            )
+        outcome = AWAITING_REVIEW if review else decision.outcome.value
         return {
-            "outcome": decision.outcome.value,
+            "outcome": outcome,
+            "review_request": review,
             "advisory_passed": advisory,
             "open_gaps": list(decision.gaps),
             "stale": stale,
@@ -223,7 +249,7 @@ def assess_node(client: LLMClient | None, *, today: Callable[[], date]) -> Node:
                 trace_event(
                     state,
                     Stage.ASSESS,
-                    {"outcome": decision.outcome.value, "gaps": len(decision.gaps)},
+                    {"outcome": outcome, "gaps": len(decision.gaps)},
                     spent.cost_usd if spent.calls else Decimal(0),
                 )
             ],
@@ -233,5 +259,7 @@ def assess_node(client: LLMClient | None, *, today: Callable[[], date]) -> Node:
 
 
 def route_after_assess(state: InvestigationState) -> str:
-    """Conditional edge out of assess: another round, or the answer."""
+    """Conditional edge out of assess: pause for review, another round, or answer."""
+    if state.get("outcome") == AWAITING_REVIEW:
+        return REVIEW_NODE
     return PLAN_NODE if state.get("outcome") == Outcome.CONTINUE.value else ANSWER_NODE

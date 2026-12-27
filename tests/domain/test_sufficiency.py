@@ -279,3 +279,27 @@ def test_unanswered_question_keeps_the_run_going() -> None:
     assert decision.outcome is Outcome.CONTINUE
     assert str(unanswered.claim_id) in decision.gaps[0]
     assert all(str(answered.claim_id) not in gap for gap in decision.gaps)
+
+
+def test_a_reviewer_confirmed_claim_with_no_support_ends_the_loop() -> None:
+    # Confirmation holds the loop open no longer (ADR 0018). It cannot make the claim
+    # supported: the status in the answer is computed without the flag.
+    unsupported = _claim(
+        status=VerificationStatus.INSUFFICIENT,
+        corroborating_sources=0,
+        reviewer_confirmed=True,
+    )
+
+    decision = assess_sufficiency(_state(claims=[unsupported]))
+
+    assert decision.outcome is Outcome.SUFFICIENT
+
+
+def test_without_confirmation_the_same_claim_is_not_sufficient() -> None:
+    unsupported = _claim(
+        status=VerificationStatus.INSUFFICIENT, corroborating_sources=0
+    )
+
+    decision = assess_sufficiency(_state(claims=[unsupported]))
+
+    assert decision.outcome is not Outcome.SUFFICIENT

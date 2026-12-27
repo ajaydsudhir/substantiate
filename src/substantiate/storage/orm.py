@@ -185,6 +185,8 @@ class InvestigationRow(Base):
     answer_confidence: Mapped[str | None] = mapped_column(Text)
     spent_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
     failure: Mapped[str | None] = mapped_column(Text)
+    # The run's state while it waits for a person (ADR 0018). Cleared when it ends.
+    review_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class ClaimRow(Base):

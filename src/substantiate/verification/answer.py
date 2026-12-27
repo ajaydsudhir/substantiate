@@ -95,11 +95,19 @@ def _claims_block(claims: Sequence[SupportedClaim]) -> str:
     return "\n".join(lines)
 
 
-def compose(status: AnswerStatus, body: str | None, gaps: Sequence[str]) -> str:
-    """Status statement first, then the body (not for `none`), then the gaps."""
+def compose(
+    status: AnswerStatus,
+    body: str | None,
+    gaps: Sequence[str],
+    notes: Sequence[str] = (),
+) -> str:
+    """Status statement first, then the body (not for `none`), then reviewer notes,
+    then the gaps. Notes say what a person confirmed; they never change the status."""
     parts = [STATEMENTS[status]]
     if status is not AnswerStatus.NONE and body:
         parts.append(body.strip())
+    if notes:
+        parts.append("Reviewer confirmed:\n" + "\n".join(f"- {note}" for note in notes))
     if gaps:
         parts.append("Gaps:\n" + "\n".join(f"- {gap}" for gap in gaps))
     return "\n\n".join(parts)

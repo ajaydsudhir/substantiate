@@ -48,13 +48,20 @@ def open_claims(state: InvestigationState, round_number: int) -> list[Claim]:
 
 
 def plan_node(state: InvestigationState) -> dict[str, Any]:
-    """Start a round: count it, reset new sources, list open claims. Spends nothing."""
+    """Start a round: count it, reset new sources, list open claims. Spends nothing.
+
+    Claims a person asked to search again (ADR 0018) join this round, with their hints.
+    """
     round_number = state.get("iteration", 0) + 1
     open_ids = [str(c.id) for c in open_claims(state, round_number)]
+    requested = list(state.get("search_requested", []))
     return {
         "iteration": round_number,
         # A round that searches nothing must not inherit the last round's new sources.
         "new_sources": 0,
+        "searching": [claim_id for claim_id, _ in requested],
+        "search_hints": {claim_id: hint for claim_id, hint in requested if hint},
+        "search_requested": [],
         "trace": [
             trace_event(
                 state,
@@ -64,6 +71,17 @@ def plan_node(state: InvestigationState) -> dict[str, Any]:
             )
         ],
     }
+
+
+def dispatch_claims(state: InvestigationState) -> list[Claim]:
+    """Open claims, plus any claim a person asked to search again this round."""
+    open_now = open_claims(state, state.get("iteration", 0))
+    listed = {c.id for c in open_now}
+    wanted = set(state.get("searching", []))
+    extra = [
+        c for c in state.get("claims", []) if c.id in wanted and c.id not in listed
+    ]
+    return [*open_now, *extra]
 
 
 def dispatch_for(
@@ -76,7 +94,7 @@ def dispatch_for(
     """
 
     def route(state: InvestigationState) -> list[Send] | str:
-        claims = open_claims(state, state.get("iteration", 0))
+        claims = dispatch_claims(state)
         pairs = [
             (claim, worker)
             for claim in claims
@@ -96,6 +114,7 @@ def dispatch_for(
                     "investigation_id": state["investigation_id"],
                     "claim": claim,
                     "budget": share,
+                    "hint": state.get("search_hints", {}).get(claim.id, ""),
                 },
             )
             for claim, worker in pairs

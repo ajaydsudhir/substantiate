@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -29,8 +30,8 @@ def _limits() -> Limits:
     )
 
 
-def _state(**overrides) -> InvestigationState:
-    values = {
+def _state(**overrides: Any) -> InvestigationState:
+    values: dict[str, Any] = {
         "investigation_id": uuid4(),
         "session_id": uuid4(),
         "query": "does tool X support JSON",

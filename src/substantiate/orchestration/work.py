@@ -70,10 +70,11 @@ def worker_node(worker: Worker, *, visual_for: VisualFor | None = None) -> Paylo
     def node(payload: dict[str, Any]) -> dict[str, Any]:
         claim: Claim = payload["claim"]
         share = payload["budget"]  # this worker's share; it spends only from it
+        hint = payload.get("hint", "")
         task = WorkerTask(
             investigation_id=payload["investigation_id"],
             claim_id=claim.id,
-            query=claim.text,
+            query=f"{claim.text} {hint}".strip() if hint else claim.text,
             visual_candidates=visual_for(claim) if visual_for else (),
         )
         try:
@@ -188,7 +189,10 @@ def verify_node(client: LLMClient, load: EvidenceLoader) -> Node:
         claims = list(state.get("claims", []))
         existing = list(state.get("relationships", []))
         known = state.get("sources", {})
-        checked = {(r.claim_id, r.evidence_id) for r in existing}
+        # A dropped passage is settled: it is never judged again (ADR 0018).
+        checked = {(r.claim_id, r.evidence_id) for r in existing} | set(
+            state.get("dropped", [])
+        )
         arrived = [
             pair
             for pair in dict.fromkeys(state.get("retrieved", []))
@@ -299,7 +303,10 @@ def accept_node(load: EvidenceLoader) -> Node:
         claims = list(state.get("claims", []))
         existing = list(state.get("relationships", []))
         known = state.get("sources", {})
-        checked = {(r.claim_id, r.evidence_id) for r in existing}
+        # A dropped passage is settled: it is never judged again (ADR 0018).
+        checked = {(r.claim_id, r.evidence_id) for r in existing} | set(
+            state.get("dropped", [])
+        )
         arrived = [
             pair
             for pair in dict.fromkeys(state.get("retrieved", []))

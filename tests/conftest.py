@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from pydantic import BaseModel
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
@@ -20,14 +21,15 @@ from substantiate.domain.enums import Modality, SourceType
 from substantiate.domain.evidence import Evidence, Location, Source, content_hash
 from substantiate.domain.investigation import EvidenceBundle
 from substantiate.llm.client import StructuredClient
-from substantiate.llm.fake import ScriptedCompleter
-from substantiate.llm.types import Tier
+from substantiate.llm.types import RawCompletion, Tier
 from substantiate.orchestration.graph import build_graph
 from substantiate.orchestration.run import (
-    InvestigationResult,
+    RunOutcome,
     StageSink,
-    run_investigation,
+    advance_investigation,
+    start_investigation,
 )
+from substantiate.orchestration.state import InvestigationState
 from substantiate.storage.engine import make_engine
 from substantiate.storage.repositories import EvidenceRepository, SourceRepository
 from substantiate.storage.session_repository import SessionRepository
@@ -94,6 +96,13 @@ DECOMPOSE = (
 )
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claim answers the query"}'
+CANDIDATES = (
+    '{"candidates": [{"text": "Tool X supports JSON output.", '
+    '"passage_labels": ["P1"]}]}'
+)
+DRAFT = (
+    '{"sentences": [{"text": "Tool X supports JSON output.", "claim_labels": ["C1"]}]}'
+)
 LIMITS = Limits(
     max_tokens=1_000_000,
     max_cost_usd=Decimal("10"),
@@ -145,6 +154,28 @@ def _store(engine: Engine, origin: str, content: str, page: int) -> UUID:
     return stored.id
 
 
+class SchemaReplies:
+    """Replies by schema name. The model-call order can change without breaking a test;
+    ScriptedCompleter, which replays in order, would need the order to stay fixed."""
+
+    def __init__(self, replies: dict[str, str]) -> None:
+        self._replies = replies
+
+    def complete(
+        self,
+        *,
+        model: str,
+        prompt: str,
+        schema: type[BaseModel],
+        max_output_tokens: int,
+        images: Sequence[bytes] = (),
+    ) -> RawCompletion:
+        name = schema.__name__
+        if name not in self._replies:
+            raise AssertionError(f"no scripted reply for {name}")
+        return RawCompletion(text=self._replies[name], usage=Usage(tokens=10))
+
+
 def _runner(engine: Engine, ids: Sequence[UUID]) -> RunInvestigation:
     def run(
         investigation_id: UUID,
@@ -152,11 +183,22 @@ def _runner(engine: Engine, ids: Sequence[UUID]) -> RunInvestigation:
         query: str,
         on_stage: StageSink,
         source: str = "all",
-    ) -> InvestigationResult:
-        replies = [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, SUPPORTS, SUPPORTS]
-        replies.append(ADVISORY_YES)
+        *,
+        review: bool = False,
+        review_before_answer: bool = False,
+        resume: InvestigationState | None = None,
+    ) -> RunOutcome:
         client = StructuredClient(
-            completer=ScriptedCompleter(replies),
+            completer=SchemaReplies(
+                {
+                    "QueryInterpretation": INTERPRET,
+                    "Decomposition": DECOMPOSE,
+                    "RelationshipVerdict": SUPPORTS,
+                    "CandidateSet": CANDIDATES,
+                    "AdvisoryCheck": ADVISORY_YES,
+                    "DraftBody": DRAFT,
+                }
+            ),
             models={Tier.CHEAP: CHEAP, Tier.STRONG: STRONG},
             max_attempts=1,
         )
@@ -173,7 +215,11 @@ def _runner(engine: Engine, ids: Sequence[UUID]) -> RunInvestigation:
             today=lambda: TODAY,
             prior=prior,
         )
-        return run_investigation(
+        if resume is not None:
+            return advance_investigation(
+                resume, iteration_limit=3, graph=graph, on_stage=on_stage
+            )
+        return start_investigation(
             query,
             session_id=session_id,
             investigation_id=investigation_id,
@@ -181,6 +227,8 @@ def _runner(engine: Engine, ids: Sequence[UUID]) -> RunInvestigation:
             iteration_limit=3,
             graph=graph,
             on_stage=on_stage,
+            review=review,
+            review_before_answer=review_before_answer,
         )
 
     return run

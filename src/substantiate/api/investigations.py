@@ -13,20 +13,32 @@ from sqlalchemy.orm import Session
 
 from substantiate.api.deps import DbSession, Now
 from substantiate.api.schemas import (
+    EXCERPT_CHARS,
     AnswerClaimOut,
     AnswerSentenceOut,
     AskIn,
     AskOut,
+    CandidateOut,
+    DecisionIn,
+    DecisionOut,
     InvestigationDetailOut,
     InvestigationOut,
+    ReviewClaimOut,
+    ReviewOut,
+    status_of,
 )
 from substantiate.api.service import (
     DailyCapReached,
+    InvestigationNotFound,
     InvestigationService,
+    NotAwaitingReview,
     SessionClosed,
     SessionNotFound,
+    pending_state,
 )
 from substantiate.domain.investigation import InvestigationRecord
+from substantiate.orchestration.decisions import DecisionRefused
+from substantiate.orchestration.state import question_ids
 from substantiate.storage.session_repository import SessionRepository
 from substantiate.storage.views import EvidenceView, evidence_view
 from substantiate.verification.citation import SUPPORTING
@@ -69,7 +81,14 @@ async def ask(
         raise HTTPException(
             status_code=429, detail="daily spending cap reached; try again tomorrow"
         ) from error
-    service.launch(investigation_id, session_id, body.query, body.source)
+    service.launch(
+        investigation_id,
+        session_id,
+        body.query,
+        body.source,
+        review=body.review,
+        review_before_answer=body.review_before_answer,
+    )
     return AskOut(
         investigation_id=investigation_id, session_id=session_id, status="running"
     )
@@ -139,9 +158,89 @@ def _answer_claims(db: Session, record: InvestigationRecord) -> list[AnswerClaim
     return [AnswerClaimOut.of(claim, verdicts, views) for claim, verdicts in pairs]
 
 
+@router.get("/investigations/{investigation_id}/review")
+def get_review(record: Found, db: DbSession) -> ReviewOut:
+    """The decision the run waits for: the claim, and each candidate passage with its
+    verifier label. 404 when the run is not waiting."""
+    state = pending_state(SessionRepository(db), record.investigation.id)
+    request = state.get("review_request") if state is not None else None
+    if state is None or request is None:
+        raise HTTPException(status_code=404, detail="no review is pending")
+    questions = question_ids(state)
+    candidates = []
+    for candidate in request.candidates:
+        view = evidence_view(db, candidate.evidence_id)
+        candidates.append(
+            CandidateOut(
+                evidence_id=candidate.evidence_id,
+                relationship_type=candidate.relationship_type.value,
+                verification_status=candidate.verification_status.value,
+                explanation=candidate.explanation,
+                origin=view.source.origin if view else None,
+                excerpt=view.evidence.content[:EXCERPT_CHARS] if view else "",
+            )
+        )
+    claims = [
+        ReviewClaimOut(
+            id=claim.id,
+            text=claim.text,
+            verification_status=claim.verification_status.value,
+        )
+        for claim in state.get("claims", [])
+        if claim.id not in questions
+    ]
+    return ReviewOut(
+        key=request.key,
+        reason=request.reason.value,
+        claim_id=request.claim_id,
+        claim_text=request.claim_text,
+        candidates=candidates,
+        claims=claims,
+    )
+
+
+@router.post(
+    "/investigations/{investigation_id}/decisions",
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def decide(
+    record: Found,
+    body: DecisionIn,
+    now: Now,
+    service: Service,
+    request: Request,
+) -> DecisionOut:
+    """Apply a person's decisions to a waiting run and resume it. Refused decisions
+    change nothing."""
+    if request.app.state.kill_switch:
+        raise HTTPException(status_code=503, detail="investigations are paused")
+    investigation_id = record.investigation.id
+    session_id = record.investigation.session_id
+    try:
+        state, source = await asyncio.to_thread(
+            service.decide, investigation_id, session_id, body.actions, now
+        )
+    except SessionNotFound as error:
+        raise HTTPException(status_code=404, detail="session not found") from error
+    except InvestigationNotFound as error:
+        raise HTTPException(
+            status_code=404, detail="investigation not found"
+        ) from error
+    except SessionClosed as error:
+        raise HTTPException(status_code=409, detail="session is closed") from error
+    except NotAwaitingReview as error:
+        raise HTTPException(
+            status_code=409, detail="the investigation is not waiting for a review"
+        ) from error
+    except DecisionRefused as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    service.resume(investigation_id, session_id, state, source)
+    return DecisionOut(investigation_id=investigation_id, status="running")
+
+
 def _progress(record: InvestigationRecord) -> dict[str, object]:
     return {
-        "status": record.investigation.status.value,
+        "status": status_of(record),
         "stage": record.stage,
         "steps": record.steps,
     }
@@ -162,7 +261,8 @@ async def follow(record: Found, request: Request) -> AsyncGenerator[ServerSentEv
         if current != last:
             yield ServerSentEvent(data=current, event="progress", id=str(record.steps))
             last = current
-        if record.investigation.status.value != "running":
+        if status_of(record) != "running":
+            # A run waiting for a person also ends the stream.
             yield ServerSentEvent(data=current, event="done")
             return
         if loop.time() > deadline:

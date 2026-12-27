@@ -57,6 +57,7 @@ def create_app(
     investigation_cost_cap_usd: Decimal | None = None,
     daily_cost_cap_usd: Decimal | None = None,
     kill_switch: bool = False,
+    review_search_limit: int = 2,
 ) -> FastAPI:
     """Without an engine, routes that need the database answer 503.
 
@@ -107,6 +108,7 @@ def create_app(
             run_cap_usd=investigation_cost_cap_usd,
             daily_cap_usd=daily_cost_cap_usd,
             admission=app.state.admission,
+            review_search_limit=review_search_limit,
         )
         if engine is not None and runner is not None
         else None

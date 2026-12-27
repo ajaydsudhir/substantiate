@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     # Spending limits for one investigation. The gateway stops the run at the cap.
     investigation_cost_cap_usd: Decimal = Field(default=Decimal("0.50"), gt=0)
     investigation_iterations: int = Field(default=3, ge=1)
+    # Search requests one run's reviewer may make after a pause (ADR 0018). When the
+    # limit is reached, the run gets no more review pauses and ends with what it has.
+    review_search_limit: int = Field(default=2, ge=0)
     # Spending limit for all investigations started in one UTC day. A run counts at its
     # per-investigation cap until it has finished. Set KILL_SWITCH=true to refuse every
     # question at once.

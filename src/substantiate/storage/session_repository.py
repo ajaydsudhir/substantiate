@@ -8,6 +8,7 @@ go with their investigation through ON DELETE CASCADE in the schema.
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
@@ -96,15 +97,38 @@ class SessionRepository:
             self._session.flush()
 
     def has_running(self, session_id: UUID) -> bool:
+        """True while a question is running. A run paused for review has no task and
+        is not running; close and expire abandon it instead (see _abandon_paused)."""
         found = self._session.scalars(
             select(InvestigationRow.id)
             .where(
                 InvestigationRow.session_id == session_id,
                 InvestigationRow.status == InvestigationStatus.RUNNING.value,
+                InvestigationRow.review_snapshot.is_(None),
             )
             .limit(1)
         ).first()
         return found is not None
+
+    def _abandon_paused(self, session_id: UUID) -> None:
+        """Fail the session's paused runs and commit the spending they made so far.
+
+        A paused run can be closed or expire without a decision. Its spend is committed
+        here, once, before its rows are purged. The snapshot is dropped with the run.
+        """
+        paused = self._session.scalars(
+            select(InvestigationRow).where(
+                InvestigationRow.session_id == session_id,
+                InvestigationRow.status == InvestigationStatus.RUNNING.value,
+                InvestigationRow.review_snapshot.is_not(None),
+            )
+        ).all()
+        for row in paused:
+            row.status = InvestigationStatus.FAILED.value
+            row.failure = "abandoned_while_paused"
+            row.review_snapshot = None
+            self._commit_to_day(row.created_at, row.spent_usd or Decimal(0))
+        self._session.flush()
 
     def close(self, session_id: UUID, now: datetime) -> int:
         """Mark the session closed and purge its data. Returns investigations removed.
@@ -116,6 +140,7 @@ class SessionRepository:
         row = self._session.get(SessionRow, session_id, with_for_update=True)
         if self.has_running(session_id):
             raise SessionBusy(str(session_id))
+        self._abandon_paused(session_id)
         if row is not None and row.closed_at is None:
             row.closed_at = now
             self._session.flush()
@@ -131,6 +156,7 @@ class SessionRepository:
             return False
         if self.has_running(session_id):
             return False
+        self._abandon_paused(session_id)
         row.closed_at = now
         self._session.flush()
         self.purge(session_id)
@@ -173,6 +199,7 @@ class SessionRepository:
         row.answer_claim_ids = [str(claim_id) for claim_id in answer_claim_ids]
         row.answer_confidence = answer_confidence
         row.spent_usd = spent_usd
+        row.review_snapshot = None
         self._commit_to_day(row.created_at, spent_usd)
         for claim in claims:
             self.add_claim(claim)
@@ -195,8 +222,43 @@ class SessionRepository:
         if row is not None:
             row.status = InvestigationStatus.FAILED.value
             row.failure = reason
+            row.review_snapshot = None
             self._commit_to_day(row.created_at, reserved_usd)
             self._session.flush()
+
+    def save_pause(
+        self, investigation_id: UUID, snapshot: dict[str, Any], spent_usd: Decimal
+    ) -> bool:
+        """Keep a paused run's state so a restarted process can resume it.
+
+        The run stays RUNNING, so it keeps its session slot. Nothing is committed to
+        the day ledger here: finish commits the run's total once, and a run abandoned
+        while paused commits what it had spent (see _abandon_paused). Returns False
+        when the run is not running.
+        """
+        row = self._session.get(InvestigationRow, investigation_id)
+        if row is None or row.status != InvestigationStatus.RUNNING.value:
+            return False
+        row.review_snapshot = snapshot
+        row.spent_usd = spent_usd
+        self._session.flush()
+        return True
+
+    def load_pause(self, investigation_id: UUID) -> dict[str, Any] | None:
+        """The saved state of a paused run, or None if it is not paused."""
+        row = self._session.get(InvestigationRow, investigation_id)
+        if row is None or row.status != InvestigationStatus.RUNNING.value:
+            return None
+        return row.review_snapshot
+
+    def clear_pause(self, investigation_id: UUID) -> bool:
+        """Mark a paused run as resumed. Returns False if it was not paused."""
+        row = self._session.get(InvestigationRow, investigation_id)
+        if row is None or row.review_snapshot is None:
+            return False
+        row.review_snapshot = None
+        self._session.flush()
+        return True
 
     def _commit_to_day(self, created_at: datetime, amount: Decimal) -> None:
         """Add to the UTC day's committed total. Upserts the day's row."""
@@ -233,6 +295,7 @@ class SessionRepository:
             answer_confidence=row.answer_confidence,
             spent_usd=row.spent_usd,
             failure=row.failure,
+            review_pending=row.review_snapshot is not None,
         )
 
     def add_investigation(self, investigation: Investigation) -> None:

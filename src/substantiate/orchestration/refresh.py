@@ -19,6 +19,7 @@ from substantiate.agents.interfaces import Worker
 from substantiate.domain.budget import Usage
 from substantiate.domain.claims import Claim
 from substantiate.domain.investigation import Stage
+from substantiate.orchestration.assess import AWAITING_REVIEW, REVIEW_NODE
 from substantiate.orchestration.contradiction import route_after_investigation_check
 from substantiate.orchestration.intake import Node, trace_event
 from substantiate.orchestration.state import (
@@ -100,7 +101,9 @@ def refresh_node(worker: Worker) -> Node:
 
 
 def route_after_followups(state: InvestigationState) -> str:
-    """Conditional edge out of assess: refresh stale claims, then the other checks."""
+    """Conditional edge out of assess: review, refresh stale claims, then the rest."""
+    if state.get("outcome") == AWAITING_REVIEW:
+        return REVIEW_NODE
     if stale_claims(state):
         return REFRESH_NODE
     return route_after_investigation_check(state)

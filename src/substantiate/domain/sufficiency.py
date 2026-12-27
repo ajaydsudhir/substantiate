@@ -29,6 +29,9 @@ class ClaimState(_Model):
     temporal: TemporalAssessment
     # At least one supporting source is primary or secondary, not tertiary or unrated.
     has_credible_support: bool = False
+    # A person confirmed the claim as sufficient (ADR 0018). Used by the loop only: the
+    # answer status is computed without it, so a confirmation never raises the status.
+    reviewer_confirmed: bool = False
 
 
 class DraftCheck(_Model):
@@ -62,6 +65,8 @@ class Decision(_Model):
 
 
 def _claim_gaps(claim: ClaimState) -> list[str]:
+    if claim.reviewer_confirmed:
+        return []
     gaps: list[str] = []
     cid = str(claim.claim_id)
 

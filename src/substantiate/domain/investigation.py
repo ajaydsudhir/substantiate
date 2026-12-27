@@ -30,6 +30,7 @@ class Stage(StrEnum):
     ASSESS = "assess"
     INVESTIGATE = "investigate"
     REFRESH = "refresh"
+    REVIEW = "review"
     ANSWER = "answer"
 
 
@@ -87,3 +88,5 @@ class InvestigationRecord(_Model):
     answer_confidence: str | None = None
     spent_usd: Decimal | None = Field(default=None, ge=0)
     failure: str | None = None
+    # True while the run waits for a person's decision (ADR 0018).
+    review_pending: bool = False

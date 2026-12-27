@@ -217,9 +217,11 @@ def answer_node(
         if sufficiency.loop.budget_exhausted:
             gaps.append("investigation budget used up before the answer")
 
+        confirmed = set(state.get("confirmed", []))
+        notes = [c.text for c in claims if c.id in confirmed and c.id not in questions]
         return {
             "answer_status": status.value,
-            "answer": compose(status, body, gaps),
+            "answer": compose(status, body, gaps, notes),
             "answer_claim_ids": [c.id for c in accepted],
             "answer_confidence": answer_confidence(sufficiency.claims, len(gaps)).value,
             "spent": spent,

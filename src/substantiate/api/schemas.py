@@ -3,16 +3,25 @@
 from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Final, Literal
+from typing import Final, Literal, Self, cast
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    field_validator,
+    model_validator,
+)
 
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import Modality
 from substantiate.domain.investigation import InvestigationRecord, TraceEvent
+from substantiate.domain.review import ReviewAction
 from substantiate.domain.sessions import ResearchSession
 from substantiate.ingestion.page_store import PAGE_RENDER_SCALE
+from substantiate.orchestration.decisions import MAX_ACTIONS
 from substantiate.storage.views import EvidenceView
 from substantiate.verification.citation import SUPPORTING
 
@@ -55,6 +64,10 @@ class AskIn(BaseModel):
     # "github" asks the same question again in the same session, searching only the
     # GitHub repositories. Earlier evidence in the session is kept.
     source: Literal["all", "github"] = "all"
+    # Pause the run at the decision points of ADR 0018 for a person to decide.
+    review: bool = False
+    # Also pause before the answer, so a person can confirm or search first.
+    review_before_answer: bool = False
 
     @field_validator("query")
     @classmethod
@@ -64,6 +77,12 @@ class AskIn(BaseModel):
             raise ValueError("query must not be blank")
         return stripped
 
+    @model_validator(mode="after")
+    def before_answer_needs_review(self) -> Self:
+        if self.review_before_answer and not self.review:
+            raise ValueError("review_before_answer needs review")
+        return self
+
 
 class AskOut(_Out):
     investigation_id: UUID
@@ -71,11 +90,65 @@ class AskOut(_Out):
     status: Literal["running"]
 
 
+StatusOut = Literal["running", "awaiting_review", "answered", "failed"]
+
+
+def status_of(record: InvestigationRecord) -> StatusOut:
+    """The status a client sees: a run waiting for a person is `awaiting_review`."""
+    if record.review_pending:
+        return "awaiting_review"
+    return cast(StatusOut, record.investigation.status.value)
+
+
+EXCERPT_CHARS: Final = 400
+
+
+class CandidateOut(_Out):
+    """One piece of evidence the run judged for the claim under review."""
+
+    evidence_id: UUID
+    relationship_type: str
+    verification_status: str
+    explanation: str
+    origin: str | None
+    excerpt: str
+
+
+class ReviewClaimOut(_Out):
+    """A claim the run holds while it waits, with its status so far."""
+
+    id: UUID
+    text: str
+    verification_status: str
+
+
+class ReviewOut(_Out):
+    """The decision point a paused run waits at, and the claims it holds."""
+
+    key: str
+    reason: str
+    claim_id: UUID | None
+    claim_text: str | None
+    candidates: list[CandidateOut]
+    claims: list[ReviewClaimOut]
+
+
+class DecisionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    actions: list[ReviewAction] = Field(min_length=1, max_length=MAX_ACTIONS)
+
+
+class DecisionOut(_Out):
+    investigation_id: UUID
+    status: Literal["running"]
+
+
 class InvestigationOut(_Out):
     id: UUID
     session_id: UUID
     query: str
-    status: Literal["running", "answered", "failed"]
+    status: StatusOut
     stage: str | None
     steps: int
     answer: str | None
@@ -97,7 +170,7 @@ class InvestigationOut(_Out):
             id=investigation.id,
             session_id=investigation.session_id,
             query=investigation.query,
-            status=investigation.status.value,
+            status=status_of(record),
             stage=record.stage,
             steps=record.steps,
             answer=record.answer,

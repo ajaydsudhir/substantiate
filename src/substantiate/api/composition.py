@@ -41,11 +41,12 @@ from substantiate.llm.tiers import demo_tier_models, load_tier_models
 from substantiate.orchestration.ablation import FULL, GITHUB_FOLLOW_UP
 from substantiate.orchestration.graph import build_graph
 from substantiate.orchestration.run import (
-    InvestigationResult,
+    RunOutcome,
     StageSink,
-    run_investigation,
+    advance_investigation,
+    start_investigation,
 )
-from substantiate.orchestration.state import SourceFacts
+from substantiate.orchestration.state import InvestigationState, SourceFacts
 from substantiate.orchestration.work import EvidenceLoader
 from substantiate.retrieval.dense import DenseRetriever, QueryEmbedder
 from substantiate.retrieval.filters import Filters
@@ -382,7 +383,11 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
         query: str,
         on_stage: StageSink,
         source: str = "all",
-    ) -> InvestigationResult:
+        *,
+        review: bool = False,
+        review_before_answer: bool = False,
+        resume: InvestigationState | None = None,
+    ) -> RunOutcome:
         if source not in ("all", "github"):
             raise ValueError(f"unknown source {source!r}")
         github_only = source == "github"
@@ -414,14 +419,21 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
                 ablation=GITHUB_FOLLOW_UP if github_only else FULL,
                 settle_prior=not github_only,
             )
-            return run_investigation(
+            iterations = settings.investigation_iterations
+            if resume is not None:
+                return advance_investigation(
+                    resume, iteration_limit=iterations, graph=graph, on_stage=on_stage
+                )
+            return start_investigation(
                 query,
                 session_id=session_id,
                 investigation_id=investigation_id,
                 limits=limits,
-                iteration_limit=settings.investigation_iterations,
+                iteration_limit=iterations,
                 graph=graph,
                 on_stage=on_stage,
+                review=review,
+                review_before_answer=review_before_answer,
             )
         finally:
             http.close()
@@ -451,4 +463,5 @@ def production_app() -> FastAPI:
         investigation_cost_cap_usd=settings.investigation_cost_cap_usd,
         daily_cost_cap_usd=settings.daily_cost_cap_usd,
         kill_switch=settings.kill_switch,
+        review_search_limit=settings.review_search_limit,
     )
