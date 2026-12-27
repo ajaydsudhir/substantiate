@@ -26,6 +26,7 @@ class Stage(StrEnum):
     RETRIEVE = "retrieve"
     INGEST = "ingest"
     VERIFY = "verify"
+    EXTRACT = "extract"
     ASSESS = "assess"
     INVESTIGATE = "investigate"
     REFRESH = "refresh"

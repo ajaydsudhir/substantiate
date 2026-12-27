@@ -43,6 +43,7 @@ REPLIES = {
     },
     "AdvisoryCheck": {"answers_query": True, "reason": "answers the query"},
     "DraftBody": {"sentences": [{"text": "Drafted.", "claim_labels": ["C1"]}]},
+    "CandidateSet": {"candidates": [{"text": "Drafted.", "passage_labels": ["P1"]}]},
 }
 
 

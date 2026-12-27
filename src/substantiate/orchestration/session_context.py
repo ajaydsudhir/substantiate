@@ -16,7 +16,7 @@ from uuid import UUID
 from substantiate.domain.claims import EvidenceRelationship
 from substantiate.domain.investigation import Stage
 from substantiate.orchestration.intake import Node, trace_event
-from substantiate.orchestration.state import InvestigationState
+from substantiate.orchestration.state import InvestigationState, question_ids
 from substantiate.orchestration.work import EvidenceLoader, settle_claims
 
 
@@ -67,7 +67,9 @@ def reuse_node(
             ],
         }
         if settle:
-            update["claims"] = settle_claims(claims, reused, loaded)
+            update["claims"] = settle_claims(
+                claims, reused, loaded, question_ids(state)
+            )
         return update
 
     return node

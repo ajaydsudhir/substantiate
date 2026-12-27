@@ -23,6 +23,7 @@ DECOMPOSE = (
     '{"questions": [{"question": "Tool X supports JSON output.", '
     '"claim_type": "capability"}]}'
 )
+CANDIDATE = '{"candidates": [{"text": "Drafted answer.", "passage_labels": ["P1"]}]}'
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claim answers the query"}'
 DRAFT = '{"sentences": [{"text": "Drafted answer.", "claim_labels": ["C1"]}]}'
@@ -78,8 +79,7 @@ def test_b5_uses_separate_workers_and_answers_the_fixture() -> None:
         [
             INTERPRET,
             DECOMPOSE,
-            SUPPORTS,
-            SUPPORTS,
+            CANDIDATE,
             SUPPORTS,
             SUPPORTS,
             ADVISORY_YES,
@@ -107,5 +107,5 @@ def test_b5_uses_separate_workers_and_answers_the_fixture() -> None:
 
     assert variant.name == "B5"
     assert result.text.startswith("Verified:")
-    assert len(completer.calls) == 8
+    assert len(completer.calls) == 7
     assert web.calls == 1  # one round of search; no contradiction investigation

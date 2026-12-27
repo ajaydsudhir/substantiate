@@ -31,6 +31,10 @@ DECOMPOSE = (
     '{"questions": [{"question": "Tool X supports JSON output.", '
     '"claim_type": "capability"}]}'
 )
+CANDIDATE = (
+    '{"candidates": [{"text": "Tool X supports JSON output.", '
+    '"passage_labels": ["P1"]}]}'
+)
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claim answers the query"}'
 DRAFT = (
@@ -155,8 +159,7 @@ def test_two_stored_passages_answer_before_any_live_search() -> None:
         [
             INTERPRET,
             DECOMPOSE,
-            SUPPORTS,
-            SUPPORTS,
+            CANDIDATE,
             SUPPORTS,
             SUPPORTS,
             ADVISORY_YES,
@@ -167,7 +170,7 @@ def test_two_stored_passages_answer_before_any_live_search() -> None:
     result = _run(client, web, [first, second])
 
     assert live.calls == 0  # the live search never ran
-    assert len(completer.calls) == 8  # every scripted reply was used
+    assert len(completer.calls) == 7  # every scripted reply was used
     assert result.claims[0].verification_status is VerificationStatus.SUPPORTED
     assert result.answer_status is AnswerStatus.STRONG
 
@@ -185,7 +188,9 @@ def test_one_stored_passage_is_not_enough_and_the_live_search_runs() -> None:
         k=2,
     )
     # The stored candidate is pooled with the live results and verified by the model.
-    client, _ = _client([INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, ADVISORY_YES, DRAFT])
+    client, _ = _client(
+        [INTERPRET, DECOMPOSE, CANDIDATE, SUPPORTS, SUPPORTS, ADVISORY_YES, DRAFT]
+    )
 
     _run(client, web, [stored])
 

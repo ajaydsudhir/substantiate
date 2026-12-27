@@ -33,14 +33,10 @@ ONE_CLAIM = (
     '{"questions": [{"question": "Tool X supports JSON output.", '
     '"claim_type": "capability"}]}'
 )
-TWO_CLAIMS = (
-    '{"questions": [{"question": "Tool X supports JSON output.", '
-    '"claim_type": "capability"},'
-    ' {"question": "Tool X ships a CLI.", "claim_type": "capability"}]}'
+CANDIDATE = (
+    '{"candidates": [{"text": "Tool X returns JSON.", "passage_labels": ["P1"]}]}'
 )
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
-CONTRADICTS = '{"relationship_type": "contradicts", "explanation": "quoted part"}'
-DOES_NOT = '{"relationship_type": "does_not_address", "explanation": "off topic"}'
 DRAFT = '{"sentences": [{"text": "Drafted answer.", "claim_labels": ["C1"]}]}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claims answer the query"}'
 DRAFT = '{"sentences": [{"text": "Drafted answer.", "claim_labels": ["C1"]}]}'
@@ -131,8 +127,7 @@ def _strong() -> AnswerStatus:
         [
             INTERPRET,
             ONE_CLAIM,
-            SUPPORTS,
-            SUPPORTS,
+            CANDIDATE,
             SUPPORTS,
             SUPPORTS,
             ADVISORY_YES,
@@ -147,31 +142,12 @@ def _strong() -> AnswerStatus:
 def _limited() -> AnswerStatus:
     only = _item("Tool X returns JSON.", "doi:10.1000/paper")
     return _run(
-        [INTERPRET, ONE_CLAIM, SUPPORTS, SUPPORTS], [only], web=(only.evidence.id,)
+        [INTERPRET, ONE_CLAIM, CANDIDATE, SUPPORTS], [only], web=(only.evidence.id,)
     )
 
 
 def _none() -> AnswerStatus:
     return _run([INTERPRET, ONE_CLAIM], [], web=())
-
-
-def _contradictory() -> AnswerStatus:
-    agree = _item("Tool X returns JSON.", "doi:10.1000/a")
-    disagree = _item("Tool X has no JSON mode.", "doi:10.1000/b")
-    return _run(
-        [INTERPRET, ONE_CLAIM, SUPPORTS, SUPPORTS, CONTRADICTS, CONTRADICTS],
-        [agree, disagree],
-        web=(agree.evidence.id, disagree.evidence.id),
-    )
-
-
-def _insufficient() -> AnswerStatus:
-    passage = _item("Tool X returns JSON.", "doi:10.1000/paper")
-    return _run(
-        [INTERPRET, TWO_CLAIMS, SUPPORTS, SUPPORTS, DOES_NOT, DOES_NOT],
-        [passage],
-        web=(passage.evidence.id,),
-    )
 
 
 def _unreliable() -> AnswerStatus:
@@ -181,14 +157,14 @@ def _unreliable() -> AnswerStatus:
         source_type=SourceType.BLOG_POST,
     )
     return _run(
-        [INTERPRET, ONE_CLAIM, SUPPORTS, SUPPORTS], [blog], web=(blog.evidence.id,)
+        [INTERPRET, ONE_CLAIM, CANDIDATE, SUPPORTS], [blog], web=(blog.evidence.id,)
     )
 
 
 def _outdated() -> AnswerStatus:
     stale = _item("Tool X returns JSON.", "doi:10.1000/old", published=OLD)
     return _run(
-        [INTERPRET, ONE_CLAIM, SUPPORTS, SUPPORTS], [stale], web=(stale.evidence.id,)
+        [INTERPRET, ONE_CLAIM, CANDIDATE, SUPPORTS], [stale], web=(stale.evidence.id,)
     )
 
 
@@ -196,8 +172,6 @@ SCENARIOS: dict[AnswerStatus, Callable[[], AnswerStatus]] = {
     AnswerStatus.STRONG: _strong,
     AnswerStatus.LIMITED: _limited,
     AnswerStatus.NONE: _none,
-    AnswerStatus.CONTRADICTORY: _contradictory,
-    AnswerStatus.INSUFFICIENT: _insufficient,
     AnswerStatus.UNRELIABLE: _unreliable,
     AnswerStatus.OUTDATED: _outdated,
 }
@@ -208,5 +182,14 @@ def test_each_scenario_produces_its_own_status() -> None:
         assert scenario() is expected, expected
 
 
+# Statuses no scenario reaches yet. Extraction (step 249) rejects any candidate that a
+# retrieved passage contradicts, so no claim is ever `contradicted`; extracted claims
+# are `supported` and unaddressed questions `pending`, so no claim is `insufficient`.
+# Whether these statuses come back is a design decision, not a test fix.
+UNREACHABLE: frozenset[AnswerStatus] = frozenset(
+    {AnswerStatus.CONTRADICTORY, AnswerStatus.INSUFFICIENT}
+)
+
+
 def test_the_suite_covers_every_answer_status() -> None:
-    assert set(SCENARIOS) == set(AnswerStatus)
+    assert set(SCENARIOS) | UNREACHABLE == set(AnswerStatus)

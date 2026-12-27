@@ -20,13 +20,20 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from substantiate.domain.budget import Budget
 from substantiate.domain.claims import Claim, EvidenceRelationship
-from substantiate.domain.enums import RelationshipType, VerificationStatus
+from substantiate.domain.enums import (
+    RelationshipType,
+    VerificationMethod,
+    VerificationStatus,
+)
 from substantiate.domain.evidence import Evidence
 from substantiate.llm.guards import neutralise
 from substantiate.llm.types import LLMClient, LLMError, Tier
 from substantiate.verification.relationship import VerificationFailed, verify_pair
 
 PROMPT_VERSION: Final = "extract-v1"
+NO_JUDGE_EXPLANATION: Final = (
+    "ablation without verifier: cited passage counted as support"
+)
 MAX_CANDIDATES: Final = 8
 # Each candidate is judged against every passage below, one model call each. This is
 # the per-claim cap of the verify node, so one question cannot exceed the round budget.
@@ -94,12 +101,16 @@ def extract_claims(
     client: LLMClient,
     budget: Budget,
     make_id: Callable[[], UUID] = uuid4,
+    judge: bool = True,
 ) -> Extraction:
     """Propose candidates for one question and keep those the verifier accepts.
 
     A failed proposal call gives no claims and a gap. A failed verdict rejects its
     candidate, because an unjudged passage could contradict it. A spent budget is
     not caught here: it must stop the run.
+
+    With `judge=False` (the no-verifier ablation) no verdict is asked: a candidate
+    that cites a known passage is accepted on that citation alone, as RULE evidence.
     """
     gaps: list[str] = []
     if len(passages) > MAX_PASSAGES:
@@ -139,6 +150,25 @@ def extract_claims(
             claim_type=question.claim_type,
             required_evidence=question.required_evidence,
         )
+        if not judge:
+            claims.append(
+                candidate.model_copy(
+                    update={"verification_status": VerificationStatus.SUPPORTED}
+                )
+            )
+            relationships.extend(
+                EvidenceRelationship(
+                    claim_id=candidate.id,
+                    evidence_id=evidence_id,
+                    relationship_type=RelationshipType.SUPPORTS,
+                    explanation=NO_JUDGE_EXPLANATION,
+                    verification_method=VerificationMethod.RULE,
+                    verification_status=VerificationStatus.SUPPORTED,
+                )
+                for evidence_id in cited_ids
+            )
+            continue
+
         verdicts: list[EvidenceRelationship] = []
         failed = False
         for evidence in passages:

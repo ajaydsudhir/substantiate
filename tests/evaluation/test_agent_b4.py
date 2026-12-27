@@ -30,6 +30,7 @@ DECOMPOSE = (
     '{"questions": [{"question": "Tool X supports JSON output.", '
     '"claim_type": "capability"}]}'
 )
+CANDIDATE = '{"candidates": [{"text": "Drafted answer.", "passage_labels": ["P1"]}]}'
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claim answers the query"}'
 DRAFT = '{"sentences": [{"text": "Drafted answer.", "claim_labels": ["C1"]}]}'
@@ -86,8 +87,7 @@ def _fixture() -> tuple[AgentVariant, ScriptedCompleter, Budget]:
         [
             INTERPRET,
             DECOMPOSE,
-            SUPPORTS,
-            SUPPORTS,
+            CANDIDATE,
             SUPPORTS,
             SUPPORTS,
             ADVISORY_YES,
@@ -117,7 +117,7 @@ def test_b4_answers_the_fixture_question_and_charges_the_run() -> None:
     assert result.text.startswith("Verified:")
     assert result.budget.spent.calls > 0
     assert result.budget.spent.cost_usd > 0
-    assert len(completer.calls) == 8  # every scripted reply was used
+    assert len(completer.calls) == 7  # every scripted reply was used
 
 
 def test_b4_stops_with_budget_exceeded_when_nothing_is_left() -> None:

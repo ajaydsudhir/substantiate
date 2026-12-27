@@ -32,6 +32,7 @@ from substantiate.orchestration.intake import Node, trace_event
 from substantiate.orchestration.state import (
     BudgetExhausted,
     InvestigationState,
+    question_ids,
     remaining,
 )
 from substantiate.orchestration.work import EvidenceLoader
@@ -142,6 +143,10 @@ def answer_node(
         when = today()
         relationships = list(state.get("relationships", []))
         claims = list(state.get("claims", []))
+        # An unaddressed question is in `claims` so the sufficiency rule sees the gap,
+        # but it is never an answer sentence (ADR 0017): only extracted claims are.
+        questions = question_ids(state)
+        drafted_from = [c for c in claims if c.id not in questions]
 
         cited: dict[UUID, list[UUID]] = {}
         for rel in relationships:
@@ -153,7 +158,7 @@ def answer_node(
             AnswerClaim(
                 text=c.text, claim_id=c.id, cited_evidence=tuple(cited.get(c.id, ()))
             )
-            for c in claims
+            for c in drafted_from
         ]
         citations = check_citations(
             answer_claims,
@@ -167,14 +172,15 @@ def answer_node(
             claims=tuple(claim_state(c, state, when, relationships) for c in claims),
             draft=DraftCheck(
                 all_citations_verified=citations.ok,
-                addresses_all_claims=all(c.id in cited for c in claims),
+                addresses_all_claims=not any(c.id in questions for c in claims)
+                and all(c.id in cited for c in drafted_from),
                 advisory_passed=state.get("advisory_passed"),
             ),
             loop=loop_state(state),
         )
         decision = assess_sufficiency(sufficiency)
         status = answer_status(sufficiency, decision)
-        accepted = [c for c in claims if c.id in cited]
+        accepted = [c for c in drafted_from if c.id in cited]
         drafted, draft_gaps, spent = _draft(
             state, client=client, load=load, accepted=accepted, cited=cited
         )
@@ -189,7 +195,7 @@ def answer_node(
         return {
             "answer_status": status.value,
             "answer": compose(status, body, gaps),
-            "answer_claim_ids": [c.id for c in claims if c.id in cited],
+            "answer_claim_ids": [c.id for c in accepted],
             "answer_confidence": answer_confidence(sufficiency.claims, len(gaps)).value,
             "spent": spent,
             "trace": [

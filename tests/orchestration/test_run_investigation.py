@@ -37,6 +37,10 @@ DECOMPOSE = (
     '{"questions": [{"question": "Tool X supports JSON output.", '
     '"claim_type": "capability"}]}'
 )
+CANDIDATE = (
+    '{"candidates": [{"text": "Tool X supports JSON output.", '
+    '"passage_labels": ["P1"]}]}'
+)
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claim answers the query"}'
 DRAFT = (
@@ -121,8 +125,7 @@ def test_two_independent_sources_run_end_to_end_to_a_strong_answer() -> None:
         [
             INTERPRET,
             DECOMPOSE,
-            SUPPORTS,
-            SUPPORTS,
+            CANDIDATE,
             SUPPORTS,
             SUPPORTS,
             ADVISORY_YES,
@@ -142,7 +145,7 @@ def test_two_independent_sources_run_end_to_end_to_a_strong_answer() -> None:
     assert result.answer.startswith("Verified:")
     assert CLAIM in result.answer
     assert result.claims[0].verification_status is VerificationStatus.SUPPORTED
-    assert len(completer.calls) == 8  # every scripted reply was used
+    assert len(completer.calls) == 7  # every scripted reply was used
     stages = {event.stage for event in result.trace}
     assert {
         Stage.INTERPRET,
@@ -158,7 +161,7 @@ def test_two_independent_sources_run_end_to_end_to_a_strong_answer() -> None:
 def test_one_source_stops_after_the_round_that_found_nothing_new() -> None:
     # The verification query needs two independent sources; one is found.
     only, facts = _item(PASSAGE, "doi:10.1000/tool-x-paper")
-    client, _ = _client([INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, DRAFT])
+    client, _ = _client([INTERPRET, DECOMPOSE, CANDIDATE, SUPPORTS, SUPPORTS, DRAFT])
     graph = build_graph(
         client=client,
         workers=_workers((only.id,), ()),
@@ -199,7 +202,7 @@ def test_no_evidence_still_ends_with_an_answer() -> None:
 def test_streamed_run_reports_each_stage_and_matches_the_plain_run() -> None:
     first, first_facts = _item(PASSAGE, "doi:10.1000/tool-x-paper")
     second, second_facts = _item(PASSAGE_2, "doi:10.1000/tool-x-docs")
-    replies = [INTERPRET, DECOMPOSE, SUPPORTS, SUPPORTS, SUPPORTS, SUPPORTS]
+    replies = [INTERPRET, DECOMPOSE, CANDIDATE, SUPPORTS, SUPPORTS]
     replies.append(ADVISORY_YES)
     replies.append(DRAFT)
 
@@ -257,8 +260,7 @@ def test_visual_worker_runs_for_every_claim_and_its_finding_is_verified() -> Non
         [
             INTERPRET,
             DECOMPOSE,
-            SUPPORTS,
-            SUPPORTS,
+            CANDIDATE,
             SUPPORTS,
             SUPPORTS,
             ADVISORY_YES,
@@ -293,5 +295,5 @@ def test_visual_worker_runs_for_every_claim_and_its_finding_is_verified() -> Non
 
     assert len(vision_completer.calls) == 1  # the visual worker ran on the claim
     assert vision_completer.calls[0].image_count == 1
-    assert len(text_completer.calls) == 8  # every scripted text reply was used
+    assert len(text_completer.calls) == 7  # every scripted text reply was used
     assert result.answer_status is AnswerStatus.STRONG

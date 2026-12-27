@@ -70,6 +70,7 @@ def decompose_node(client: LLMClient) -> Node:
         note = result.output.sense_note.strip()
         return {
             "claims": claims,
+            "questions": claims,
             "gaps": [f"sense: {note}"] if note else [],
             "generator_model": result.model,
             "spent": result.budget.spent,

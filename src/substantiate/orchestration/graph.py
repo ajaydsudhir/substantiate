@@ -3,7 +3,7 @@
     interpret -> decompose -> reuse -> plan
     plan -> one worker per (open claim, worker) via Send, or straight to assess
     worker -> verify (plain edges: verify runs once after every worker of the round)
-    verify -> assess
+    verify -> extract -> assess   (extract judges question passages, step 251)
     assess -> refresh | investigate | plan | answer   (route_after_followups)
     refresh, investigate -> verify
     answer -> end
@@ -43,6 +43,7 @@ from substantiate.orchestration.dispatch import (
     dispatch_for,
     plan_node,
 )
+from substantiate.orchestration.extraction import extract_node
 from substantiate.orchestration.intake import decompose_node, interpret_node
 from substantiate.orchestration.refresh import (
     REFRESH_NODE,
@@ -61,6 +62,7 @@ from substantiate.orchestration.work import (
 )
 
 VERIFY_NODE = "verify"
+EXTRACT_NODE = "extract"
 REUSE_NODE = "reuse"
 WORKER_NAMES: tuple[str, ...] = (*TEXT_WORKERS, VISUAL_WORKER)
 
@@ -148,6 +150,7 @@ def build_graph(
         )
     verify = verify_node(client, load) if ablation.verifier else accept_node(load)
     _add_node(graph, VERIFY_NODE, verify)
+    _add_node(graph, EXTRACT_NODE, extract_node(client, load, judge=ablation.verifier))
     _add_node(graph, ASSESS_NODE, assess_node(client, today=today))
     if investigate_on:
         _add_node(graph, INVESTIGATE_NODE, investigate_node(workers["web"]))
@@ -164,7 +167,8 @@ def build_graph(
     )
     for name in enabled:
         graph.add_edge(name, VERIFY_NODE)
-    graph.add_edge(VERIFY_NODE, ASSESS_NODE)
+    graph.add_edge(VERIFY_NODE, EXTRACT_NODE)
+    graph.add_edge(EXTRACT_NODE, ASSESS_NODE)
     if not loop_on:
         graph.add_edge(ASSESS_NODE, ANSWER_NODE)
     elif investigate_on:

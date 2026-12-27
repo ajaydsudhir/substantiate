@@ -40,6 +40,7 @@ from substantiate.orchestration.state import (
     BudgetExhausted,
     InvestigationState,
     SourceFacts,
+    question_ids,
     remaining,
 )
 from substantiate.verification.cascade import verify_with_cascade
@@ -121,10 +122,16 @@ def settle_claims(
     claims: Sequence[Claim],
     relationships: Sequence[EvidenceRelationship],
     loaded: Mapping[UUID, tuple[Evidence, SourceFacts]],
+    frozen: frozenset[UUID] = frozenset(),
 ) -> list[Claim]:
+    """Set each claim's status from its verdicts. Claims in `frozen` keep theirs
+    (questions: only extraction makes them addressed)."""
     origins = {eid: facts.origin for eid, (_, facts) in loaded.items()}
     updated: list[Claim] = []
     for claim in claims:
+        if claim.id in frozen:
+            updated.append(claim)
+            continue
         rels = [
             (rel, origins.get(rel.evidence_id, f"unknown:{rel.evidence_id}"))
             for rel in relationships
@@ -143,7 +150,7 @@ def _unverified_round(
 ) -> dict[str, Any]:
     """Workers used the whole budget: nothing is checked, claims keep their verdicts."""
     return {
-        "claims": settle_claims(claims, existing, loaded),
+        "claims": settle_claims(claims, existing, loaded, question_ids(state)),
         "new_sources": 0,
         "gaps": ["verification skipped: budget exhausted"],
         "trace": [
@@ -182,18 +189,21 @@ def verify_node(client: LLMClient, load: EvidenceLoader) -> Node:
         existing = list(state.get("relationships", []))
         known = state.get("sources", {})
         checked = {(r.claim_id, r.evidence_id) for r in existing}
-        pending = [
+        arrived = [
             pair
             for pair in dict.fromkeys(state.get("retrieved", []))
             if pair not in checked
         ]
+        # Question passages are judged by the extract node, not here (step 251).
+        questions = question_ids(state)
+        pending = [pair for pair in arrived if pair[0] not in questions]
         # Stored passages first: the per-claim cap then never leaves them unchecked
         # while live results are checked. The sort is stable within each group.
         stored = set(state.get("stored", []))
         pending.sort(key=lambda pair: pair[1] not in stored)
 
         loaded = load(
-            list({eid for _, eid in pending} | {r.evidence_id for r in existing})
+            list({eid for _, eid in arrived} | {r.evidence_id for r in existing})
         )
         by_claim = {claim.id: claim for claim in claims}
         try:
@@ -230,8 +240,8 @@ def verify_node(client: LLMClient, load: EvidenceLoader) -> Node:
             new.append(result.relationship)
             gaps.extend(_table_number_gap(claim, evidence, result.relationship))
 
-        updated = settle_claims(claims, existing + new, loaded)
-        fresh = {eid for _, eid in pending if eid in loaded and eid not in known}
+        updated = settle_claims(claims, existing + new, loaded, questions)
+        fresh = {eid for _, eid in arrived if eid in loaded and eid not in known}
         return {
             "claims": updated,
             "relationships": new,
@@ -290,13 +300,15 @@ def accept_node(load: EvidenceLoader) -> Node:
         existing = list(state.get("relationships", []))
         known = state.get("sources", {})
         checked = {(r.claim_id, r.evidence_id) for r in existing}
-        pending = [
+        arrived = [
             pair
             for pair in dict.fromkeys(state.get("retrieved", []))
             if pair not in checked
         ]
+        questions = question_ids(state)
+        pending = [pair for pair in arrived if pair[0] not in questions]
         loaded = load(
-            list({eid for _, eid in pending} | {r.evidence_id for r in existing})
+            list({eid for _, eid in arrived} | {r.evidence_id for r in existing})
         )
         known_claims = {claim.id for claim in claims}
         gaps: list[str] = []
@@ -315,9 +327,9 @@ def accept_node(load: EvidenceLoader) -> Node:
                     verification_status=VerificationStatus.SUPPORTED,
                 )
             )
-        fresh = {eid for _, eid in pending if eid in loaded and eid not in known}
+        fresh = {eid for _, eid in arrived if eid in loaded and eid not in known}
         return {
-            "claims": settle_claims(claims, existing + new, loaded),
+            "claims": settle_claims(claims, existing + new, loaded, questions),
             "relationships": new,
             "sources": {eid: facts for eid, (_, facts) in loaded.items()},
             "new_sources": len(fresh),

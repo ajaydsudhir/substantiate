@@ -52,11 +52,25 @@ def _merge_sources(
     return {**old, **new}
 
 
+def _merge_answers(
+    old: Mapping[UUID, list[UUID]], new: Mapping[UUID, list[UUID]]
+) -> dict[UUID, list[UUID]]:
+    return {**old, **new}
+
+
 class InvestigationState(TypedDict, total=False):
     investigation_id: UUID
     session_id: UUID
     query: str
     query_type: QueryType
+    # The investigation questions, as the decompose node wrote them. They drive
+    # retrieval only; they never become answer sentences (ADR 0017).
+    questions: list[Claim]
+    # Question id -> ids of the claims extracted for it (step 249). A question with
+    # no entry is not addressed, so the run keeps searching for it.
+    answers: Annotated[dict[UUID, list[UUID]], _merge_answers]
+    # (question id, evidence id) pairs the extract node has already judged.
+    extracted_pairs: Annotated[list[tuple[UUID, UUID]], operator.add]
     claims: list[Claim]
     # Set by the decompose node: the model that wrote the claim text, which the answer
     # is composed from. The judge's provider check uses it.
@@ -123,6 +137,11 @@ def initial_state(
         iteration=0,
         iteration_limit=iteration_limit,
     )
+
+
+def question_ids(state: InvestigationState) -> frozenset[UUID]:
+    """Ids of the investigation questions. Their status is set by extraction only."""
+    return frozenset(q.id for q in state.get("questions", []))
 
 
 def remaining(state: InvestigationState, *, parts: int = 1) -> Budget:
