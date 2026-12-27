@@ -108,6 +108,12 @@ SPECS: dict[str, Spec] = {
         gated=False,
         note="MIT per dataset card; one CSV of 253 rows (moved from ibm/)",
     ),
+    "hoh": Spec(
+        "russwest404/HoH-QAs",
+        ("hoh_qas_240601_241201.parquet",),
+        gated=False,
+        note="apache-2.0 (card); Wikipedia text, CC BY-SA 4.0; out of domain",
+    ),
 }
 
 # Google Sheets exported as CSV. A sheet is live, so each download records a
