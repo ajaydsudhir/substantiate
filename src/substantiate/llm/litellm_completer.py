@@ -1,11 +1,12 @@
 import base64
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 
 import litellm
 from pydantic import BaseModel
 
 from substantiate.domain.budget import Usage
+from substantiate.llm.keys import provider_of, redact
 from substantiate.llm.types import LLMError, RawCompletion, TransientError
 
 # Failures a retry can fix: rate limits, timeouts, dropped connections, 5xx.
@@ -49,8 +50,18 @@ class LiteLLMCompleter:
     (see ADR 0003).
     """
 
-    def __init__(self, *, timeout_seconds: float = 60) -> None:
+    def __init__(
+        self,
+        *,
+        timeout_seconds: float = 60,
+        api_keys: Mapping[str, str] | None = None,
+    ) -> None:
         self._timeout_seconds = timeout_seconds
+        # Provider -> key for this run only. Without one, LiteLLM reads the environment.
+        self._api_keys = dict(api_keys or {})
+
+    def _redacted(self, message: str) -> str:
+        return redact(message, self._api_keys.values())
 
     def complete(
         self,
@@ -61,6 +72,7 @@ class LiteLLMCompleter:
         max_output_tokens: int,
         images: Sequence[bytes] = (),
     ) -> RawCompletion:
+        key = self._api_keys.get(provider_of(model))
         try:
             response = litellm.completion(
                 model=model,
@@ -68,9 +80,11 @@ class LiteLLMCompleter:
                 response_format=schema,
                 max_tokens=max_output_tokens,
                 timeout=self._timeout_seconds,
+                **({"api_key": key} if key else {}),
             )
         except _TRANSIENT_ERRORS as error:
-            raise TransientError(f"{model}: {type(error).__name__}: {error}") from error
+            message = f"{model}: {type(error).__name__}: {error}"
+            raise TransientError(self._redacted(message)) from error
 
         # completion() is typed as ModelResponse or a streaming wrapper.
         if not isinstance(response, litellm.ModelResponse):
@@ -84,7 +98,7 @@ class LiteLLMCompleter:
         try:
             cost = litellm.completion_cost(completion_response=response)
         except Exception as error:
-            raise LLMError(f"no price for {model}: {error}") from error
+            raise LLMError(self._redacted(f"no price for {model}: {error}")) from error
 
         return RawCompletion(
             text=response.choices[0].message.content or "",

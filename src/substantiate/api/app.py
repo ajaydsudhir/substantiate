@@ -4,9 +4,13 @@ import threading
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from decimal import Decimal
+from typing import cast
 
-from fastapi import APIRouter, Depends, FastAPI
+from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import Engine
 
 from substantiate.api.deps import utc_now
@@ -43,6 +47,16 @@ def _health_router() -> APIRouter:
         return {"status": "ok"}
 
     return router
+
+
+async def _validation_error(_request: Request, error: Exception) -> JSONResponse:
+    # The default 422 echoes each failing input, and a body may hold provider keys.
+    # Registered for RequestValidationError only.
+    errors = [
+        {name: value for name, value in item.items() if name != "input"}
+        for item in cast(RequestValidationError, error).errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
 
 
 def create_app(
@@ -102,6 +116,7 @@ def create_app(
             expose_headers=["X-Request-ID"],
         )
     app.add_middleware(BodySizeLimit, max_bytes=max_body_bytes)
+    app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_middleware(RequestIdMiddleware)
     app.state.investigations = (
         InvestigationService(

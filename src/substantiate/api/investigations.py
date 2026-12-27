@@ -89,6 +89,7 @@ async def ask(
         review=body.review,
         review_before_answer=body.review_before_answer,
         low_cost=body.low_cost,
+        keys=body.keys.supplied() if body.keys else None,
     )
     return AskOut(
         investigation_id=investigation_id, session_id=session_id, status="running"
@@ -235,7 +236,13 @@ async def decide(
         ) from error
     except DecisionRefused as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
-    service.resume(investigation_id, session_id, state, source)
+    service.resume(
+        investigation_id,
+        session_id,
+        state,
+        source,
+        keys=body.keys.supplied() if body.keys else None,
+    )
     return DecisionOut(investigation_id=investigation_id, status="running")
 
 

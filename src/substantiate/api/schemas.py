@@ -11,6 +11,7 @@ from pydantic import (
     ConfigDict,
     Field,
     JsonValue,
+    SecretStr,
     field_validator,
     model_validator,
 )
@@ -57,6 +58,32 @@ class SessionClosedOut(_Out):
 QUERY_MAX_CHARS = 500
 
 
+class ProviderKeysIn(BaseModel):
+    """Keys for one run. Used for that run only: never stored, logged or exported.
+    Omitted keys fall back to the server's .env."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    openai_api_key: SecretStr | None = None
+    anthropic_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
+    tavily_api_key: SecretStr | None = None
+
+    def supplied(self) -> dict[str, str]:
+        """Provider name -> key value, for the keys that were sent."""
+        pairs = {
+            "openai": self.openai_api_key,
+            "anthropic": self.anthropic_api_key,
+            "gemini": self.gemini_api_key,
+            "tavily": self.tavily_api_key,
+        }
+        return {
+            name: secret.get_secret_value()
+            for name, secret in pairs.items()
+            if secret is not None and secret.get_secret_value()
+        }
+
+
 class AskIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -71,6 +98,7 @@ class AskIn(BaseModel):
     # Cheap models only, no vision worker, one iteration, and the lower
     # LOW_COST_CAP_USD cap. Never raises the normal cap.
     low_cost: bool = False
+    keys: ProviderKeysIn | None = None
 
     @field_validator("query")
     @classmethod
@@ -140,6 +168,8 @@ class DecisionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     actions: list[ReviewAction] = Field(min_length=1, max_length=MAX_ACTIONS)
+    # Keys for the resumed run. Not stored: send them again if the run needs them.
+    keys: ProviderKeysIn | None = None
 
 
 class DecisionOut(_Out):

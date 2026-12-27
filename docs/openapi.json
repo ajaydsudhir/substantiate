@@ -59,6 +59,16 @@
       "AskIn": {
         "additionalProperties": false,
         "properties": {
+          "keys": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProviderKeysIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "low_cost": {
             "default": false,
             "title": "Low Cost",
@@ -369,6 +379,16 @@
             "minItems": 1,
             "title": "Actions",
             "type": "array"
+          },
+          "keys": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProviderKeysIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -713,6 +733,66 @@
           "section"
         ],
         "title": "LocationOut",
+        "type": "object"
+      },
+      "ProviderKeysIn": {
+        "additionalProperties": false,
+        "description": "Keys for one run. Used for that run only: never stored, logged or exported.\nOmitted keys fall back to the server's .env.",
+        "properties": {
+          "anthropic_api_key": {
+            "anyOf": [
+              {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anthropic Api Key"
+          },
+          "gemini_api_key": {
+            "anyOf": [
+              {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gemini Api Key"
+          },
+          "openai_api_key": {
+            "anyOf": [
+              {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Openai Api Key"
+          },
+          "tavily_api_key": {
+            "anyOf": [
+              {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tavily Api Key"
+          }
+        },
+        "title": "ProviderKeysIn",
         "type": "object"
       },
       "RelationshipOut": {

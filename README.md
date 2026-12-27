@@ -33,6 +33,8 @@ Every key below is yours. The project uses only the keys you put in your own `.e
 
 Set a monthly spend limit on each provider account before you add its key. Each question has a cost cap (`INVESTIGATION_COST_CAP_USD`, default 0.50 USD) and each UTC day has a cap (`DAILY_COST_CAP_USD`, default 5.00 USD). Both are in `src/substantiate/settings.py`. A question that reaches its cap stops there.
 
+**Keys in a request.** `POST /v1/sessions/{id}/ask` and `POST /v1/investigations/{id}/decisions` accept a `keys` object (`openai_api_key`, `anthropic_api_key`, `gemini_api_key`, `tavily_api_key`). A key sent in a request replaces the one in `.env` for that run only. The server never stores, logs, traces or exports it, and the database holds no key. Send keys only over HTTPS: the production stack serves HTTPS through Caddy, but the API does not refuse plain HTTP. A run whose tier has no key, from the request or `.env`, stops before any model call and its failure names the variable. A missing Tavily key reports a gap, as before. A paused run needs its keys sent again when it resumes, and a key is held in memory only while its run executes.
+
 Once `.env` has these values, `just api` and `just ui` run. With `API_KEYS` set, the interactive docs at `/docs` are off, so call the API with the `X-API-Key` header.
 
 Checks, as run in CI:

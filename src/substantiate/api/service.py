@@ -9,7 +9,7 @@ still going; their rows stay "running" and are reported as such.
 
 import asyncio
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from substantiate.domain.budget import day_has_room
 from substantiate.domain.investigation import Investigation, InvestigationStatus
 from substantiate.domain.review import ReviewAction
+from substantiate.llm.keys import MissingKeyError
 from substantiate.logging_setup import bind_log_ids
 from substantiate.orchestration.decisions import apply_decision
 from substantiate.orchestration.run import (
@@ -182,6 +183,7 @@ class InvestigationService:
         review: bool = False,
         review_before_answer: bool = False,
         low_cost: bool = False,
+        keys: Mapping[str, str] | None = None,
     ) -> None:
         """Start the run as a background task. Must be called inside a running loop."""
         task = asyncio.create_task(
@@ -193,6 +195,7 @@ class InvestigationService:
                 review=review,
                 review_before_answer=review_before_answer,
                 low_cost=low_cost,
+                keys=keys,
             )
         )
         self._tasks.add(task)
@@ -204,6 +207,8 @@ class InvestigationService:
         session_id: UUID,
         state: InvestigationState,
         source: str,
+        *,
+        keys: Mapping[str, str] | None = None,
     ) -> None:
         """Continue a run from the state `decide` returned, as a background task."""
         task = asyncio.create_task(
@@ -215,6 +220,7 @@ class InvestigationService:
                 review=bool(state.get("review_enabled")),
                 review_before_answer=bool(state.get("review_before_answer")),
                 resume=state,
+                keys=keys,
             )
         )
         self._tasks.add(task)
@@ -235,6 +241,7 @@ class InvestigationService:
         review: bool = False,
         review_before_answer: bool = False,
         low_cost: bool = False,
+        keys: Mapping[str, str] | None = None,
         resume: InvestigationState | None = None,
     ) -> None:
         bind_log_ids(investigation_id=str(investigation_id))
@@ -250,6 +257,8 @@ class InvestigationService:
                 options["review_before_answer"] = True
             if low_cost:
                 options["low_cost"] = True
+            if keys:
+                options["keys"] = dict(keys)
             if resume is not None:
                 options["resume"] = resume
             outcome = await asyncio.to_thread(
@@ -275,6 +284,9 @@ class InvestigationService:
             )
         except Exception as error:
             reason = type(error).__name__
+            if isinstance(error, MissingKeyError):
+                # Names variables only, so it is safe as the stored reason.
+                reason = str(error)
             log.warning("investigation failed", reason=reason)
             await asyncio.to_thread(
                 self._write,

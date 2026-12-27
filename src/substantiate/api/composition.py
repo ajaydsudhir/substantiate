@@ -5,7 +5,8 @@ are built per investigation, so each run has its own credit caps. A missing sear
 key does not stop the app: the search reports a gap and the answer says so.
 """
 
-from collections.abc import Sequence
+import os
+from collections.abc import Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 from functools import cache
@@ -36,6 +37,7 @@ from substantiate.ingestion.addresses import public_only
 from substantiate.ingestion.fetcher import Fetcher
 from substantiate.ingestion.page_store import PageStore, PageStoreError
 from substantiate.llm.client import StructuredClient
+from substantiate.llm.keys import configured_providers, usable_tiers
 from substantiate.llm.litellm_completer import LiteLLMCompleter
 from substantiate.llm.retry import RetryingCompleter
 from substantiate.llm.tiers import load_tier_models, low_cost_tier_models
@@ -148,14 +150,18 @@ def _workers(
     llm: StructuredClient,
     engine: Engine,
     store: PageStore,
+    tavily_key: str | None = None,
 ) -> dict[str, Worker]:
     fetcher = Fetcher(http, check_url=public_only)
     embedder = _embedder(settings.embedding_device)
     ingest = make_web_ingest(engine=engine, fetcher=fetcher, embedder=embedder, llm=llm)
-    if settings.tavily_api_key is not None:
+    # A key in the request (for that run only) takes precedence over .env.
+    if tavily_key is None and settings.tavily_api_key is not None:
+        tavily_key = settings.tavily_api_key.get_secret_value()
+    if tavily_key is not None:
         search = TavilyProvider(
             http,
-            api_key=settings.tavily_api_key.get_secret_value(),
+            api_key=tavily_key,
             cap=CreditCap(settings.tavily_credit_cap),
         )
     else:
@@ -382,6 +388,7 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
         review: bool = False,
         review_before_answer: bool = False,
         low_cost: bool = False,
+        keys: Mapping[str, str] | None = None,
         resume: InvestigationState | None = None,
     ) -> RunOutcome:
         if source not in ("all", "github"):
@@ -390,10 +397,17 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
         # A resumed run keeps the mode it started in, whatever this call says.
         if resume is not None:
             low_cost = bool(resume.get("low_cost"))
+        supplied = dict(keys or {})
         # Low-cost: cheap models only, no vision worker, one iteration, lower cap.
+        # A tier with no model whose key is set stops the run before any call.
+        tiers = usable_tiers(
+            low_cost_tier_models(models) if low_cost else models,
+            supplied,
+            configured_providers(os.environ),
+        )
         llm = StructuredClient(
-            completer=RetryingCompleter(LiteLLMCompleter()),
-            models=low_cost_tier_models(models) if low_cost else models,
+            completer=RetryingCompleter(LiteLLMCompleter(api_keys=supplied)),
+            models=tiers,
             max_output_tokens=2048,
         )
         limits = Limits(
@@ -416,7 +430,12 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
             visual_for = None
         try:
             workers = _workers(
-                settings=settings, http=http, llm=llm, engine=engine, store=store
+                settings=settings,
+                http=http,
+                llm=llm,
+                engine=engine,
+                store=store,
+                tavily_key=supplied.get("tavily"),
             )
             if github_only:
                 # A follow-up searches GitHub only, and keeps the session's earlier
