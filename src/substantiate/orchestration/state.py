@@ -117,6 +117,8 @@ class InvestigationState(TypedDict, total=False):
     # Human review (ADR 0018). Off unless the investigation asks for it.
     review_enabled: bool
     review_before_answer: bool
+    # Low-cost mode (see API `low_cost`). Kept so a resumed run uses the same models.
+    low_cost: bool
     # Keys of the decision points already reviewed, so a resumed run does not pause
     # again for the same point.
     reviewed: Annotated[list[str], operator.add]
@@ -147,6 +149,7 @@ def initial_state(
     iteration_limit: int,
     review: bool = False,
     review_before_answer: bool = False,
+    low_cost: bool = False,
 ) -> InvestigationState:
     if iteration_limit < 1:
         raise ValueError("iteration_limit must be at least 1")
@@ -163,6 +166,7 @@ def initial_state(
         iteration_limit=iteration_limit,
         review_enabled=review,
         review_before_answer=review_before_answer,
+        low_cost=low_cost,
         reviewed=[],
         review_request=None,
     )

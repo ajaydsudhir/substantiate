@@ -181,6 +181,7 @@ class InvestigationService:
         *,
         review: bool = False,
         review_before_answer: bool = False,
+        low_cost: bool = False,
     ) -> None:
         """Start the run as a background task. Must be called inside a running loop."""
         task = asyncio.create_task(
@@ -191,6 +192,7 @@ class InvestigationService:
                 source,
                 review=review,
                 review_before_answer=review_before_answer,
+                low_cost=low_cost,
             )
         )
         self._tasks.add(task)
@@ -232,6 +234,7 @@ class InvestigationService:
         *,
         review: bool = False,
         review_before_answer: bool = False,
+        low_cost: bool = False,
         resume: InvestigationState | None = None,
     ) -> None:
         bind_log_ids(investigation_id=str(investigation_id))
@@ -245,6 +248,8 @@ class InvestigationService:
                 options["review"] = True
             if review_before_answer:
                 options["review_before_answer"] = True
+            if low_cost:
+                options["low_cost"] = True
             if resume is not None:
                 options["resume"] = resume
             outcome = await asyncio.to_thread(

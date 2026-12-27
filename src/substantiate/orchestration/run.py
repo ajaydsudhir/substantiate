@@ -68,6 +68,7 @@ def start_investigation(
     on_stage: StageSink | None = None,
     review: bool = False,
     review_before_answer: bool = False,
+    low_cost: bool = False,
 ) -> RunOutcome:
     """Run the graph for `query` until it answers or pauses for review.
 
@@ -83,6 +84,7 @@ def start_investigation(
         iteration_limit=iteration_limit,
         review=review,
         review_before_answer=review_before_answer,
+        low_cost=low_cost,
     )
     return advance_investigation(
         state, iteration_limit=iteration_limit, graph=graph, on_stage=on_stage

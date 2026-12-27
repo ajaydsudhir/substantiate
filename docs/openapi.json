@@ -59,6 +59,11 @@
       "AskIn": {
         "additionalProperties": false,
         "properties": {
+          "low_cost": {
+            "default": false,
+            "title": "Low Cost",
+            "type": "boolean"
+          },
           "query": {
             "maxLength": 500,
             "minLength": 1,

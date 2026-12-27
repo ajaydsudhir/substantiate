@@ -1,14 +1,11 @@
 from decimal import Decimal
 from pathlib import Path
-from typing import Self
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Generate one with: python -c "import secrets; print(secrets.token_urlsafe(32))"
 MIN_KEY_LENGTH = 32
-# Demo mode refuses a per-question cap above this, so one question cannot cost much.
-DEMO_QUESTION_CAP_MAX_USD = Decimal("0.25")
 
 
 class Settings(BaseSettings):
@@ -34,6 +31,8 @@ class Settings(BaseSettings):
     # Spending limits for one investigation. The gateway stops the run at the cap.
     investigation_cost_cap_usd: Decimal = Field(default=Decimal("0.50"), gt=0)
     investigation_iterations: int = Field(default=3, ge=1)
+    # Cap for a question in low-cost mode (the UI toggle). Never above the normal cap.
+    low_cost_cap_usd: Decimal = Field(default=Decimal("0.10"), gt=0)
     # Search requests one run's reviewer may make after a pause (ADR 0018). When the
     # limit is reached, the run gets no more review pauses and ends with what it has.
     review_search_limit: int = Field(default=2, ge=0)
@@ -47,20 +46,6 @@ class Settings(BaseSettings):
     cors_origins: str = ""
     max_body_bytes: int = Field(default=16_384, gt=0)
     rate_limit_per_minute: int = Field(default=60, gt=0)
-    # Public demo: every tier uses the cheap model and the UI shows a banner.
-    demo_mode: bool = False
-
-    @model_validator(mode="after")
-    def _demo_cap_is_small(self) -> Self:
-        if (
-            self.demo_mode
-            and self.investigation_cost_cap_usd > DEMO_QUESTION_CAP_MAX_USD
-        ):
-            raise ValueError(
-                "DEMO_MODE needs INVESTIGATION_COST_CAP_USD of at most "
-                f"{DEMO_QUESTION_CAP_MAX_USD}"
-            )
-        return self
 
     def key_set(self) -> frozenset[str]:
         """The configured API keys. Each must be at least MIN_KEY_LENGTH characters."""

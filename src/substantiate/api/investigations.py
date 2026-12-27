@@ -88,6 +88,7 @@ async def ask(
         body.source,
         review=body.review,
         review_before_answer=body.review_before_answer,
+        low_cost=body.low_cost,
     )
     return AskOut(
         investigation_id=investigation_id, session_id=session_id, status="running"

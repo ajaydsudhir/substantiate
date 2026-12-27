@@ -23,18 +23,14 @@ INTRO = (
 )
 
 
-DEMO_BANNER = (
-    "**Demo.** Each question has a low spending cap and a rate limit. "
-    "Every tier uses the cheap model."
-)
-DEMO_MODE_VALUES = frozenset({"1", "true", "yes", "on"})
+LOW_COST_BANNER = "**Low-cost mode:** cheap models, lower limits."
+LOW_COST_MODE_VALUES = frozenset({"1", "true", "yes", "on"})
 
 
-def build_app(api: ApiClient, *, demo_mode: bool = False) -> gr.Blocks:
+def build_app(api: ApiClient, *, low_cost_default: bool = False) -> gr.Blocks:
     with gr.Blocks(title="Substantiate") as demo:
         gr.Markdown(f"# Substantiate\n{INTRO}")
-        if demo_mode:
-            gr.Markdown(DEMO_BANNER)
+        banner = gr.Markdown(LOW_COST_BANNER, visible=low_cost_default)
         session = gr.State(None)
         evidence_map = gr.State({})
         with gr.Row():
@@ -42,6 +38,10 @@ def build_app(api: ApiClient, *, demo_mode: bool = False) -> gr.Blocks:
                 label="Question", lines=2, max_lines=4, max_length=500, scale=5
             )
             ask_button = gr.Button("Ask", variant="primary", scale=1)
+        low_cost = gr.Checkbox(
+            label="Low-cost mode (cheap models, one pass, lower spending cap)",
+            value=low_cost_default,
+        )
         status = gr.Markdown()
         answer = gr.Markdown()
         with gr.Tabs():
@@ -90,9 +90,12 @@ def build_app(api: ApiClient, *, demo_mode: bool = False) -> gr.Blocks:
             )
 
         def run(
-            text: str, session_id: str | None, history: list[dict[str, str]]
+            text: str,
+            session_id: str | None,
+            history: list[dict[str, str]],
+            cheap: bool,
         ) -> Iterator[tuple[Any, ...]]:
-            for snapshot in ask_stream(api, text, session_id, history):
+            for snapshot in ask_stream(api, text, session_id, history, low_cost=cheap):
                 yield show(snapshot)
 
         def show_evidence(
@@ -114,8 +117,9 @@ def build_app(api: ApiClient, *, demo_mode: bool = False) -> gr.Blocks:
             label = f"page {item['location'].get('page') or '-'}"
             return text, annotated_page(png, image["box_px"], label)
 
-        ask_button.click(run, [question, session, chat], outputs)
-        follow_button.click(run, [follow_up, session, chat], outputs)
+        ask_button.click(run, [question, session, chat, low_cost], outputs)
+        follow_button.click(run, [follow_up, session, chat, low_cost], outputs)
+        low_cost.change(lambda on: gr.update(visible=on), [low_cost], [banner])
         pick.change(show_evidence, [pick, evidence_map], [evidence_text, page])
     return demo
 
@@ -125,10 +129,14 @@ def main() -> int:
     api_key = os.environ.get("SUBSTANTIATE_API_KEY") or None
     port = int(os.environ.get("SUBSTANTIATE_UI_PORT", DEFAULT_PORT))
     api = ApiClient(httpx.Client(base_url=url, timeout=60.0), api_key=api_key)
-    demo_mode = os.environ.get("DEMO_MODE", "").strip().lower() in DEMO_MODE_VALUES
+    low_cost_default = (
+        os.environ.get("LOW_COST_MODE", "").strip().lower() in LOW_COST_MODE_VALUES
+    )
     # Loopback by default; the production container sets 0.0.0.0 so Caddy can reach it.
     host = os.environ.get("SUBSTANTIATE_UI_HOST", "127.0.0.1")
-    build_app(api, demo_mode=demo_mode).launch(server_name=host, server_port=port)
+    build_app(api, low_cost_default=low_cost_default).launch(
+        server_name=host, server_port=port
+    )
     return 0
 
 

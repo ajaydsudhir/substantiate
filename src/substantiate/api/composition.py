@@ -7,6 +7,7 @@ key does not stop the app: the search reports a gap and the answer says so.
 
 from collections.abc import Sequence
 from datetime import date
+from decimal import Decimal
 from functools import cache
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -37,8 +38,8 @@ from substantiate.ingestion.page_store import PageStore, PageStoreError
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.litellm_completer import LiteLLMCompleter
 from substantiate.llm.retry import RetryingCompleter
-from substantiate.llm.tiers import demo_tier_models, load_tier_models
-from substantiate.orchestration.ablation import FULL, GITHUB_FOLLOW_UP
+from substantiate.llm.tiers import load_tier_models, low_cost_tier_models
+from substantiate.orchestration.ablation import FULL, GITHUB_FOLLOW_UP, LOW_COST
 from substantiate.orchestration.graph import build_graph
 from substantiate.orchestration.run import (
     RunOutcome,
@@ -357,22 +358,16 @@ def evidence_loader(engine: Engine) -> EvidenceLoader:
     return load
 
 
+def run_cap_usd(settings: Settings, *, low_cost: bool) -> Decimal:
+    """The spending cap for one question. Low-cost mode never raises the normal cap."""
+    if not low_cost:
+        return settings.investigation_cost_cap_usd
+    return min(settings.investigation_cost_cap_usd, settings.low_cost_cap_usd)
+
+
 def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigation:
     """The runner the API uses. Each call builds a graph for that session's history."""
     models = load_tier_models()
-    if settings.demo_mode:
-        models = demo_tier_models(models)
-    llm = StructuredClient(
-        completer=RetryingCompleter(LiteLLMCompleter()),
-        models=models,
-        max_output_tokens=2048,
-    )
-    limits = Limits(
-        max_tokens=2_000_000,
-        max_cost_usd=settings.investigation_cost_cap_usd,
-        max_calls=200,
-        max_seconds=900.0,
-    )
     load = evidence_loader(engine)
     store = PageStore(settings.page_store_dir)
     embedder = _embedder(settings.embedding_device)
@@ -386,11 +381,27 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
         *,
         review: bool = False,
         review_before_answer: bool = False,
+        low_cost: bool = False,
         resume: InvestigationState | None = None,
     ) -> RunOutcome:
         if source not in ("all", "github"):
             raise ValueError(f"unknown source {source!r}")
         github_only = source == "github"
+        # A resumed run keeps the mode it started in, whatever this call says.
+        if resume is not None:
+            low_cost = bool(resume.get("low_cost"))
+        # Low-cost: cheap models only, no vision worker, one iteration, lower cap.
+        llm = StructuredClient(
+            completer=RetryingCompleter(LiteLLMCompleter()),
+            models=low_cost_tier_models(models) if low_cost else models,
+            max_output_tokens=2048,
+        )
+        limits = Limits(
+            max_tokens=2_000_000,
+            max_cost_usd=run_cap_usd(settings, low_cost=low_cost),
+            max_calls=200,
+            max_seconds=900.0,
+        )
         with Session(engine) as db:
             prior = SessionRepository(db).prior_verdicts(session_id)
         http = httpx.Client(timeout=HTTP_TIMEOUT_SECONDS, follow_redirects=False)
@@ -401,6 +412,8 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
             image_of=lambda evidence_id: _image_of(engine, store, evidence_id),
             k=STORED_VISUAL_K,
         )
+        if low_cost:
+            visual_for = None
         try:
             workers = _workers(
                 settings=settings, http=http, llm=llm, engine=engine, store=store
@@ -409,6 +422,10 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
                 # A follow-up searches GitHub only, and keeps the session's earlier
                 # evidence without settling its claims, so every claim is searched.
                 workers = {**workers, "scholarly": workers["github-scholarly"]}
+            if github_only:
+                ablation = GITHUB_FOLLOW_UP
+            else:
+                ablation = LOW_COST if low_cost else FULL
             graph = build_graph(
                 client=llm,
                 workers=workers,
@@ -416,10 +433,10 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
                 today=date.today,
                 prior=prior,
                 visual_for=visual_for,
-                ablation=GITHUB_FOLLOW_UP if github_only else FULL,
+                ablation=ablation,
                 settle_prior=not github_only,
             )
-            iterations = settings.investigation_iterations
+            iterations = 1 if low_cost else settings.investigation_iterations
             if resume is not None:
                 return advance_investigation(
                     resume, iteration_limit=iterations, graph=graph, on_stage=on_stage
@@ -434,6 +451,7 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
                 on_stage=on_stage,
                 review=review,
                 review_before_answer=review_before_answer,
+                low_cost=low_cost,
             )
         finally:
             http.close()

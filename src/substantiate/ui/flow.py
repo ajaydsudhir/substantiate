@@ -55,6 +55,7 @@ def ask_stream(
     chat: list[dict[str, str]],
     *,
     poll_seconds: float = POLL_SECONDS,
+    low_cost: bool = False,
 ) -> Iterator[Snapshot]:
     text = question.strip()
     if not text:
@@ -62,7 +63,7 @@ def ask_stream(
         return
     try:
         session = session_id or api.open_session()
-        investigation_id = api.ask(session, text)
+        investigation_id = api.ask(session, text, low_cost=low_cost)
         record: dict[str, Any] = {}
         while True:
             record = api.investigation(investigation_id, session)

@@ -68,6 +68,9 @@ class AskIn(BaseModel):
     review: bool = False
     # Also pause before the answer, so a person can confirm or search first.
     review_before_answer: bool = False
+    # Cheap models only, no vision worker, one iteration, and the lower
+    # LOW_COST_CAP_USD cap. Never raises the normal cap.
+    low_cost: bool = False
 
     @field_validator("query")
     @classmethod

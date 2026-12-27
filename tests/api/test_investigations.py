@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
 from time import sleep
@@ -258,9 +259,40 @@ def test_unknown_source_is_rejected(client: TestClient) -> None:
     assert response.status_code == 422
 
 
-def _wait_for_runs(sources: list[str], count: int) -> None:
+def _wait_for_runs(sources: Sequence[object], count: int) -> None:
     for _ in range(200):
         if len(sources) >= count:
             return
         sleep(0.05)
     raise AssertionError("runner was not called")
+
+
+def _low_cost_runner(modes: list[bool]):
+    def runner(
+        investigation_id: UUID,
+        session_id: UUID,
+        query: str,
+        on_stage,
+        source: str = "all",
+        *,
+        low_cost: bool = False,
+    ) -> InvestigationResult:
+        modes.append(low_cost)
+        on_stage("answer")
+        return _result()
+
+    return runner
+
+
+def test_ask_with_low_cost_is_passed_to_the_runner(make_client) -> None:
+    modes: list[bool] = []
+    client = make_client(_low_cost_runner(modes))
+    session_id = _open_session(client)
+
+    response = client.post(
+        f"/v1/sessions/{session_id}/ask", json={"query": "q", "low_cost": True}
+    )
+
+    assert response.status_code == 202
+    _wait_for_runs(modes, 1)
+    assert modes == [True]

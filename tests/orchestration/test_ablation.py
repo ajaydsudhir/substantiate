@@ -136,6 +136,15 @@ def run(config: ab.Ablation, workers, load, client: FakeClient, **extra):
     )
 
 
+def test_low_cost_run_never_calls_the_vision_worker(two_sources) -> None:
+    workers, load = two_sources
+
+    run(ab.LOW_COST, workers, load, FakeClient())
+
+    assert workers["multimodal"].calls == 0
+    assert workers["web"].calls > 0
+
+
 @pytest.mark.parametrize("config", ab.CONFIGURATIONS, ids=lambda c: c.name)
 def test_every_configuration_runs_and_terminates(config, two_sources) -> None:
     workers, load = two_sources

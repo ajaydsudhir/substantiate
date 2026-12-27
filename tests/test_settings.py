@@ -60,22 +60,9 @@ def test_long_api_keys_are_read_as_a_set() -> None:
     assert settings.key_set() == frozenset({key_a, key_b})
 
 
-def test_demo_mode_refuses_a_question_cap_above_the_demo_limit() -> None:
-    with pytest.raises(ValidationError, match="DEMO_MODE"):
-        Settings(
-            _env_file=None,
-            database_url="postgresql://u:p@localhost/substantiate",
-            demo_mode=True,
-            investigation_cost_cap_usd=Decimal("0.50"),
-        )
-
-
-def test_demo_mode_accepts_a_small_question_cap() -> None:
+def test_low_cost_cap_defaults_to_ten_cents() -> None:
     settings = Settings(
-        _env_file=None,
-        database_url="postgresql://u:p@localhost/substantiate",
-        demo_mode=True,
-        investigation_cost_cap_usd=Decimal("0.10"),
+        _env_file=None, database_url="postgresql://u:p@localhost/substantiate"
     )
 
-    assert settings.demo_mode is True
+    assert settings.low_cost_cap_usd == Decimal("0.10")

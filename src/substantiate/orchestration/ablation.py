@@ -44,6 +44,9 @@ FULL = Ablation("full")
 # A follow-up that searches only the scholarly worker (the GitHub-only search).
 # Not an evaluation configuration, so it is not in CONFIGURATIONS.
 GITHUB_FOLLOW_UP = Ablation("github-follow-up", workers=frozenset({"scholarly"}))
+# Low-cost mode (a per-question choice in the API): the text workers only, so no
+# vision worker runs. Not an evaluation configuration, so it is not in CONFIGURATIONS.
+LOW_COST = Ablation("low-cost", workers=frozenset(TEXT_WORKERS))
 
 CONFIGURATIONS: tuple[Ablation, ...] = (
     FULL,

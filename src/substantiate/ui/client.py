@@ -77,8 +77,11 @@ class ApiClient:
             self._http.delete(f"/v1/sessions/{session_id}", headers=self._headers)
         )
 
-    def ask(self, session_id: str, question: str) -> str:
-        body = self._post(f"/v1/sessions/{session_id}/ask", {"query": question})
+    def ask(self, session_id: str, question: str, *, low_cost: bool = False) -> str:
+        body = self._post(
+            f"/v1/sessions/{session_id}/ask",
+            {"query": question, "low_cost": low_cost},
+        )
         return str(body["investigation_id"])
 
     def _session_get(self, path: str, session_id: str) -> Any:
