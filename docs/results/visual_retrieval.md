@@ -1,4 +1,4 @@
-# Visual late-interaction retrieval (plan step 246)
+# Visual late-interaction retrieval (plan step 245)
 
 Method: retrieval only. No answer is generated and no paid API is called. Run with `uv run --group ml python -m substantiate.evaluation.visual_bench`; raw output is `data/runs/visual-finance.json`.
 

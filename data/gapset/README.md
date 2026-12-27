@@ -143,7 +143,7 @@ the datasheet.
 
 ## Draft run (step 243)
 
-- File: `drafts.jsonl`, 30 draft items for 15 topics, 2 per topic. Status `draft` on every item: no item is verified yet (step 244).
+- File: `drafts.jsonl`, 30 draft items for 15 topics, 2 per topic. Status `draft` on every item: no item is verified yet (step 252).
 - Command: `uv run python -m substantiate.evaluation.gapset --cap-usd 1.00`. Owner-approved cap: 1.00 USD.
 - Spend: 0.0145 USD over 15 model calls, model `anthropic/claude-haiku-5-5` (strong tier). Run date 2026-12-26.
 - One source, the Nature DOI for `model-collapse`, was refused by its robots.txt. No draft cites it; the two items use arXiv 2404.01413.
