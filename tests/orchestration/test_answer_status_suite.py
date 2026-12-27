@@ -36,6 +36,13 @@ ONE_CLAIM = (
 CANDIDATE = (
     '{"candidates": [{"text": "Tool X returns JSON.", "passage_labels": ["P1"]}]}'
 )
+TWO_CLAIMS = (
+    '{"questions": [{"question": "Tool X supports JSON output.", '
+    '"claim_type": "capability"},'
+    ' {"question": "Tool X is free.", "claim_type": "capability"}]}'
+)
+CONTRADICTS = '{"relationship_type": "contradicts", "explanation": "quoted part"}'
+DOES_NOT = '{"relationship_type": "does_not_address", "explanation": "off topic"}'
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
 DRAFT = '{"sentences": [{"text": "Drafted answer.", "claim_labels": ["C1"]}]}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claims answer the query"}'
@@ -150,6 +157,26 @@ def _none() -> AnswerStatus:
     return _run([INTERPRET, ONE_CLAIM], [], web=())
 
 
+def _contradictory() -> AnswerStatus:
+    agree = _item("Tool X returns JSON.", "doi:10.1000/a")
+    disagree = _item("Tool X has no JSON mode.", "doi:10.1000/b")
+    return _run(
+        [INTERPRET, ONE_CLAIM, CANDIDATE, SUPPORTS, CONTRADICTS],
+        [agree, disagree],
+        web=(agree.evidence.id, disagree.evidence.id),
+    )
+
+
+def _insufficient() -> AnswerStatus:
+    # Two questions. The passage supports the first; the second is not settled by it.
+    passage = _item("Tool X returns JSON.", "doi:10.1000/paper")
+    return _run(
+        [INTERPRET, TWO_CLAIMS, CANDIDATE, SUPPORTS, CANDIDATE, DOES_NOT],
+        [passage],
+        web=(passage.evidence.id,),
+    )
+
+
 def _unreliable() -> AnswerStatus:
     blog = _item(
         "Tool X returns JSON, says a blog.",
@@ -172,6 +199,8 @@ SCENARIOS: dict[AnswerStatus, Callable[[], AnswerStatus]] = {
     AnswerStatus.STRONG: _strong,
     AnswerStatus.LIMITED: _limited,
     AnswerStatus.NONE: _none,
+    AnswerStatus.CONTRADICTORY: _contradictory,
+    AnswerStatus.INSUFFICIENT: _insufficient,
     AnswerStatus.UNRELIABLE: _unreliable,
     AnswerStatus.OUTDATED: _outdated,
 }
@@ -182,14 +211,5 @@ def test_each_scenario_produces_its_own_status() -> None:
         assert scenario() is expected, expected
 
 
-# Statuses no scenario reaches yet. Extraction (step 249) rejects any candidate that a
-# retrieved passage contradicts, so no claim is ever `contradicted`; extracted claims
-# are `supported` and unaddressed questions `pending`, so no claim is `insufficient`.
-# Whether these statuses come back is a design decision, not a test fix.
-UNREACHABLE: frozenset[AnswerStatus] = frozenset(
-    {AnswerStatus.CONTRADICTORY, AnswerStatus.INSUFFICIENT}
-)
-
-
 def test_the_suite_covers_every_answer_status() -> None:
-    assert set(SCENARIOS) | UNREACHABLE == set(AnswerStatus)
+    assert set(SCENARIOS) == set(AnswerStatus)

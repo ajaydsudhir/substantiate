@@ -3,8 +3,11 @@
 For one question, one model call proposes candidate claims. Each candidate names
 the passages it paraphrases, by the labels P1, P2, ... given in that call only.
 A label outside the question's retrieved passages is dropped. Each candidate is
-then judged against every retrieved passage of the question, and it is accepted
-only if a cited passage supports it and no retrieved passage contradicts it.
+then judged against every retrieved passage of the question. A candidate is kept
+when a cited passage supports it. If another retrieved passage contradicts it, the
+claim is kept as a conflict (status contradicted), so the answer can say that sources
+disagree and the investigate node can search for the reason. A candidate with no
+supporting citation is rejected.
 
 Accepted candidates become Claim objects with their verdicts as evidence links.
 Passage text is untrusted: it goes through neutralise() before it reaches a prompt.
@@ -75,15 +78,20 @@ class Extraction:
     budget: Budget
 
 
-def accepts(
+def candidate_status(
     cited: Iterable[RelationshipType], retrieved: Iterable[RelationshipType]
-) -> bool:
-    """A candidate is accepted when a cited passage supports it and no retrieved
-    passage contradicts it. Only verdicts from the verifier count."""
-    return (
-        RelationshipType.SUPPORTS in cited
-        and RelationshipType.CONTRADICTS not in retrieved
-    )
+) -> VerificationStatus | None:
+    """Status of a candidate claim, or None when it is rejected.
+
+    Rejected: no cited passage supports it. Contradicted: a cited passage supports it
+    and another retrieved passage contradicts it (kept as a conflict). Supported: a
+    cited passage supports it and none contradicts it. Only verifier verdicts count.
+    """
+    if RelationshipType.SUPPORTS not in cited:
+        return None
+    if RelationshipType.CONTRADICTS in retrieved:
+        return VerificationStatus.CONTRADICTED
+    return VerificationStatus.SUPPORTED
 
 
 def build_prompt(question: str, passages: Sequence[Evidence]) -> str:
@@ -188,12 +196,9 @@ def extract_claims(
         cited_types = [
             v.relationship_type for v in verdicts if v.evidence_id in cited_ids
         ]
-        if accepts(cited_types, [v.relationship_type for v in verdicts]):
-            claims.append(
-                candidate.model_copy(
-                    update={"verification_status": VerificationStatus.SUPPORTED}
-                )
-            )
+        status = candidate_status(cited_types, [v.relationship_type for v in verdicts])
+        if status is not None:
+            claims.append(candidate.model_copy(update={"verification_status": status}))
             relationships.extend(verdicts)
 
     return Extraction(tuple(claims), tuple(relationships), tuple(gaps), budget)

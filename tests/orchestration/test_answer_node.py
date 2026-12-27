@@ -423,3 +423,22 @@ def test_status_statement_is_fixed_whatever_the_draft_says() -> None:
 
     assert update["answer_status"] == "insufficient"
     assert update["answer"].startswith("Insufficient:")
+
+
+def test_unaddressed_question_makes_a_supported_answer_insufficient() -> None:
+    evidence = uuid4()
+    good = _claim(VerificationStatus.SUPPORTED, text="claim one")
+    question = _claim(VerificationStatus.PENDING, text="question still open")
+    state = _state(
+        [good, question],
+        [_verdict(good, evidence, RelationshipType.SUPPORTS)],
+        {evidence: _facts(SourceType.PEER_REVIEWED_PAPER, RECENT)},
+        outcome="stalled",
+    )
+    state["questions"] = [question]
+
+    update = _answer(state)
+
+    assert update["answer_status"] == "insufficient"
+    assert "claim one" in update["answer"]
+    assert "question still open" not in update["answer"]

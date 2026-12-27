@@ -19,9 +19,11 @@ from uuid import UUID
 from substantiate.domain.answer_confidence import answer_confidence
 from substantiate.domain.answer_status import answer_status
 from substantiate.domain.budget import BudgetExceeded, Usage
-from substantiate.domain.claims import Claim
+from substantiate.domain.claims import Claim, EvidenceRelationship
+from substantiate.domain.enums import VerificationStatus
 from substantiate.domain.investigation import Stage
 from substantiate.domain.sufficiency import (
+    ClaimState,
     DraftCheck,
     SufficiencyState,
     assess_sufficiency,
@@ -136,6 +138,27 @@ def _draft(
     return "\n".join(sentences), [], spent
 
 
+def _at_the_end(
+    claim: Claim,
+    state: InvestigationState,
+    when: date,
+    relationships: list[EvidenceRelationship],
+    questions: frozenset[UUID],
+) -> ClaimState:
+    """Sufficiency input for one claim when the run has ended.
+
+    During the loop an unaddressed question is pending, so the loop keeps searching.
+    Once the run has ended without an extracted claim for it, the evidence does not
+    settle it, so it is insufficient (answer status `insufficient`, ADR 0017).
+    """
+    current = claim_state(claim, state, when, relationships)
+    if claim.id not in questions:
+        return current
+    return current.model_copy(
+        update={"status": VerificationStatus.INSUFFICIENT, "retried": True}
+    )
+
+
 def answer_node(
     *, today: Callable[[], date], client: LLMClient, load: EvidenceLoader
 ) -> Node:
@@ -169,7 +192,9 @@ def answer_node(
         )
         sentences = [sentence for sentence in answer_claims if sentence.cited_evidence]
         sufficiency = SufficiencyState(
-            claims=tuple(claim_state(c, state, when, relationships) for c in claims),
+            claims=tuple(
+                _at_the_end(c, state, when, relationships, questions) for c in claims
+            ),
             draft=DraftCheck(
                 all_citations_verified=citations.ok,
                 addresses_all_claims=not any(c.id in questions for c in claims)

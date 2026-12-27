@@ -2,9 +2,9 @@
 
 It runs after verify in every round. For each question that is still unaddressed and
 has passages not yet judged, it calls the extraction step (verification.extraction).
-Accepted claims replace their question in the claim list, and the question's id maps
-to them in `answers`. A question with no accepted claim stays pending, so assess
-reports it as a gap and dispatch searches it again.
+Candidates that are supported (or kept as a conflict) replace their question in the
+claim list, and the question's id maps to them in `answers`. A question with no
+candidate stays pending, so assess reports it as a gap and dispatch searches again.
 
 Only claims written from retrieved passages reach the answer (ADR 0017).
 """
@@ -21,7 +21,7 @@ from substantiate.orchestration.state import (
     InvestigationState,
     remaining,
 )
-from substantiate.orchestration.work import EvidenceLoader
+from substantiate.orchestration.work import EvidenceLoader, settle_claims
 from substantiate.verification.extraction import extract_claims
 
 
@@ -90,6 +90,9 @@ def extract_node(
                 new_claims.extend(result.claims)
                 answers[question.id] = [claim.id for claim in result.claims]
 
+        # Status from the verdicts and their independent origins, as verify does, so a
+        # contradiction from the same work as its support does not count as a conflict.
+        new_claims = settle_claims(new_claims, relationships, loaded)
         return {
             "claims": [c for c in claims if c.id not in removed] + new_claims,
             "answers": answers,

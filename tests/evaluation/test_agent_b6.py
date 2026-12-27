@@ -2,8 +2,6 @@ from datetime import date
 from decimal import Decimal
 from uuid import uuid4
 
-import pytest
-
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.enums import Modality, SourceType
@@ -76,14 +74,6 @@ class FixtureWorker:
         return WorkerRun(bundle=bundle, budget=budget)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Extraction rejects a candidate that a retrieved passage contradicts "
-        "(step 249), so no claim is contradicted and the investigate node never runs. "
-        "Open design decision; this test records the gap."
-    ),
-)
 def test_b6_investigates_a_contradiction_and_says_so_in_the_answer() -> None:
     supporting, supporting_facts = _item("Tool X returns JSON.", "doi:10.1000/a")
     contrary, contrary_facts = _item("Tool X has no JSON mode.", "doi:10.1000/b")
@@ -120,4 +110,5 @@ def test_b6_investigates_a_contradiction_and_says_so_in_the_answer() -> None:
     # Round one searches with web and scholarly; the investigation adds one web search.
     assert web.calls == 2
     assert scholarly.calls == 1
-    assert len(completer.calls) == 7  # the investigation added no verification call
+    # Interpret, decompose, the candidate, one verdict per passage, then the draft.
+    assert len(completer.calls) == 6

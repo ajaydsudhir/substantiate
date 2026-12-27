@@ -10,7 +10,7 @@ from substantiate.llm.types import LLMError, LLMResult, MalformedOutputError
 from substantiate.verification.extraction import (
     MAX_PASSAGES,
     CandidateSet,
-    accepts,
+    candidate_status,
     extract_claims,
 )
 from substantiate.verification.relationship import RelationshipVerdict
@@ -142,7 +142,7 @@ def test_candidate_with_only_unknown_labels_is_not_judged() -> None:
     assert client.verdict_calls == 0
 
 
-def test_candidate_contradicted_by_another_retrieved_passage_is_not_accepted() -> None:
+def test_candidate_contradicted_by_another_passage_is_kept_as_a_conflict() -> None:
     a = passage("The house has 4 rooms.")
     b = passage("The house has 5 rooms.")
     client = RoutingClient(
@@ -152,8 +152,12 @@ def test_candidate_contradicted_by_another_retrieved_passage_is_not_accepted() -
 
     result = run(client, [a, b])
 
-    assert result.claims == ()
-    assert result.relationships == ()
+    (claim,) = result.claims
+    assert claim.verification_status is VerificationStatus.CONTRADICTED
+    assert {r.relationship_type for r in result.relationships} == {
+        RelationshipType.SUPPORTS,
+        RelationshipType.CONTRADICTS,
+    }
 
 
 def test_failed_verdict_rejects_the_candidate() -> None:
@@ -194,7 +198,12 @@ def test_failed_proposal_gives_no_claims_and_a_gap() -> None:
     assert result.gaps == (f"extraction failed for question {question().id}",)
 
 
-def test_acceptance_rule_needs_a_cited_support_and_no_contradiction() -> None:
-    assert accepts([RelationshipType.SUPPORTS], [RelationshipType.SUPPORTS])
-    assert not accepts([RelationshipType.PARTIALLY_SUPPORTS], [])
-    assert not accepts([RelationshipType.SUPPORTS], [RelationshipType.CONTRADICTS])
+def test_candidate_status_needs_a_cited_support_and_marks_conflicts() -> None:
+    supported = VerificationStatus.SUPPORTED
+    assert candidate_status([RelationshipType.SUPPORTS], []) is supported
+    assert candidate_status([RelationshipType.PARTIALLY_SUPPORTS], []) is None
+    assert (
+        candidate_status([RelationshipType.SUPPORTS], [RelationshipType.CONTRADICTS])
+        is VerificationStatus.CONTRADICTED
+    )
+    assert candidate_status([RelationshipType.CONTRADICTS], []) is None
