@@ -107,3 +107,35 @@ def test_mean_pool_needs_candidates() -> None:
         LateInteractionRetriever(
             pages, encode_query=lambda _: _unit([[1, 0]]), rerank=False
         )
+
+
+def test_maxsim_reranker_reorders_only_the_given_candidates() -> None:
+    from substantiate.retrieval.interfaces import Hit
+    from substantiate.retrieval.late_interaction import MaxSimReranker
+
+    weak, strong, unlisted = uuid4(), uuid4(), uuid4()
+    patches = {
+        weak: _unit([[0, 1]]),
+        strong: _unit([[1, 0]]),
+        unlisted: _unit([[1, 0]]),
+    }
+    reranker = MaxSimReranker(patches, encode_query=lambda _: _unit([[1, 0]]))
+    candidates = [
+        Hit(evidence_id=weak, content="", score=0.9),
+        Hit(evidence_id=strong, content="", score=0.1),
+    ]
+
+    hits = reranker.rerank("q", candidates, 5)
+
+    assert [h.evidence_id for h in hits] == [strong, weak]
+    assert unlisted not in {h.evidence_id for h in hits}
+
+
+def test_maxsim_reranker_refuses_a_candidate_without_vectors() -> None:
+    from substantiate.retrieval.interfaces import Hit
+    from substantiate.retrieval.late_interaction import MaxSimReranker
+
+    reranker = MaxSimReranker({}, encode_query=lambda _: _unit([[1, 0]]))
+
+    with pytest.raises(KeyError):
+        reranker.rerank("q", [Hit(evidence_id=uuid4(), content="", score=1.0)], 1)

@@ -89,3 +89,39 @@ class LateInteractionRetriever:
             Hit(evidence_id=evidence_id, content="", score=score)
             for score, evidence_id in scored[:k]
         ]
+
+
+class MaxSimReranker:
+    """Reranker for a first stage: MaxSim over the candidates' page patch vectors.
+
+    A candidate without patch vectors is an error, not a silent drop: the first stage
+    and the visual index must cover the same pages.
+    """
+
+    name = "maxsim-rerank"
+
+    def __init__(
+        self,
+        patches: dict[UUID, np.ndarray],
+        *,
+        encode_query: Callable[[str], np.ndarray],
+    ) -> None:
+        self._patches = patches
+        self._encode = encode_query
+
+    def rerank(self, query: str, candidates: Sequence[Hit], k: int) -> list[Hit]:
+        if k < 1:
+            raise ValueError("k must be at least 1")
+        tokens = self._encode(query)
+        scored = [
+            (
+                maxsim(tokens, self._patches[candidate.evidence_id]),
+                candidate.evidence_id,
+            )
+            for candidate in candidates
+        ]
+        scored.sort(key=lambda item: -item[0])
+        return [
+            Hit(evidence_id=evidence_id, content="", score=score)
+            for score, evidence_id in scored[:k]
+        ]

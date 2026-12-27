@@ -49,6 +49,7 @@ from substantiate.retrieval.hybrid import HybridConfig, HybridRetriever
 from substantiate.retrieval.keyword import Bm25Retriever, IndexedEvidence
 from substantiate.retrieval.late_interaction import (
     LateInteractionRetriever,
+    MaxSimReranker,
     PageVectors,
 )
 
@@ -57,6 +58,7 @@ NAMESPACE = uuid.UUID("6f1d2c3e-6a2b-4f0e-9c7d-2f5a1b8e4d10")
 PRIMARY_K = 100
 SENSITIVITY_K = 30
 ENCODE_BATCH = 4
+PATCH_CACHE = Path("data/raw/visual/colmodernvbert-merged-finance.npz")
 
 
 def _page_id(doc: str, page: int) -> uuid.UUID:
@@ -94,6 +96,21 @@ def encode_pages(model: Any, pages: Sequence[dict[str, Any]]) -> list[np.ndarray
             array /= np.linalg.norm(array, axis=1, keepdims=True)
             vectors.append(array.astype(np.float16))
     return vectors
+
+
+def save_patches(path: Path, patches: Sequence[np.ndarray]) -> None:
+    """All pages in one float16 array, with the row offset of each page."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    offsets = np.cumsum([0, *(len(p) for p in patches)])
+    np.savez(path, vectors=np.concatenate(patches), offsets=offsets)
+
+
+def load_patches(path: Path, pages: int) -> list[np.ndarray]:
+    data = np.load(path)
+    vectors, offsets = data["vectors"], data["offsets"]
+    if len(offsets) - 1 != pages:
+        raise ValueError(f"cache holds {len(offsets) - 1} pages, expected {pages}")
+    return [vectors[offsets[i] : offsets[i + 1]] for i in range(pages)]
 
 
 def encode_query_fn(model: Any):  # type: ignore[no-untyped-def]
@@ -145,9 +162,14 @@ def main() -> None:
     colvision = MultiVectorEncoder(
         ENCODER, device="cuda", model_kwargs={"torch_dtype": torch.float16}
     )
-    patches = encode_pages(colvision, pages)
+    if PATCH_CACHE.exists():
+        patches = load_patches(PATCH_CACHE, len(pages))
+        progress("visual patches loaded from cache")
+    else:
+        patches = encode_pages(colvision, pages)
+        save_patches(PATCH_CACHE, patches)
     encode_seconds = time.perf_counter() - started
-    progress(f"visual index built: {encode_seconds:.0f} s")
+    progress(f"visual index ready: {encode_seconds:.0f} s")
     visual_pages = [
         PageVectors(evidence_id=page["id"], patches=vectors)
         for page, vectors in zip(pages, patches, strict=True)
@@ -199,6 +221,15 @@ def main() -> None:
         ),
         "visual exact MaxSim (all pages)": LateInteractionRetriever(
             visual_pages, encode_query=encode_query
+        ),
+        f"text fusion -> visual MaxSim rerank (top {CANDIDATES})": HybridRetriever(
+            config=HybridConfig(candidates=CANDIDATES, use_rerank=True),
+            keyword=keyword,
+            dense=dense,
+            reranker=MaxSimReranker(
+                {page.evidence_id: page.patches for page in visual_pages},
+                encode_query=encode_query,
+            ),
         ),
     }
 
