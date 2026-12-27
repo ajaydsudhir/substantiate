@@ -95,6 +95,23 @@ def test_matching_stored_evidence_skips_the_live_worker() -> None:
     assert run.bundle.evidence_ids == (_id("stored yes"),)
 
 
+def test_match_judges_every_candidate_so_a_later_supporting_passage_is_kept() -> None:
+    # Retrieval ranks two blog passages first. Stopping at the first match would
+    # drop a later stored passage (a primary source) before verification sees it.
+    live = LiveWorker()
+    judge = ScriptedJudge({"a", "c"})
+    worker = KnowledgeFirstWorker(
+        retriever=FixedRetriever(_hits("a", "b", "c")),
+        judge=judge,
+        live=live,
+    )
+    run = worker.run(_task(), budget=_budget())
+
+    assert judge.checked == ["a", "b", "c"]
+    assert live.calls == 0
+    assert run.bundle.evidence_ids == (_id("a"), _id("c"))
+
+
 def test_no_verified_match_falls_through_to_the_live_worker() -> None:
     live = LiveWorker()
     worker = KnowledgeFirstWorker(

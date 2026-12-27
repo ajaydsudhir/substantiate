@@ -45,12 +45,13 @@ class KnowledgeFirstWorker:
     def run(self, task: WorkerTask, *, budget: Budget) -> WorkerRun:
         supporting: list[Hit] = []
         candidates = self._retriever.retrieve(task.query, Filters(), self._k)
+        # Every candidate is judged, not only up to `need`: retrieval order is not
+        # source quality, so stopping early drops later stored passages before the
+        # verifier sees them. The cost is at most k cheap judge calls per claim.
         for hit in candidates:
             ok, budget = self._judge.supports(task.query, hit, budget)
             if ok:
                 supporting.append(hit)
-                if len(supporting) >= self._need:
-                    break
 
         if len(supporting) >= self._need:
             bundle = EvidenceBundle(
