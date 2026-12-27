@@ -268,3 +268,14 @@ def test_gap_for_each_failing_claim_names_the_claim() -> None:
         f"{first}: not verified yet",
         f"{second}: not verified yet",
     )
+
+
+def test_unanswered_question_keeps_the_run_going() -> None:
+    answered = _claim()
+    unanswered = _claim(status=VerificationStatus.PENDING)
+
+    decision = assess_sufficiency(_state(claims=[answered, unanswered]))
+
+    assert decision.outcome is Outcome.CONTINUE
+    assert str(unanswered.claim_id) in decision.gaps[0]
+    assert all(str(answered.claim_id) not in gap for gap in decision.gaps)

@@ -11,6 +11,7 @@ from substantiate.domain.sufficiency import (
     LoopState,
     Outcome,
     SufficiencyState,
+    assess_sufficiency,
 )
 from substantiate.domain.temporal import TemporalAssessment, TemporalStatus
 
@@ -88,3 +89,22 @@ def test_contradictory_takes_precedence_over_outdated() -> None:
     )
 
     assert answer_status(state, STALLED) is AnswerStatus.CONTRADICTORY
+
+
+def test_question_answered_by_one_lineage_is_limited() -> None:
+    claim = ClaimState(
+        claim_id=uuid4(),
+        status=VerificationStatus.SUPPORTED,
+        corroborating_sources=1,
+        required_sources=2,
+        temporal=TemporalAssessment(
+            status=TemporalStatus.WITHIN_SCOPE, age_days=3, reason="test"
+        ),
+        has_credible_support=True,
+    )
+    state = _state(claim)
+
+    decision = assess_sufficiency(state)
+
+    assert decision.outcome is not Outcome.SUFFICIENT
+    assert answer_status(state, decision) is AnswerStatus.LIMITED
