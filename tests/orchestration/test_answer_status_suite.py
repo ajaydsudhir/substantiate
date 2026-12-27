@@ -30,11 +30,13 @@ STRONG = ("openai/strong-model",)
 QUERY = "does tool X support JSON output and ship a CLI"
 INTERPRET = '{"query_type": "verification", "rationale": "checks capabilities"}'
 ONE_CLAIM = (
-    '{"claims": [{"text": "Tool X supports JSON output.", "claim_type": "capability"}]}'
+    '{"questions": [{"question": "Tool X supports JSON output.", '
+    '"claim_type": "capability"}]}'
 )
 TWO_CLAIMS = (
-    '{"claims": [{"text": "Tool X supports JSON output.", "claim_type": "capability"},'
-    ' {"text": "Tool X ships a CLI.", "claim_type": "capability"}]}'
+    '{"questions": [{"question": "Tool X supports JSON output.", '
+    '"claim_type": "capability"},'
+    ' {"question": "Tool X ships a CLI.", "claim_type": "capability"}]}'
 )
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
 CONTRADICTS = '{"relationship_type": "contradicts", "explanation": "quoted part"}'

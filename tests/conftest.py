@@ -89,7 +89,8 @@ TODAY = date(2026, 12, 1)
 QUERY = "does tool X support JSON output"
 INTERPRET = '{"query_type": "verification", "rationale": "checks a capability"}'
 DECOMPOSE = (
-    '{"claims": [{"text": "Tool X supports JSON output.", "claim_type": "capability"}]}'
+    '{"questions": [{"question": "Tool X supports JSON output.", '
+    '"claim_type": "capability"}]}'
 )
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claim answers the query"}'

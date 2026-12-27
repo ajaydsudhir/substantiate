@@ -25,7 +25,8 @@ CHEAP = ("openai/gpt-6-luna",)
 QUERY = "does tool X support JSON output"
 INTERPRET = '{"query_type": "capability_check", "rationale": "checks a capability"}'
 DECOMPOSE = (
-    '{"claims": [{"text": "Tool X supports JSON output.", "claim_type": "capability"}]}'
+    '{"questions": [{"question": "Tool X supports JSON output.", '
+    '"claim_type": "capability"}]}'
 )
 LIMITS = Limits(
     max_tokens=1_000_000,

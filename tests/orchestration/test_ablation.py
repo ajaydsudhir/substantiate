@@ -33,7 +33,9 @@ LIMITS = Limits(
 REPLIES = {
     "QueryInterpretation": {"query_type": "verification", "rationale": "capability"},
     "Decomposition": {
-        "claims": [{"text": "Tool X supports JSON output.", "claim_type": "capability"}]
+        "questions": [
+            {"question": "Tool X supports JSON output.", "claim_type": "capability"}
+        ]
     },
     "RelationshipVerdict": {
         "relationship_type": "supports",

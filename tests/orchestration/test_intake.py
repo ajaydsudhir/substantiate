@@ -43,8 +43,9 @@ INTERPRET_REPLY = (
     '{"query_type": "comparison", "rationale": "asks which of two is better"}'
 )
 DECOMPOSE_REPLY = (
-    '{"claims": [{"text": "Tool X supports JSON output", "claim_type": "capability"},'
-    ' {"text": "Tool Y supports JSON output", "claim_type": "capability"}]}'
+    '{"questions": [{"question": "Tool X supports JSON output", '
+    '"claim_type": "capability"},'
+    ' {"question": "Tool Y supports JSON output", "claim_type": "capability"}]}'
 )
 
 
@@ -105,7 +106,8 @@ def test_sense_note_becomes_an_answer_gap() -> None:
     state = _state()
     state["query_type"] = QueryType.COMPARISON
     reply = (
-        '{"claims": [{"text": "Tool X is a device", "claim_type": "definition"}],'
+        '{"questions": [{"question": "Tool X is a device", '
+        '"claim_type": "definition"}],'
         ' "sense_note": "tool: read as a software library"}'
     )
     client, _ = _client([reply])

@@ -98,7 +98,9 @@ def _evidence(content: str) -> Evidence:
 
 # --- Prompt boundaries -------------------------------------------------------
 
-DECOMPOSE_REPLY = '{"claims": [{"text": "A is faster", "claim_type": "comparison"}]}'
+DECOMPOSE_REPLY = (
+    '{"questions": [{"question": "A is faster", "claim_type": "comparison"}]}'
+)
 INTERPRET_REPLY = '{"query_type": "comparison", "rationale": "compares two things"}'
 BODY_REPLY = '{"answer": "A is faster [1]."}'
 GAPSET_REPLY = "not a draft list"  # rejected after the call; only the prompt matters
