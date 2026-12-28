@@ -93,6 +93,7 @@ addopts = [
 ]
 markers = [
     "live: marks tests that require live external services",
+    "smoke: checks a running self-hosted stack (SMOKE_BASE_URL)",
 ]
 
 [[tool.ty.overrides]]
