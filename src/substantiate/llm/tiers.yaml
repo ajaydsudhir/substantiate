@@ -9,7 +9,7 @@ tiers:
       - openai/gpt-6-luna
   vision:
     models:
-      - gemini/gemini-2.5-flash-lite
+      - gemini/gemini-3.5-flash-lite
   strong:
     models:
       - anthropic/claude-haiku-5-5

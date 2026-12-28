@@ -2,33 +2,30 @@
   "format_version": 1,
   "record": {
     "investigation": {
-      "id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
-      "session_id": "0f8bd3ca-5fe7-4c4d-833f-6db9fbfcd185",
+      "id": "a386a954-58a4-4e57-bbe5-2fdb8bb33476",
+      "session_id": "b88549d7-a6a8-462a-8d02-26432f7d402f",
       "query": "Do language models use relevant information equally well wherever it appears in a long input context?",
       "query_type": null,
       "status": "answered",
-      "created_at": "2026-12-28T12:24:07.722902Z"
+      "created_at": "2026-12-28T15:20:38.041257Z"
     },
     "stage": "answer",
-    "steps": 17,
-    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nNo, language models do not use relevant information in long input contexts equally well across positions, and performance can degrade significantly when the position of the information changes.\nPerformance is often highest when relevant information appears at the beginning or end of a long context, and significantly lower when it appears in the middle.\n\nGaps:\n- 67ed4457-e823-4e50-afb9-db216ec5813c: needs 2 independent sources, has 1\n- b008f7bc-e83f-4014-b8b9-a0bf34dfc213: needs 2 independent sources, has 1",
-    "answer_status": "outdated",
+    "steps": 18,
+    "answer": "No verified answer: no claim could be supported by evidence.\n\nGaps:\n- 1cd65711-1767-438f-9271-c5a382bb9fff: needs 2 independent sources, has 0\n- 1cd65711-1767-438f-9271-c5a382bb9fff: required evidence type missing\n- 1cd65711-1767-438f-9271-c5a382bb9fff: evidence date unknown\n- draft: does not address every query claim",
+    "answer_status": "none",
     "gaps": [],
-    "answer_claim_ids": [
-      "67ed4457-e823-4e50-afb9-db216ec5813c",
-      "b008f7bc-e83f-4014-b8b9-a0bf34dfc213"
-    ],
-    "answer_confidence": "medium",
-    "spent_usd": "0.002328",
+    "answer_claim_ids": [],
+    "answer_confidence": "none",
+    "spent_usd": "0.002002",
     "failure": null,
     "review_pending": false
   },
   "claims": [
     {
       "claim": {
-        "id": "67ed4457-e823-4e50-afb9-db216ec5813c",
-        "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
-        "text": "No. Language models do not use relevant information in long input contexts equally well across positions; performance can degrade significantly when the information’s position changes.",
+        "id": "1cd65711-1767-438f-9271-c5a382bb9fff",
+        "investigation_id": "a386a954-58a4-4e57-bbe5-2fdb8bb33476",
+        "text": "Do language models use relevant information equally well across different positions in a long input context?",
         "claim_type": "comparison",
         "temporal_scope": {
           "start": null,
@@ -40,190 +37,48 @@
           ],
           "min_independent_sources": 2
         },
-        "verification_status": "supported"
+        "verification_status": "pending"
       },
-      "relationships": [
-        {
-          "claim_id": "67ed4457-e823-4e50-afb9-db216ec5813c",
-          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses Self-RAG’s adaptive retrieval and factuality, stating that it “adaptively retrieves passages on-demand.” It does not address whether performance changes when relevant information moves to different positions in a long context.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "67ed4457-e823-4e50-afb9-db216ec5813c",
-          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
-          "relationship_type": "supports",
-          "explanation": "The evidence says performance “can degrade significantly when changing the position of relevant information,” indicating models “do not robustly make use of information in long input contexts.”",
-          "verification_method": "model",
-          "verification_status": "supported",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "67ed4457-e823-4e50-afb9-db216ec5813c",
-          "evidence_id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
-          "relationship_type": "contextualizes",
-          "explanation": "The evidence mentions “position ... biases” in LLM-as-a-judge evaluations, but it does not address whether language models use relevant information consistently across positions in long input contexts.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "67ed4457-e823-4e50-afb9-db216ec5813c",
-          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
-          "relationship_type": "contextualizes",
-          "explanation": "The evidence discusses whether models use retrieved context, noting that larger models “excel at answering queries when the context is sufficient.” It does not address whether performance changes when relevant information appears at different positions in a long context.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "67ed4457-e823-4e50-afb9-db216ec5813c",
-          "evidence_id": "96ae7f34-dcc1-5e1d-960b-e0b95b11b320",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses whether apparent “emergent abilities” result from metric choice, stating that they “may not be a fundamental property of scaling AI models.” It does not address how information position in long contexts affects performance.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "67ed4457-e823-4e50-afb9-db216ec5813c",
-          "evidence_id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses LLMs’ abilities in planning and reasoning, including “LLM-Modulo Frameworks,” but does not address whether performance varies with the position of information in long contexts.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        }
-      ]
-    },
-    {
-      "claim": {
-        "id": "b008f7bc-e83f-4014-b8b9-a0bf34dfc213",
-        "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
-        "text": "Performance is often highest when relevant information appears at the beginning or end of a long context, and significantly lower when it appears in the middle.",
-        "claim_type": "comparison",
-        "temporal_scope": {
-          "start": null,
-          "end": null
-        },
-        "required_evidence": {
-          "modalities": [
-            "text"
-          ],
-          "min_independent_sources": 2
-        },
-        "verification_status": "supported"
-      },
-      "relationships": [
-        {
-          "claim_id": "b008f7bc-e83f-4014-b8b9-a0bf34dfc213",
-          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence focuses on Self-RAG, describing a framework that “adaptively retrieves passages on-demand” and improves factuality; it does not address where information appears within a long context.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "b008f7bc-e83f-4014-b8b9-a0bf34dfc213",
-          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
-          "relationship_type": "supports",
-          "explanation": "The evidence states that “performance is often highest when relevant information occurs at the beginning or end” and “significantly degrades” when it is in the middle of long contexts.",
-          "verification_method": "model",
-          "verification_status": "supported",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "b008f7bc-e83f-4014-b8b9-a0bf34dfc213",
-          "evidence_id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
-          "relationship_type": "insufficient_information",
-          "explanation": "The evidence mentions “position” bias as a limitation of LLM judges, but does not say that performance is highest at the beginning or end of a long context and lower in the middle.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "b008f7bc-e83f-4014-b8b9-a0bf34dfc213",
-          "evidence_id": "75813df2-e553-51e5-b602-6268f3e9a37d",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses the BEIR information-retrieval benchmark and the performance of retrieval systems, stating that “re-ranking and late-interaction-based models on average achieve the best zero-shot performances.” It does not address where relevant information appears within a long context.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "b008f7bc-e83f-4014-b8b9-a0bf34dfc213",
-          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
-          "relationship_type": "contextualizes",
-          "explanation": "The evidence discusses whether models use retrieved context, noting that larger models “excel at answering queries when the context is sufficient.” It does not address whether information’s position at the beginning, middle, or end affects performance.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "b008f7bc-e83f-4014-b8b9-a0bf34dfc213",
-          "evidence_id": "96ae7f34-dcc1-5e1d-960b-e0b95b11b320",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses emergent abilities and how they depend on metric choice, stating that “alleged emergent abilities evaporate with different metrics or with better statistics.” It does not address where information appears in a long context or performance differences between the beginning, middle, and end.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        }
-      ]
+      "relationships": []
     }
   ],
   "trace": [
     {
-      "id": "f474fb07-e6b7-4399-92a9-cca2873bc6a7",
-      "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
+      "id": "805e70a9-61ee-41c8-b568-c118b6405f1c",
+      "investigation_id": "a386a954-58a4-4e57-bbe5-2fdb8bb33476",
       "sequence": 0,
       "stage": "interpret",
       "decision": {
         "query_type": "verification"
       },
-      "cost_usd": "0.000088"
+      "cost_usd": "0.000068"
     },
     {
-      "id": "4ffa3ece-5ac9-4aa7-ae96-628133bb4cd8",
-      "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
+      "id": "25b11c07-f76c-40c3-bdb3-5565c95f1eeb",
+      "investigation_id": "a386a954-58a4-4e57-bbe5-2fdb8bb33476",
       "sequence": 1,
       "stage": "decompose",
       "decision": {
         "claims": 1
       },
-      "cost_usd": "0.000106"
+      "cost_usd": "0.000105"
     },
     {
-      "id": "9f7f95d7-6560-4e00-9b33-4dc5e396bf74",
-      "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
+      "id": "e7be21fb-1a32-4912-b66a-8a2a21db9a01",
+      "investigation_id": "a386a954-58a4-4e57-bbe5-2fdb8bb33476",
       "sequence": 2,
       "stage": "plan",
       "decision": {
         "round": 1,
         "open_claims": [
-          "716487a7-26d6-45ea-a816-4a83f898ae09"
+          "1cd65711-1767-438f-9271-c5a382bb9fff"
         ]
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "8083bfe3-f688-45fb-952e-81d35cb5f004",
-      "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
+      "id": "6e611fc4-c34d-4126-8f94-63341b09041c",
+      "investigation_id": "a386a954-58a4-4e57-bbe5-2fdb8bb33476",
       "sequence": 3,
       "stage": "verify",
       "decision": {
@@ -233,283 +88,77 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "54085f76-b230-4165-adf4-fb705c2f1a7c",
-      "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
+      "id": "511dc95b-b6a2-44da-8f36-2b62b4d9926a",
+      "investigation_id": "a386a954-58a4-4e57-bbe5-2fdb8bb33476",
       "sequence": 4,
       "stage": "extract",
       "decision": {
         "gaps": 0,
-        "claims": 2,
+        "claims": 0,
         "questions": 1
       },
-      "cost_usd": "0.001438"
+      "cost_usd": "0.000078"
     },
     {
-      "id": "94efc5f3-a0ce-4e27-b344-a0775f1e5e94",
-      "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
+      "id": "43f93ec8-d23f-40b6-adcd-8343c6a36bb6",
+      "investigation_id": "a386a954-58a4-4e57-bbe5-2fdb8bb33476",
       "sequence": 5,
       "stage": "assess",
       "decision": {
-        "gaps": 2,
+        "gaps": 4,
         "outcome": "continue"
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "a784627c-f907-417d-bc47-1d3e5cf2353c",
-      "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
+      "id": "eea01498-292c-4adb-a146-c56f7bcb9de9",
+      "investigation_id": "a386a954-58a4-4e57-bbe5-2fdb8bb33476",
       "sequence": 6,
-      "stage": "refresh",
+      "stage": "plan",
       "decision": {
-        "claims": [
-          "67ed4457-e823-4e50-afb9-db216ec5813c",
-          "b008f7bc-e83f-4014-b8b9-a0bf34dfc213"
-        ],
-        "searched": true
+        "round": 2,
+        "open_claims": [
+          "1cd65711-1767-438f-9271-c5a382bb9fff"
+        ]
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "df06e3d5-280b-4aa7-b12a-ef76eaafbc1b",
-      "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
+      "id": "6920c647-7d09-4910-b41a-148002f5d9fa",
+      "investigation_id": "a386a954-58a4-4e57-bbe5-2fdb8bb33476",
       "sequence": 7,
       "stage": "verify",
       "decision": {
         "gaps": 0,
-        "verified": 2
+        "verified": 0
       },
-      "cost_usd": "0.000524"
+      "cost_usd": "0.000000"
     },
     {
-      "id": "e09d2f27-7b90-4ced-b612-1e95e26dc64c",
-      "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
+      "id": "f5897ae4-c20c-4686-a50a-cf197f1c7585",
+      "investigation_id": "a386a954-58a4-4e57-bbe5-2fdb8bb33476",
       "sequence": 8,
       "stage": "assess",
       "decision": {
-        "gaps": 2,
-        "outcome": "continue"
-      },
-      "cost_usd": "0.000000"
-    },
-    {
-      "id": "e3be704b-34f5-416f-9493-183adf9e7abb",
-      "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
-      "sequence": 9,
-      "stage": "plan",
-      "decision": {
-        "round": 2,
-        "open_claims": []
-      },
-      "cost_usd": "0.000000"
-    },
-    {
-      "id": "98a9da78-ae8f-43b6-a211-f9da00dc22c3",
-      "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
-      "sequence": 10,
-      "stage": "assess",
-      "decision": {
-        "gaps": 2,
+        "gaps": 4,
         "outcome": "stalled"
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "a61f34d0-8780-445d-bc7e-1890aa1145ea",
-      "investigation_id": "f98f1ab5-cbb1-4a7c-bf4f-f67e46c13ae5",
-      "sequence": 11,
+      "id": "fee57d3b-7e5c-4ce6-bb1c-cdd718686a72",
+      "investigation_id": "a386a954-58a4-4e57-bbe5-2fdb8bb33476",
+      "sequence": 9,
       "stage": "answer",
       "decision": {
-        "gaps": 2,
-        "status": "outdated",
-        "drafted": true,
-        "sentences": 2,
+        "gaps": 4,
+        "status": "none",
+        "drafted": false,
+        "sentences": 0,
         "citations_ok": true
       },
       "cost_usd": "0.000000"
     }
   ],
-  "evidence": [
-    {
-      "evidence": {
-        "id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-        "source_id": "b2ebad44-cda5-548c-98c6-084d317748ee",
-        "parent_element_id": null,
-        "content": "Despite their remarkable capabilities, large language models (LLMs) often produce responses containing factual inaccuracies due to their sole reliance on the parametric knowledge they encapsulate. Retrieval-Augmented Generation (RAG), an ad hoc approach that augments LMs with retrieval of relevant knowledge, decreases such issues. However, indiscriminately retrieving and incorporating a fixed number of retrieved passages, regardless of whether retrieval is necessary, or passages are relevant, diminishes LM versatility or can lead to unhelpful response generation. We introduce a new framework called Self-Reflective Retrieval-Augmented Generation (Self-RAG) that enhances an LM's quality and factuality through retrieval and self-reflection. Our framework trains a single arbitrary LM that adaptively retrieves passages on-demand, and generates and reflects on retrieved passages and its own generations using special tokens, called reflection tokens. Generating reflection tokens makes the LM controllable during the inference phase, enabling it to tailor its behavior to diverse task requirements. Experiments show that Self-RAG (7B and 13B parameters) significantly outperforms state-of-the-art LLMs and retrieval-augmented models on a diverse set of tasks. Specifically, Self-RAG outperforms ChatGPT and retrieval-augmented Llama2-chat on Open-domain QA, reasoning and fact verification tasks, and it shows significant gains in improving factuality and citation accuracy for long-form generations relative to these models.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "814a0385136a61001126f1bf731b56ffa68fd09e048d30a5d9272706cfdc64c4"
-      },
-      "source": {
-        "id": "b2ebad44-cda5-548c-98c6-084d317748ee",
-        "origin": "https://arxiv.org/abs/2310.11511",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2023-10-17",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "0ff12d21-9a70-5337-b924-b044772372ee",
-        "source_id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
-        "parent_element_id": null,
-        "content": "While recent language models have the ability to take long contexts as input, relatively little is known about how well they use longer context. We analyze the performance of language models on two tasks that require identifying relevant information in their input contexts: multi-document question answering and key-value retrieval. We find that performance can degrade significantly when changing the position of relevant information, indicating that current language models do not robustly make use of information in long input contexts. In particular, we observe that performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts, even for explicitly long-context models. Our analysis provides a better understanding of how language models use their input context and provides new evaluation protocols for future long-context language models.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "9597f645fa2ed241ae31cd867771e71ea15ede9d498117e1d1b409403c10aa88"
-      },
-      "source": {
-        "id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
-        "origin": "https://arxiv.org/abs/2307.03172",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2023-07-06",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
-        "source_id": "35869e82-706b-5be8-939d-4f623e14bbc6",
-        "parent_element_id": null,
-        "content": "Evaluating large language model (LLM) based chat assistants is challenging due to their broad capabilities and the inadequacy of existing benchmarks in measuring human preferences. To address this, we explore using strong LLMs as judges to evaluate these models on more open-ended questions. We examine the usage and limitations of LLM-as-a-judge, including position, verbosity, and self-enhancement biases, as well as limited reasoning ability, and propose solutions to mitigate some of them. We then verify the agreement between LLM judges and human preferences by introducing two benchmarks: MT-bench, a multi-turn question set; and Chatbot Arena, a crowdsourced battle platform. Our results reveal that strong LLM judges like GPT-4 can match both controlled and crowdsourced human preferences well, achieving over 80% agreement, the same level of agreement between humans. Hence, LLM-as-a-judge is a scalable and explainable way to approximate human preferences, which are otherwise very expensive to obtain. Additionally, we show our benchmark and traditional benchmarks complement each other by evaluating several variants of LLaMA and Vicuna. The MT-bench questions, 3K expert votes, and 30K conversations with human preferences are publicly available at this https URL.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "5ec2151abf1579bea4704555ece13f2d1be3015c6857a6c2f5b64c9c431d852e"
-      },
-      "source": {
-        "id": "35869e82-706b-5be8-939d-4f623e14bbc6",
-        "origin": "https://arxiv.org/abs/2306.05685",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2023-06-09",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
-        "source_id": "1146b611-c23b-5202-8064-3a29eea62ffc",
-        "parent_element_id": null,
-        "content": "Augmenting LLMs with context leads to improved performance across many applications. Despite much research on Retrieval Augmented Generation (RAG) systems, an open question is whether errors arise because LLMs fail to utilize the context from retrieval or the context itself is insufficient to answer the query. To shed light on this, we develop a new notion of sufficient context, along with a method to classify instances that have enough information to answer the query. We then use sufficient context to analyze several models and datasets. By stratifying errors based on context sufficiency, we find that larger models with higher baseline performance (Gemini 1.5 Pro, GPT 4o, Claude 3.5) excel at answering queries when the context is sufficient, but often output incorrect answers instead of abstaining when the context is not. On the other hand, smaller models with lower baseline performance (Mistral 3, Gemma 2) hallucinate or abstain often, even with sufficient context. We further categorize cases when the context is useful, and improves accuracy, even though it does not fully answer the query and the model errs without the context. Building on our findings, we explore ways to reduce hallucinations in RAG systems, including a new selective generation method that leverages sufficient context information for guided abstention. Our method improves the fraction of correct answers among times where the model responds by 2--10\\% for Gemini, GPT, and Gemma. Key findings and the prompts used in our autorater analysis are available on our github.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "df4838b44c54a0d396e412e6b1a87509a9162c402f295808fb92992c640669de"
-      },
-      "source": {
-        "id": "1146b611-c23b-5202-8064-3a29eea62ffc",
-        "origin": "https://arxiv.org/abs/2411.06037",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2024-11-09",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "96ae7f34-dcc1-5e1d-960b-e0b95b11b320",
-        "source_id": "7a66d2d2-20db-5d5a-bfb3-95b99208bdf4",
-        "parent_element_id": null,
-        "content": "Recent work claims that large language models display emergent abilities, abilities not present in smaller-scale models that are present in larger-scale models. What makes emergent abilities intriguing is two-fold: their sharpness, transitioning seemingly instantaneously from not present to present, and their unpredictability, appearing at seemingly unforeseeable model scales. Here, we present an alternative explanation for emergent abilities: that for a particular task and model family, when analyzing fixed model outputs, emergent abilities appear due to the researcher's choice of metric rather than due to fundamental changes in model behavior with scale. Specifically, nonlinear or discontinuous metrics produce apparent emergent abilities, whereas linear or continuous metrics produce smooth, continuous predictable changes in model performance. We present our alternative explanation in a simple mathematical model, then test it in three complementary ways: we (1) make, test and confirm three predictions on the effect of metric choice using the InstructGPT/GPT-3 family on tasks with claimed emergent abilities; (2) make, test and confirm two predictions about metric choices in a meta-analysis of emergent abilities on BIG-Bench; and (3) show to choose metrics to produce never-before-seen seemingly emergent abilities in multiple vision tasks across diverse deep networks. Via all three analyses, we provide evidence that alleged emergent abilities evaporate with different metrics or with better statistics, and may not be a fundamental property of scaling AI models.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "65c0f7edc151905e68f365c6d27b8aba96708ce28677c0f60f85e2ba9471b346"
-      },
-      "source": {
-        "id": "7a66d2d2-20db-5d5a-bfb3-95b99208bdf4",
-        "origin": "https://arxiv.org/abs/2304.15004",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2023-04-28",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
-        "source_id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
-        "parent_element_id": null,
-        "content": "There is considerable confusion about the role of Large Language Models (LLMs) in planning and reasoning tasks. On one side are over-optimistic claims that LLMs can indeed do these tasks with just the right prompting or self-verification strategies. On the other side are perhaps over-pessimistic claims that all that LLMs are good for in planning/reasoning tasks are as mere translators of the problem specification from one syntactic format to another, and ship the problem off to external symbolic solvers. In this position paper, we take the view that both these extremes are misguided. We argue that auto-regressive LLMs cannot, by themselves, do planning or self-verification (which is after all a form of reasoning), and shed some light on the reasons for misunderstandings in the literature. We will also argue that LLMs should be viewed as universal approximate knowledge sources that have much more meaningful roles to play in planning/reasoning tasks beyond simple front-end/back-end format translators. We present a vision of {\\bf LLM-Modulo Frameworks} that combine the strengths of LLMs with external model-based verifiers in a tighter bi-directional interaction regime. We will show how the models driving the external verifiers themselves can be acquired with the help of LLMs. We will also argue that rather than simply pipelining LLMs and symbolic components, this LLM-Modulo Framework provides a better neuro-symbolic approach that offers tighter integration between LLMs and symbolic components, and allows extending the scope of model-based planning/reasoning regimes towards more flexible knowledge, problem and preference specifications.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "490fe8a04a6fb791f7010f7cb589c19629baf5c3aae1b2036941e505b6c5121c"
-      },
-      "source": {
-        "id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
-        "origin": "https://arxiv.org/abs/2402.01817",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2024-02-02",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "75813df2-e553-51e5-b602-6268f3e9a37d",
-        "source_id": "10298f8f-ab98-5267-b9fb-ced467ef1d7f",
-        "parent_element_id": null,
-        "content": "Existing neural information retrieval (IR) models have often been studied in homogeneous and narrow settings, which has considerably limited insights into their out-of-distribution (OOD) generalization capabilities. To address this, and to facilitate researchers to broadly evaluate the effectiveness of their models, we introduce Benchmarking-IR (BEIR), a robust and heterogeneous evaluation benchmark for information retrieval. We leverage a careful selection of 18 publicly available datasets from diverse text retrieval tasks and domains and evaluate 10 state-of-the-art retrieval systems including lexical, sparse, dense, late-interaction and re-ranking architectures on the BEIR benchmark. Our results show BM25 is a robust baseline and re-ranking and late-interaction-based models on average achieve the best zero-shot performances, however, at high computational costs. In contrast, dense and sparse-retrieval models are computationally more efficient but often underperform other approaches, highlighting the considerable room for improvement in their generalization capabilities. We hope this framework allows us to better evaluate and understand existing retrieval systems, and contributes to accelerating progress towards better robust and generalizable systems in the future. BEIR is publicly available at this https URL.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "42042f9170192744434569d6330ad1641fad51e3ce96957b2e5617922ef44115"
-      },
-      "source": {
-        "id": "10298f8f-ab98-5267-b9fb-ced467ef1d7f",
-        "origin": "https://arxiv.org/abs/2104.08663",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2021-04-17",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    }
-  ]
+  "evidence": []
 }

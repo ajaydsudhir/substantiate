@@ -13,13 +13,20 @@ from fastapi.testclient import TestClient
 
 from substantiate.api import composition
 from substantiate.api.investigations import SESSION_HEADER
-from substantiate.api.record_samples import SAMPLE_IDS
+from substantiate.api.record_samples import SAMPLE_IDS, VISUAL_QUESTION
 from substantiate.evaluation.full_run import GAPSET_ITEMS
 
 REPO = Path(__file__).resolve().parents[2]
 REPLAY = REPO / "replay"
 FILES = sorted((REPLAY / "investigations").glob("*.json"))
-AUTH_MARKERS = ("x-api-key", "authorization", "bearer ", "api_key", "apikey")
+# Header-shaped auth markers. Bare words such as "authorization" appear in filing text
+# (a share repurchase authorization), so the match needs the header form.
+AUTH_MARKERS = (
+    re.compile(r'"?x-api-key"?\s*[:=]', re.IGNORECASE),
+    re.compile(r'"?authorization"?\s*[:=]\s*"?(bearer|basic|token)\b', re.IGNORECASE),
+    re.compile(r"\bbearer\s+[A-Za-z0-9._~+/-]{16,}", re.IGNORECASE),
+    re.compile(r"\bapi[_-]?key\s*[:=]\s*\S{12,}", re.IGNORECASE),
+)
 # Provider-style key tokens. "sk-" alone matches ordinary words such as "task-specific".
 KEY_SHAPED = re.compile(r"\bsk-[A-Za-z0-9_-]{20,}")
 
@@ -40,9 +47,8 @@ def test_no_recording_holds_a_key_or_an_auth_header() -> None:
     ]
     for path in FILES:
         text = path.read_text(encoding="utf-8")
-        lowered = text.lower()
         for marker in AUTH_MARKERS:
-            assert marker not in lowered, f"{path.name} contains {marker!r}"
+            assert not marker.search(text), f"{path.name} matches {marker.pattern!r}"
         assert not KEY_SHAPED.search(text), f"{path.name} contains a key-shaped token"
         for secret in secrets:
             assert secret not in text, f"{path.name} contains a configured key value"
@@ -80,3 +86,29 @@ def test_each_recording_replays_identically(monkeypatch: pytest.MonkeyPatch) -> 
                     f"/v1/investigations/{investigation_id}/trace", headers=headers
                 ).json()
             ) == len(recording["trace"]), query
+
+
+@pytest.mark.skipif(not FILES, reason="no recordings yet (step 267 not run)")
+def test_the_visual_recording_serves_its_page_images(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REPLAY_DIR", str(REPLAY))
+    path = REPLAY / "investigations" / f"{VISUAL_QUESTION.id}.json"
+    recording = json.loads(path.read_text(encoding="utf-8"))
+    cited = [
+        item["evidence"]["id"]
+        for item in recording["evidence"]
+        if item["evidence"]["location"].get("image_path")
+    ]
+    assert cited, "the visual recording cites no evidence with a page image"
+    with TestClient(composition.replay_app()) as client:
+        session_id = client.post("/v1/sessions").json()["id"]
+        asked = client.post(
+            f"/v1/sessions/{session_id}/ask", json={"query": VISUAL_QUESTION.text}
+        )
+        assert asked.status_code == 202
+        headers = {SESSION_HEADER: session_id}
+        for evidence_id in cited:
+            image = client.get(f"/v1/evidence/{evidence_id}/image", headers=headers)
+            assert image.status_code == 200, evidence_id
+            assert image.content.startswith(b"\x89PNG"), evidence_id

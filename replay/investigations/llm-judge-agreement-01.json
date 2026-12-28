@@ -2,33 +2,33 @@
   "format_version": 1,
   "record": {
     "investigation": {
-      "id": "972dbf51-7c07-4621-adfe-ca276087646f",
-      "session_id": "a93e848f-f9bb-4d5c-8c89-974f68f72c0c",
+      "id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
+      "session_id": "265fe1de-20a1-49f4-b4f5-a710e3457754",
       "query": "Does GPT-4 agree with human preferences well enough to serve as a judge of chat assistant answers?",
       "query_type": null,
       "status": "answered",
-      "created_at": "2026-12-28T12:26:16.890992Z"
+      "created_at": "2026-12-28T15:21:39.376228Z"
     },
     "stage": "answer",
-    "steps": 18,
-    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nYes, according to the supported claims, GPT-4 achieved over 80% agreement with controlled and crowdsourced human preferences in evaluations using MT-bench and Chatbot Arena.\nThis level of agreement matches the agreement observed between humans, which supports using strong LLMs such as GPT-4 as judges of chat assistant answers.\nThe excerpts also note limitations of LLM-as-a-judge, including position, verbosity, and self-enhancement biases, as well as limited reasoning ability.",
+    "steps": 25,
+    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nGPT-4 achieves over 80% agreement with both controlled and crowdsourced human preferences, matching the reported level of agreement between humans.\nThe results support using strong LLMs as scalable, explainable approximations of human preferences, while noting potential position, verbosity, and self-enhancement biases and limited reasoning ability that need mitigation.\n\nGaps:\n- ba67ad51-d601-4dee-9940-f3619038c54f: needs 1 independent sources, has 0\n- ba67ad51-d601-4dee-9940-f3619038c54f: required evidence type missing\n- ba67ad51-d601-4dee-9940-f3619038c54f: evidence date unknown\n- draft: does not address every query claim",
     "answer_status": "outdated",
     "gaps": [],
     "answer_claim_ids": [
-      "bda597a3-26ec-42af-bccf-4565bb6e488e",
-      "befb7612-1338-4dc3-8537-669f8641368e"
+      "bce82dff-5fda-4ad3-b484-8f97e4bc872e",
+      "d73081ee-efde-45fd-888e-8f1c8cb0be6f"
     ],
-    "answer_confidence": "high",
-    "spent_usd": "0.003376",
+    "answer_confidence": "medium",
+    "spent_usd": "0.004803",
     "failure": null,
     "review_pending": false
   },
   "claims": [
     {
       "claim": {
-        "id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
-        "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
-        "text": "In evaluations using MT-bench and Chatbot Arena, GPT-4 achieved over 80% agreement with controlled and crowdsourced human preferences, matching the level of agreement between humans.",
+        "id": "ba67ad51-d601-4dee-9940-f3619038c54f",
+        "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
+        "text": "How closely do GPT-4’s judgments of chat assistant answers agree with human preference judgments across relevant evaluation settings?",
         "claim_type": "numeric",
         "temporal_scope": {
           "start": null,
@@ -36,8 +36,29 @@
         },
         "required_evidence": {
           "modalities": [
-            "text",
-            "code"
+            "code",
+            "text"
+          ],
+          "min_independent_sources": 1
+        },
+        "verification_status": "pending"
+      },
+      "relationships": []
+    },
+    {
+      "claim": {
+        "id": "bce82dff-5fda-4ad3-b484-8f97e4bc872e",
+        "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
+        "text": "GPT-4 achieves over 80% agreement with both controlled and crowdsourced human preferences, matching the reported level of agreement between humans.",
+        "claim_type": "comparison",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "code",
+            "text"
           ],
           "min_independent_sources": 1
         },
@@ -45,60 +66,60 @@
       },
       "relationships": [
         {
-          "claim_id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
-          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses language models’ use of long input contexts, stating that “performance can degrade significantly when changing the position of relevant information.” It does not address GPT-4’s agreement with human preferences on MT-bench or Chatbot Arena.",
+          "claim_id": "bce82dff-5fda-4ad3-b484-8f97e4bc872e",
+          "evidence_id": "021e2753-091b-44a5-b425-dfb930f19827",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence only states “2024” and does not provide information about GPT-4’s agreement with human preferences.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
+          "claim_id": "bce82dff-5fda-4ad3-b484-8f97e4bc872e",
+          "evidence_id": "22a96f82-2674-4090-83cc-135778b904a0",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses preferred stock dividends—“$1.3 billion, $1.5 billion, and $1.6 billion”—and does not address GPT-4 or human preference agreement.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "bce82dff-5fda-4ad3-b484-8f97e4bc872e",
+          "evidence_id": "270149c3-30d3-4a6f-bc34-ff2979b76142",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses preferred stock, stating the Firm “issued and redeemed certain series of non-cumulative preferred stock.” It does not address GPT-4 or human preferences.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "bce82dff-5fda-4ad3-b484-8f97e4bc872e",
           "evidence_id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
           "relationship_type": "supports",
-          "explanation": "The evidence states that GPT-4 judges can match controlled and crowdsourced human preferences, “achieving over 80% agreement, the same level of agreement between humans.”",
+          "explanation": "The evidence states that GPT-4 can match controlled and crowdsourced human preferences, “achieving over 80% agreement, the same level of agreement between humans.”",
           "verification_method": "model",
           "verification_status": "supported",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
-          "evidence_id": "3473c218-2dc9-59af-a735-c9beb8c3635c",
-          "relationship_type": "contextualizes",
-          "explanation": "The evidence discusses human preference judgments, stating that “both humans and preference models (PMs) prefer convincingly-written sycophantic responses over correct ones.” It does not report GPT-4’s agreement with human preferences on MT-bench or Chatbot Arena.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
-          "evidence_id": "37820163-ea8a-503d-a853-4afb061a5d38",
-          "relationship_type": "contextualizes",
-          "explanation": "The evidence discusses benchmark contamination and reports that GPT-4 had a 57% exact-match rate when guessing missing options in MMLU. It does not address agreement with human preferences in MT-bench or Chatbot Arena.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
-          "evidence_id": "85a4c1de-73b4-53ec-ae63-46d8f6948d38",
-          "relationship_type": "insufficient_information",
-          "explanation": "The evidence discusses human and GPT-4 evaluations generally, stating that “GPT-4 evaluations are a cheap and reasonable alternative to human evaluation,” but gives no MT-bench or Chatbot Arena agreement rates or comparison with human-to-human agreement.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
-          "evidence_id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
+          "claim_id": "bce82dff-5fda-4ad3-b484-8f97e4bc872e",
+          "evidence_id": "9496ec7a-84c6-452a-a794-6baf87e4a79f",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses LLMs in planning and reasoning, stating that they “cannot, by themselves, do planning or self-verification.” It does not mention MT-bench, Chatbot Arena, or agreement with human preferences.",
+          "explanation": "The evidence concerns a “$30 billion common share repurchase program” and says it “does not establish specific price targets or timetables.” It does not address GPT-4 or human preference agreement.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "bce82dff-5fda-4ad3-b484-8f97e4bc872e",
+          "evidence_id": "ff3fb1c7-a035-4332-bed4-2685c6059752",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence only states “24 %” and does not say what it measures, so it cannot determine the claimed agreement level.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
@@ -108,18 +129,18 @@
     },
     {
       "claim": {
-        "id": "befb7612-1338-4dc3-8537-669f8641368e",
-        "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
-        "text": "Strong LLM judges such as GPT-4 achieved over 80% agreement with human preferences, matching the level of agreement between humans.",
-        "claim_type": "definition",
+        "id": "d73081ee-efde-45fd-888e-8f1c8cb0be6f",
+        "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
+        "text": "The results support using strong LLMs as scalable, explainable approximations of human preferences, while the passage notes potential biases and limits in reasoning that need mitigation.",
+        "claim_type": "comparison",
         "temporal_scope": {
           "start": null,
           "end": null
         },
         "required_evidence": {
           "modalities": [
-            "text",
-            "code"
+            "code",
+            "text"
           ],
           "min_independent_sources": 1
         },
@@ -127,70 +148,80 @@
       },
       "relationships": [
         {
-          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
-          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
+          "claim_id": "d73081ee-efde-45fd-888e-8f1c8cb0be6f",
+          "evidence_id": "021e2753-091b-44a5-b425-dfb930f19827",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses language models’ performance on long-context tasks, noting that it “can degrade significantly” depending on information position. It does not address agreement between LLM judges and human preferences.",
+          "explanation": "The evidence only says “2024” and does not address LLMs, human preferences, or reasoning limits.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
+          "claim_id": "d73081ee-efde-45fd-888e-8f1c8cb0be6f",
+          "evidence_id": "22a96f82-2674-4090-83cc-135778b904a0",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence reports preferred stock dividends—“$1.3 billion, $1.5 billion, and $1.6 billion”—and does not address LLMs, human preferences, or reasoning limitations.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "d73081ee-efde-45fd-888e-8f1c8cb0be6f",
+          "evidence_id": "270149c3-30d3-4a6f-bc34-ff2979b76142",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses the Firm’s preferred stock, stating it “issued and redeemed certain series of non-cumulative preferred stock.” It does not address LLMs, human preferences, or reasoning.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "d73081ee-efde-45fd-888e-8f1c8cb0be6f",
+          "evidence_id": "2f2294bf-d0ad-470f-9954-f94b67fc140a",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence concerns dividend restrictions—“Refer to Note 21 and Note 26 for information regarding dividend restrictions”—and does not address LLMs or human preferences.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "d73081ee-efde-45fd-888e-8f1c8cb0be6f",
           "evidence_id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
           "relationship_type": "supports",
-          "explanation": "The evidence states that “strong LLM judges like GPT-4” achieve “over 80% agreement, the same level of agreement between humans,” directly supporting the claim.",
+          "explanation": "The evidence says strong LLM judges “can match both controlled and crowdsourced human preferences well” and calls LLM-as-a-judge “a scalable and explainable way to approximate human preferences.” It also notes biases and “limited reasoning ability” and proposes mitigation solutions, matching the claim.",
           "verification_method": "model",
           "verification_status": "supported",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
-          "evidence_id": "3473c218-2dc9-59af-a735-c9beb8c3635c",
+          "claim_id": "d73081ee-efde-45fd-888e-8f1c8cb0be6f",
+          "evidence_id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
           "relationship_type": "insufficient_information",
-          "explanation": "The evidence discusses human preferences and preference models, noting that “both humans and preference models (PMs) prefer convincingly-written sycophantic responses over correct ones a non-negligible fraction of the time.” It does not report GPT-4 agreement with human preferences or compare that agreement with agreement between humans.",
+          "explanation": "The evidence only states “23.1,” which provides no information to determine whether the claim is supported.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
-          "evidence_id": "37820163-ea8a-503d-a853-4afb061a5d38",
+          "claim_id": "d73081ee-efde-45fd-888e-8f1c8cb0be6f",
+          "evidence_id": "9496ec7a-84c6-452a-a794-6baf87e4a79f",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence concerns data contamination in LLM benchmarks and TS-Guessing protocols, reporting exact match rates of 52% and 57% for ChatGPT and GPT-4 on MMLU. It says nothing about GPT-4 judges reaching over 80% agreement with human preferences.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "anthropic/claude-haiku-5-5",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
-          "evidence_id": "85a4c1de-73b4-53ec-ae63-46d8f6948d38",
-          "relationship_type": "partially_supports",
-          "explanation": "The evidence says “GPT-4 evaluations are a cheap and reasonable alternative to human evaluation,” which supports the general idea that GPT-4 evaluations align usefully with human evaluation. It does not state over 80% agreement or that this matches agreement between humans.",
-          "verification_method": "model",
-          "verification_status": "partially_supported",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
-          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses how models answer queries with sufficient or insufficient retrieval context, not their agreement with human preferences. It reports improvements in RAG answering, but does not address the claim that GPT-4 judges achieved over 80% agreement.",
+          "explanation": "The evidence discusses share repurchases, stating that authorization is used “at management's discretion” and that the program “does not establish specific price targets or timetables.” It does not address LLMs or human preferences.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
-          "evidence_id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
+          "claim_id": "d73081ee-efde-45fd-888e-8f1c8cb0be6f",
+          "evidence_id": "ea2a93c5-ac75-4c27-9a05-f09878830fd1",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses LLMs in planning and reasoning, including the claim that they \"cannot, by themselves, do planning or self-verification.\" It does not address agreement between LLM judges and human preferences.",
+          "explanation": "The evidence concerns the Firm’s subordinated debt, stating: “Refer to Long-term funding on page 114 and Note 20.” It does not address LLMs or human preferences.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
@@ -201,42 +232,42 @@
   ],
   "trace": [
     {
-      "id": "cde7612e-c5ba-41bd-926b-b69791d5b766",
-      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "id": "68ecb8b3-10cd-40a0-8823-1394e931e89b",
+      "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
       "sequence": 0,
       "stage": "interpret",
       "decision": {
         "query_type": "capability_check"
       },
-      "cost_usd": "0.000071"
+      "cost_usd": "0.000084"
     },
     {
-      "id": "e527cee6-8cab-4744-a35b-d0462639a308",
-      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "id": "3600d629-fe22-47c6-8e76-549e7d2dff23",
+      "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
       "sequence": 1,
       "stage": "decompose",
       "decision": {
         "claims": 2
       },
-      "cost_usd": "0.000248"
+      "cost_usd": "0.000199"
     },
     {
-      "id": "983a9cb4-e42b-4885-b838-1fedc879bdde",
-      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "id": "b690e15f-1719-44e7-8426-e233873c4074",
+      "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
       "sequence": 2,
       "stage": "plan",
       "decision": {
         "round": 1,
         "open_claims": [
-          "a9220c94-5fb9-4d90-ad10-557c531e42e4",
-          "a5b03a38-f01d-4961-bf9d-97efa67e3044"
+          "ba67ad51-d601-4dee-9940-f3619038c54f",
+          "8b6670af-1f78-4f79-93b2-3361bc229d4f"
         ]
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "0fdbb4fc-5f74-439a-8aee-2ff93d2956ea",
-      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "id": "710c1f9c-640f-48a2-bd76-9dc990ef5dba",
+      "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
       "sequence": 3,
       "stage": "verify",
       "decision": {
@@ -246,8 +277,8 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "5a24bc9d-b010-4b41-a5cc-33a2fcea3ee8",
-      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "id": "5cb712a9-d489-4faa-a694-39198425cfe2",
+      "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
       "sequence": 4,
       "stage": "extract",
       "decision": {
@@ -255,62 +286,97 @@
         "claims": 2,
         "questions": 2
       },
-      "cost_usd": "0.001674"
+      "cost_usd": "0.001033"
     },
     {
-      "id": "a631c333-76ab-4035-9041-2d66829a4732",
-      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "id": "bf079954-00a6-4f91-bb94-7bffac0bb8ce",
+      "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
       "sequence": 5,
       "stage": "assess",
       "decision": {
-        "gaps": 0,
-        "outcome": "sufficient"
+        "gaps": 4,
+        "outcome": "continue"
       },
-      "cost_usd": "0.000079"
+      "cost_usd": "0.000000"
     },
     {
-      "id": "f60282d4-08c5-4298-94e3-2c7bf933e84b",
-      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "id": "784c49c7-8fd8-4800-87d7-44683a3c5880",
+      "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
       "sequence": 6,
       "stage": "refresh",
       "decision": {
         "claims": [
-          "bda597a3-26ec-42af-bccf-4565bb6e488e",
-          "befb7612-1338-4dc3-8537-669f8641368e"
+          "bce82dff-5fda-4ad3-b484-8f97e4bc872e",
+          "d73081ee-efde-45fd-888e-8f1c8cb0be6f"
         ],
         "searched": true
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "8ca19adb-eaae-4271-b95c-08beda440e39",
-      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "id": "fcfb943b-6b42-46eb-ac2f-cc9821487ead",
+      "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
       "sequence": 7,
       "stage": "verify",
       "decision": {
         "gaps": 0,
-        "verified": 3
+        "verified": 4
       },
-      "cost_usd": "0.000963"
+      "cost_usd": "0.000679"
     },
     {
-      "id": "bde3dcf9-4ae2-4b06-8c5a-00a8d825ec94",
-      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "id": "e4b2e54e-f964-4c3e-a91d-9c8dda09542a",
+      "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
       "sequence": 8,
       "stage": "assess",
       "decision": {
-        "gaps": 0,
-        "outcome": "sufficient"
+        "gaps": 4,
+        "outcome": "continue"
       },
-      "cost_usd": "0.000082"
+      "cost_usd": "0.000000"
     },
     {
-      "id": "27a77ae7-c87d-42bb-bb24-a26bc6025ec8",
-      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "id": "ec9163e9-5575-4583-87e2-ba5677707945",
+      "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
       "sequence": 9,
-      "stage": "answer",
+      "stage": "plan",
+      "decision": {
+        "round": 2,
+        "open_claims": [
+          "ba67ad51-d601-4dee-9940-f3619038c54f"
+        ]
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "88cc3405-3db5-4a87-88bb-d059c9fc3d76",
+      "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
+      "sequence": 10,
+      "stage": "verify",
       "decision": {
         "gaps": 0,
+        "verified": 0
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "184ba6bd-8bb9-4dc4-a1fb-ad694d1a1c50",
+      "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
+      "sequence": 11,
+      "stage": "assess",
+      "decision": {
+        "gaps": 4,
+        "outcome": "stalled"
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "4e213999-9859-4381-93b3-286da580e1b0",
+      "investigation_id": "fdb764d4-aff2-4fcf-b9f2-38c878da7e86",
+      "sequence": 12,
+      "stage": "answer",
+      "decision": {
+        "gaps": 4,
         "status": "outdated",
         "drafted": true,
         "sentences": 2,
@@ -322,28 +388,95 @@
   "evidence": [
     {
       "evidence": {
-        "id": "0ff12d21-9a70-5337-b924-b044772372ee",
-        "source_id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
-        "parent_element_id": null,
-        "content": "While recent language models have the ability to take long contexts as input, relatively little is known about how well they use longer context. We analyze the performance of language models on two tasks that require identifying relevant information in their input contexts: multi-document question answering and key-value retrieval. We find that performance can degrade significantly when changing the position of relevant information, indicating that current language models do not robustly make use of information in long input contexts. In particular, we observe that performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts, even for explicitly long-context models. Our analysis provides a better understanding of how language models use their input context and provides new evaluation protocols for future long-context language models.",
-        "modality": "text",
+        "id": "021e2753-091b-44a5-b425-dfb930f19827",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "086c68b7-03fb-46f7-9641-bc6ea1267e9f",
+        "content": "2024",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "9597f645fa2ed241ae31cd867771e71ea15ede9d498117e1d1b409403c10aa88"
+        "bbox": {
+          "x0": 365.51084391276044,
+          "y0": 411.5846761067708,
+          "x1": 403.9585367838542,
+          "y1": 428.00604248046875
+        },
+        "extraction_method": "docling",
+        "content_hash": "6557739a67283a8de383fc5c0997fbec7c5721a46f28f3235fc9607598d9016b"
       },
       "source": {
-        "id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
-        "origin": "https://arxiv.org/abs/2307.03172",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2023-07-06",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "22a96f82-2674-4090-83cc-135778b904a0",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "Preferred stock dividends were$1.3 billion, $1.5 billion, and$1.6 billion for theyears ended December 31, 2024, 2023, and 2022, respectively.",
+        "modality": "text",
+        "location": {
+          "page": 1,
+          "section": "Preferred stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 628.125,
+          "y0": 695.5846761067709,
+          "x1": 1134.71875,
+          "y1": 750.6290283203125
+        },
+        "extraction_method": "docling",
+        "content_hash": "5cd521c89120dfb706e2dd63c35d511fe9cfb1349c583b390dc548a2277b4ab1"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "270149c3-30d3-4a6f-bc34-ff2979b76142",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "Duringthe year ended and subsequent to December 31, 2024, the Firm issued and redeemed certain series of non-cumulative preferred stock. Refer to Note 21 for additional information on the Firm's preferred stock, including the issuance and redemption of preferred stock.",
+        "modality": "text",
+        "location": {
+          "page": 1,
+          "section": "Preferred stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 627.71875,
+          "y0": 756.2953694661459,
+          "x1": 1144.0625,
+          "y1": 848.5756022135416
+        },
+        "extraction_method": "docling",
+        "content_hash": "13797c9aef2c0afd37b267af1492adbbcbc94e66e133b486100e6348af4f29ca"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
@@ -374,132 +507,157 @@
     },
     {
       "evidence": {
-        "id": "3473c218-2dc9-59af-a735-c9beb8c3635c",
-        "source_id": "0aaf40f5-9973-51fe-b890-3b03b42bca84",
+        "id": "9496ec7a-84c6-452a-a794-6baf87e4a79f",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
         "parent_element_id": null,
-        "content": "Human feedback is commonly utilized to finetune AI assistants. But human feedback may also encourage model responses that match user beliefs over truthful ones, a behaviour known as sycophancy. We investigate the prevalence of sycophancy in models whose finetuning procedure made use of human feedback, and the potential role of human preference judgments in such behavior. We first demonstrate that five state-of-the-art AI assistants consistently exhibit sycophancy across four varied free-form text-generation tasks. To understand if human preferences drive this broadly observed behavior, we analyze existing human preference data. We find that when a response matches a user's views, it is more likely to be preferred. Moreover, both humans and preference models (PMs) prefer convincingly-written sycophantic responses over correct ones a non-negligible fraction of the time. Optimizing model outputs against PMs also sometimes sacrifices truthfulness in favor of sycophancy. Overall, our results indicate that sycophancy is a general behavior of state-of-the-art AI assistants, likely driven in part by human preference judgments favoring sycophantic responses.",
+        "content": "The Board of Directors'authorization to repurchase common shares is utilized at management's discretion.The$30 billion common share repurchase program approved by the Board of Directors does not establish specific price targets or timetables.",
         "modality": "text",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "8fa005c83752082f9db603eb34f69678a92cd8b10924ad1cb372bdc6a95e4ecb"
+        "bbox": {
+          "x0": 626.5,
+          "y0": 124.49949582417798,
+          "x1": 1143.65625,
+          "y1": 548.2600911458333
+        },
+        "extraction_method": "docling",
+        "content_hash": "8c68656269ce4558d0bf25a2fba48b22b7f940eb0657c39be5b2a1239775fc24"
       },
       "source": {
-        "id": "0aaf40f5-9973-51fe-b890-3b03b42bca84",
-        "origin": "https://arxiv.org/abs/2310.13548",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2023-10-20",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
       "evidence": {
-        "id": "37820163-ea8a-503d-a853-4afb061a5d38",
-        "source_id": "42dbc2e8-c111-5337-a22a-0a26aef22098",
-        "parent_element_id": null,
-        "content": "Recent observations have underscored a disparity between the inflated benchmark scores and the actual performance of LLMs, raising concerns about potential contamination of evaluation benchmarks. This issue is especially critical for closed-source models and certain open-source models where training data transparency is lacking. In this paper we study data contamination by proposing two methods tailored for both open-source and proprietary LLMs. We first introduce a retrieval-based system to explore potential overlaps between evaluation benchmarks and pretraining corpora. We further present a novel investigation protocol named \\textbf{T}estset \\textbf{S}lot Guessing (\\textit{TS-Guessing}), applicable to both open and proprietary models. This approach entails masking a wrong answer in a multiple-choice question and prompting the model to fill in the gap. Additionally, it involves obscuring an unlikely word in an evaluation example and asking the model to produce it. We find that certain commercial LLMs could surprisingly guess the missing option in various test sets. Specifically, in the TruthfulQA benchmark, we find that LLMs exhibit notable performance improvement when provided with additional metadata in the benchmark. Further, in the MMLU benchmark, ChatGPT and GPT-4 demonstrated an exact match rate of 52\\% and 57\\%, respectively, in guessing the missing options in benchmark test data. We hope these results underscore the need for more robust evaluation methodologies and benchmarks in the field.",
-        "modality": "text",
+        "id": "ff3fb1c7-a035-4332-bed4-2685c6059752",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "086c68b7-03fb-46f7-9641-bc6ea1267e9f",
+        "content": "24 %",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "34781f8be2175578216d0f40797545ff12d268184abccd912d64fac1b9ad5d87"
+        "bbox": {
+          "x0": 365.87701416015625,
+          "y0": 430.195556640625,
+          "x1": 404.32470703125,
+          "y1": 445.8870849609375
+        },
+        "extraction_method": "docling",
+        "content_hash": "34a53bec2d7f7c45f99fdc4045eb3663be5658018a082b8dee5ff5125ee47f42"
       },
       "source": {
-        "id": "42dbc2e8-c111-5337-a22a-0a26aef22098",
-        "origin": "https://arxiv.org/abs/2311.09783",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2023-11-16",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
       "evidence": {
-        "id": "85a4c1de-73b4-53ec-ae63-46d8f6948d38",
-        "source_id": "90a6e03b-2d09-5ece-a00c-d54f20e2dcb4",
+        "id": "2f2294bf-d0ad-470f-9954-f94b67fc140a",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
         "parent_element_id": null,
-        "content": "We present QLoRA, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit finetuning task performance. QLoRA backpropagates gradients through a frozen, 4-bit quantized pretrained language model into Low Rank Adapters~(LoRA). Our best model family, which we name Guanaco, outperforms all previous openly released models on the Vicuna benchmark, reaching 99.3% of the performance level of ChatGPT while only requiring 24 hours of finetuning on a single GPU. QLoRA introduces a number of innovations to save memory without sacrificing performance: (a) 4-bit NormalFloat (NF4), a new data type that is information theoretically optimal for normally distributed weights (b) double quantization to reduce the average memory footprint by quantizing the quantization constants, and (c) paged optimziers to manage memory spikes. We use QLoRA to finetune more than 1,000 models, providing a detailed analysis of instruction following and chatbot performance across 8 instruction datasets, multiple model types (LLaMA, T5), and model scales that would be infeasible to run with regular finetuning (e.g. 33B and 65B parameter models). Our results show that QLoRA finetuning on a small high-quality dataset leads to state-of-the-art results, even when using smaller models than the previous SoTA. We provide a detailed analysis of chatbot performance based on both human and GPT-4 evaluations showing that GPT-4 evaluations are a cheap and reasonable alternative to human evaluation. Furthermore, we find that current chatbot benchmarks are not trustworthy to accurately evaluate the performance levels of chatbots. A lemon-picked analysis demonstrates where Guanaco fails compared to ChatGPT. We release all of our models and code, including CUDA kernels for 4-bit training.",
+        "content": "Refer to Note 21 and Note 26 for information regarding dividend restrictions.",
         "modality": "text",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "6272079be29d11ca8f943e1c3e9ebb29ac5113ef009a0e85a6fb8b4fc88723ce"
+        "bbox": {
+          "x0": 63.78804270426432,
+          "y0": 319.26007080078125,
+          "x1": 566.9035237630208,
+          "y1": 355.3870849609375
+        },
+        "extraction_method": "docling",
+        "content_hash": "3859180633e69900c4c7cd186be07204c6220644e7538f48bfee81d25f72018e"
       },
       "source": {
-        "id": "90a6e03b-2d09-5ece-a00c-d54f20e2dcb4",
-        "origin": "https://arxiv.org/abs/2305.14314",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2023-05-23",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
       "evidence": {
-        "id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
-        "source_id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
-        "parent_element_id": null,
-        "content": "There is considerable confusion about the role of Large Language Models (LLMs) in planning and reasoning tasks. On one side are over-optimistic claims that LLMs can indeed do these tasks with just the right prompting or self-verification strategies. On the other side are perhaps over-pessimistic claims that all that LLMs are good for in planning/reasoning tasks are as mere translators of the problem specification from one syntactic format to another, and ship the problem off to external symbolic solvers. In this position paper, we take the view that both these extremes are misguided. We argue that auto-regressive LLMs cannot, by themselves, do planning or self-verification (which is after all a form of reasoning), and shed some light on the reasons for misunderstandings in the literature. We will also argue that LLMs should be viewed as universal approximate knowledge sources that have much more meaningful roles to play in planning/reasoning tasks beyond simple front-end/back-end format translators. We present a vision of {\\bf LLM-Modulo Frameworks} that combine the strengths of LLMs with external model-based verifiers in a tighter bi-directional interaction regime. We will show how the models driving the external verifiers themselves can be acquired with the help of LLMs. We will also argue that rather than simply pipelining LLMs and symbolic components, this LLM-Modulo Framework provides a better neuro-symbolic approach that offers tighter integration between LLMs and symbolic components, and allows extending the scope of model-based planning/reasoning regimes towards more flexible knowledge, problem and preference specifications.",
-        "modality": "text",
+        "id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "23.1",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "490fe8a04a6fb791f7010f7cb589c19629baf5c3aae1b2036941e505b6c5121c"
+        "bbox": {
+          "x0": 547.49658203125,
+          "y0": 686.3689371744791,
+          "x1": 576.4238688151041,
+          "y1": 701.3306477864584
+        },
+        "extraction_method": "docling",
+        "content_hash": "d5ad3bfb804557ea5b0fcf45802019000d9b7a90efabc76d1d05ae4896c3a6f7"
       },
       "source": {
-        "id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
-        "origin": "https://arxiv.org/abs/2402.01817",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2024-02-02",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
       "evidence": {
-        "id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
-        "source_id": "1146b611-c23b-5202-8064-3a29eea62ffc",
+        "id": "ea2a93c5-ac75-4c27-9a05-f09878830fd1",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
         "parent_element_id": null,
-        "content": "Augmenting LLMs with context leads to improved performance across many applications. Despite much research on Retrieval Augmented Generation (RAG) systems, an open question is whether errors arise because LLMs fail to utilize the context from retrieval or the context itself is insufficient to answer the query. To shed light on this, we develop a new notion of sufficient context, along with a method to classify instances that have enough information to answer the query. We then use sufficient context to analyze several models and datasets. By stratifying errors based on context sufficiency, we find that larger models with higher baseline performance (Gemini 1.5 Pro, GPT 4o, Claude 3.5) excel at answering queries when the context is sufficient, but often output incorrect answers instead of abstaining when the context is not. On the other hand, smaller models with lower baseline performance (Mistral 3, Gemma 2) hallucinate or abstain often, even with sufficient context. We further categorize cases when the context is useful, and improves accuracy, even though it does not fully answer the query and the model errs without the context. Building on our findings, we explore ways to reduce hallucinations in RAG systems, including a new selective generation method that leverages sufficient context information for guided abstention. Our method improves the fraction of correct answers among times where the model responds by 2--10\\% for Gemini, GPT, and Gemma. Key findings and the prompts used in our autorater analysis are available on our github.",
+        "content": "Refer to Long-term funding on page 114 and Note 20 for additional information on the Firm's subordinated debt.",
         "modality": "text",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Subordinated Debt",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "df4838b44c54a0d396e412e6b1a87509a9162c402f295808fb92992c640669de"
+        "bbox": {
+          "x0": 627.3125,
+          "y0": 872.0504557291666,
+          "x1": 1070.53125,
+          "y1": 908.881591796875
+        },
+        "extraction_method": "docling",
+        "content_hash": "84d717173b76e3fca46c16c44c58275acc17cbd9f4f281bb6da390276ce5cdc7"
       },
       "source": {
-        "id": "1146b611-c23b-5202-8064-3a29eea62ffc",
-        "origin": "https://arxiv.org/abs/2411.06037",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2024-11-09",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     }
   ]

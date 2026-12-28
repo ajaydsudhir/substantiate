@@ -2,35 +2,36 @@
   "format_version": 1,
   "record": {
     "investigation": {
-      "id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
-      "session_id": "de0cc9a2-65dd-451a-af17-9207f247589b",
+      "id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
+      "session_id": "7b9b8d17-ac42-44db-951f-67f16b680862",
       "query": "Does training a language model to retrieve, generate, and critique its own output through self-reflection make its generated answers factually reliable?",
       "query_type": null,
       "status": "answered",
-      "created_at": "2026-12-28T12:27:43.110837Z"
+      "created_at": "2026-12-28T15:22:56.941059Z"
     },
     "stage": "answer",
-    "steps": 17,
-    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nSelf-RAG is trained to retrieve passages on demand and reflect on both the retrieved passages and its own generations, and it significantly outperformed state-of-the-art LLMs and retrieval-augmented models across a diverse set of tasks.\nIt outperformed ChatGPT and retrieval-augmented Llama2-chat on open-domain question answering, reasoning, and fact verification tasks.\nFor long-form generations, it showed significant gains in factuality and citation accuracy relative to ChatGPT and retrieval-augmented Llama2-chat.\nSo the supported answer is that self-reflective retrieval measurably improves factuality over these baselines, but the claims do not establish that its generated answers are fully factually reliable.\n\nGaps:\n- c702d4b7-7d35-47b4-8105-528f36399d2b: needs 2 independent sources, has 1\n- b4e69f37-0056-4931-8254-829818e4eec9: needs 2 independent sources, has 1",
+    "steps": 25,
+    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nSelf-RAG is reported to improve quality and factuality by adaptively retrieving passages when needed and reflecting on retrieved passages and its own generations.\nIn experiments, Self-RAG outperformed ChatGPT and retrieval-augmented Llama2-chat on open-domain question answering, reasoning, and fact verification, and improved factuality and citation accuracy in long-form generations relative to those models.\nThe supported claims show improved factuality but do not state that Self-RAG's answers are fully or guaranteed factually reliable.\nThe motivation is that LLMs often produce factual inaccuracies because they rely solely on parametric knowledge, and indiscriminate retrieval of a fixed number of passages can diminish versatility or produce unhelpful responses.\n\nGaps:\n- 5ad5ce11-c53f-4893-9ebb-9d5f0f9ce7ad: needs 2 independent sources, has 0\n- 5ad5ce11-c53f-4893-9ebb-9d5f0f9ce7ad: required evidence type missing\n- 5ad5ce11-c53f-4893-9ebb-9d5f0f9ce7ad: evidence date unknown\n- 0e24155e-579c-4181-bb86-7dd2831b2c05: needs 2 independent sources, has 1\n- 22f4569c-df68-459a-a55e-a8fd95f7ace1: needs 2 independent sources, has 1\n- ba964af3-60a4-4ed3-9512-9cab269689da: needs 2 independent sources, has 1\n- draft: does not address every query claim",
     "answer_status": "outdated",
     "gaps": [],
     "answer_claim_ids": [
-      "2d0becb1-27fb-44bf-afb2-3cab6808385e",
-      "c702d4b7-7d35-47b4-8105-528f36399d2b",
-      "b4e69f37-0056-4931-8254-829818e4eec9"
+      "0e24155e-579c-4181-bb86-7dd2831b2c05",
+      "22f4569c-df68-459a-a55e-a8fd95f7ace1",
+      "ba964af3-60a4-4ed3-9512-9cab269689da",
+      "763b7673-c90c-464e-b1dc-f2765a04089e"
     ],
     "answer_confidence": "medium",
-    "spent_usd": "0.004916",
+    "spent_usd": "0.007036",
     "failure": null,
     "review_pending": false
   },
   "claims": [
     {
       "claim": {
-        "id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
-        "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
-        "text": "Self-RAG, which is trained to retrieve passages on demand and reflect on both retrieved passages and its own generations, significantly outperformed state-of-the-art LLMs and retrieval-augmented models across a diverse set of tasks.",
-        "claim_type": "comparison",
+        "id": "0e24155e-579c-4181-bb86-7dd2831b2c05",
+        "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
+        "text": "Self-RAG improves quality and factuality by adaptively retrieving passages when needed and reflecting on retrieved passages and its own generations.",
+        "claim_type": "capability",
         "temporal_scope": {
           "start": null,
           "end": null
@@ -45,70 +46,272 @@
       },
       "relationships": [
         {
-          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
+          "claim_id": "0e24155e-579c-4181-bb86-7dd2831b2c05",
           "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
           "relationship_type": "supports",
-          "explanation": "The evidence says Self-RAG \"adaptively retrieves passages on-demand, and generates and reflects on retrieved passages and its own generations\" and \"significantly outperforms state-of-the-art LLMs and retrieval-augmented models on a diverse set of tasks,\" matching the claim.",
+          "explanation": "The evidence says Self-RAG “enhances an LM's quality and factuality through retrieval and self-reflection” and “adaptively retrieves passages on-demand” while reflecting on retrieved passages and its own generations.",
           "verification_method": "model",
           "verification_status": "supported",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
+          "claim_id": "0e24155e-579c-4181-bb86-7dd2831b2c05",
+          "evidence_id": "24ba9070-86c1-42d5-8136-b27956f50150",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses a share repurchase program, stating the Firm authorized a “new $30 billion common share repurchase program.” It does not address Self-RAG or retrieval and reflection.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "0e24155e-579c-4181-bb86-7dd2831b2c05",
+          "evidence_id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence only says “23.1” and does not address Self-RAG, retrieval, quality, or factuality.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "0e24155e-579c-4181-bb86-7dd2831b2c05",
+          "evidence_id": "79157314-4a8a-4032-a8ab-b8b70a42c76c",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses the Firm’s suspension and resumption of share repurchases, not Self-RAG or retrieval and reflection.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "0e24155e-579c-4181-bb86-7dd2831b2c05",
+          "evidence_id": "ace7df77-b0ee-488a-9146-954cf2740183",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence is only “91.7” and does not explain what the number refers to or whether it supports the claim.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "0e24155e-579c-4181-bb86-7dd2831b2c05",
+          "evidence_id": "d11e853f-48d2-4ef2-ac9c-6b42c4d83a49",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses “the amount and timing of common share repurchases,” not Self-RAG or retrieval and reflection.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        }
+      ]
+    },
+    {
+      "claim": {
+        "id": "22f4569c-df68-459a-a55e-a8fd95f7ace1",
+        "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
+        "text": "Experiments found that Self-RAG outperformed ChatGPT and retrieval-augmented Llama2-chat on open-domain question answering, reasoning, and fact verification, and improved factuality and citation accuracy in long-form generations relative to those models.",
+        "claim_type": "capability",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text"
+          ],
+          "min_independent_sources": 2
+        },
+        "verification_status": "supported"
+      },
+      "relationships": [
+        {
+          "claim_id": "22f4569c-df68-459a-a55e-a8fd95f7ace1",
+          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
+          "relationship_type": "supports",
+          "explanation": "The evidence states that “Self-RAG outperforms ChatGPT and retrieval-augmented Llama2-chat on Open-domain QA, reasoning and fact verification tasks” and shows “significant gains in improving factuality and citation accuracy for long-form generations relative to these models.”",
+          "verification_method": "model",
+          "verification_status": "supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "22f4569c-df68-459a-a55e-a8fd95f7ace1",
+          "evidence_id": "249d9951-f813-4cba-b689-ac594e008fbf",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence is only the number '2022', which is a bare year and does not mention Self-RAG, ChatGPT, Llama2-chat, or any experimental results, so it neither supports nor contradicts the claim.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "anthropic/claude-haiku-5-5",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "22f4569c-df68-459a-a55e-a8fd95f7ace1",
+          "evidence_id": "24ba9070-86c1-42d5-8136-b27956f50150",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses a share repurchase program, stating that the Board authorized a “new $30 billion common share repurchase program.” It does not address Self-RAG or the claimed experiments.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "22f4569c-df68-459a-a55e-a8fd95f7ace1",
+          "evidence_id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence only states “23.1” and does not address Self-RAG or the claimed experimental comparisons.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "22f4569c-df68-459a-a55e-a8fd95f7ace1",
+          "evidence_id": "549cb34b-bad6-4f18-bebb-3d65352e5726",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence concerns where to find information about equity-security repurchases, stating “additional information regarding repurchases of the Firm's equity securities.” It does not address Self-RAG or the claimed experiments.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "22f4569c-df68-459a-a55e-a8fd95f7ace1",
+          "evidence_id": "79157314-4a8a-4032-a8ab-b8b70a42c76c",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses share repurchases, stating that the Firm “temporarily suspended share repurchases” and later resumed them; it does not address Self-RAG or the claimed model comparisons.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "22f4569c-df68-459a-a55e-a8fd95f7ace1",
+          "evidence_id": "d11e853f-48d2-4ef2-ac9c-6b42c4d83a49",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses share repurchases, stating that “Management determines the amount and timing of common share repurchases.” It does not address Self-RAG or question-answering performance.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "22f4569c-df68-459a-a55e-a8fd95f7ace1",
+          "evidence_id": "ea2a93c5-ac75-4c27-9a05-f09878830fd1",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence concerns the Firm’s subordinated debt, stating “Refer to Long-term funding on page 114 and Note 20.” It does not address Self-RAG or the claimed experiments.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        }
+      ]
+    },
+    {
+      "claim": {
+        "id": "5ad5ce11-c53f-4893-9ebb-9d5f0f9ce7ad",
+        "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
+        "text": "How does training language models to retrieve information, generate an answer, and critique their own output through self-reflection affect factual accuracy compared with otherwise comparable models that do not use this process?",
+        "claim_type": "comparison",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text"
+          ],
+          "min_independent_sources": 2
+        },
+        "verification_status": "pending"
+      },
+      "relationships": []
+    },
+    {
+      "claim": {
+        "id": "763b7673-c90c-464e-b1dc-f2765a04089e",
+        "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
+        "text": "The passage says LLMs can produce factual inaccuracies when relying only on their parametric knowledge.",
+        "claim_type": "capability",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text"
+          ],
+          "min_independent_sources": 2
+        },
+        "verification_status": "supported"
+      },
+      "relationships": [
+        {
+          "claim_id": "763b7673-c90c-464e-b1dc-f2765a04089e",
+          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
+          "relationship_type": "supports",
+          "explanation": "The evidence states that LLMs “often produce responses containing factual inaccuracies due to their sole reliance on the parametric knowledge they encapsulate,” which directly supports the claim.",
+          "verification_method": "model",
+          "verification_status": "supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "763b7673-c90c-464e-b1dc-f2765a04089e",
+          "evidence_id": "24ba9070-86c1-42d5-8136-b27956f50150",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses a share repurchase program, stating that the Board authorized “a new $30 billion common share repurchase program.” It does not address LLMs or factual inaccuracies.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "763b7673-c90c-464e-b1dc-f2765a04089e",
           "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
           "relationship_type": "partially_supports",
-          "explanation": "The evidence says RAG models “set the state-of-the-art on three open domain QA tasks” and outperform certain parametric and task-specific systems. It does not establish this for Self-RAG or say it outperformed other retrieval-augmented models across a diverse set of tasks.",
+          "explanation": "The evidence says RAG models generate “more ... factual language than a state-of-the-art parametric-only seq2seq baseline,” suggesting the parametric-only baseline is less factual. It does not explicitly state that it produces factual inaccuracies.",
           "verification_method": "model",
           "verification_status": "partially_supported",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
-          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
+          "claim_id": "763b7673-c90c-464e-b1dc-f2765a04089e",
+          "evidence_id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence focuses on model collapse, stating that “accumulating the successive generations of synthetic data alongside the original real data avoids model collapse.” It does not address Self-RAG or its performance against other models.",
+          "explanation": "The evidence consists only of “23.1” and does not address whether LLMs can produce factual inaccuracies.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
-          "evidence_id": "37820163-ea8a-503d-a853-4afb061a5d38",
+          "claim_id": "763b7673-c90c-464e-b1dc-f2765a04089e",
+          "evidence_id": "79157314-4a8a-4032-a8ab-b8b70a42c76c",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses benchmark contamination and methods for detecting it, stating that it studies “data contamination” and reports results for ChatGPT and GPT-4. It does not mention Self-RAG or compare its performance with other models.",
+          "explanation": "The evidence discusses share repurchases, stating the Firm “temporarily suspended share repurchases” and later resumed them; it does not address LLMs or factual inaccuracies.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
-          "evidence_id": "75813df2-e553-51e5-b602-6268f3e9a37d",
+          "claim_id": "763b7673-c90c-464e-b1dc-f2765a04089e",
+          "evidence_id": "8af3a763-4967-4f2a-96d0-649cf74eb31a",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence describes the BEIR benchmark for evaluating neural information retrieval models and reports results for BM25 and other retrievers. It says nothing about Self-RAG, its training, or its performance against state-of-the-art LLMs.",
+          "explanation": "The evidence is only the string '33 %', which contains no statement about LLMs, factual inaccuracies, or parametric knowledge, so it is about a different topic than the claim.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "anthropic/claude-haiku-5-5",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
-          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
-          "relationship_type": "contextualizes",
-          "explanation": "The evidence provides background on RAG systems, stating that it explores “ways to reduce hallucinations in RAG systems” and that its method improves correct-answer rates by 2–10%. It does not mention Self-RAG or compare it with state-of-the-art models across tasks.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
-          "evidence_id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
+          "claim_id": "763b7673-c90c-464e-b1dc-f2765a04089e",
+          "evidence_id": "d11e853f-48d2-4ef2-ac9c-6b42c4d83a49",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses “chain of thought prompting” and its effects on reasoning tasks, not Self-RAG or its performance compared with other models.",
+          "explanation": "The evidence discusses share repurchases, including “Management determines the amount and timing of common share repurchases,” and does not address LLMs or factual inaccuracies from parametric knowledge.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
@@ -118,10 +321,10 @@
     },
     {
       "claim": {
-        "id": "b4e69f37-0056-4931-8254-829818e4eec9",
-        "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
-        "text": "For long-form generations, Self-RAG showed significant gains in factuality and citation accuracy relative to ChatGPT and retrieval-augmented Llama2-chat.",
-        "claim_type": "comparison",
+        "id": "ba964af3-60a4-4ed3-9512-9cab269689da",
+        "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
+        "text": "Retrieving and incorporating a fixed number of passages indiscriminately, even when retrieval is unnecessary or passages are irrelevant, can diminish an LM’s versatility or produce unhelpful responses.",
+        "claim_type": "capability",
         "temporal_scope": {
           "start": null,
           "end": null
@@ -136,151 +339,70 @@
       },
       "relationships": [
         {
-          "claim_id": "b4e69f37-0056-4931-8254-829818e4eec9",
+          "claim_id": "ba964af3-60a4-4ed3-9512-9cab269689da",
           "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
           "relationship_type": "supports",
-          "explanation": "The evidence explicitly states that Self-RAG “shows significant gains in improving factuality and citation accuracy for long-form generations relative to” ChatGPT and retrieval-augmented Llama2-chat.",
+          "explanation": "The evidence directly states that “indiscriminately retrieving and incorporating a fixed number of retrieved passages, regardless of whether retrieval is necessary, or passages are relevant, diminishes LM versatility or can lead to unhelpful response generation.”",
           "verification_method": "model",
           "verification_status": "supported",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "b4e69f37-0056-4931-8254-829818e4eec9",
-          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
+          "claim_id": "ba964af3-60a4-4ed3-9512-9cab269689da",
+          "evidence_id": "24ba9070-86c1-42d5-8136-b27956f50150",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses how language models use long input contexts, including that performance can degrade when relevant information is in the middle. It does not address Self-RAG’s factuality or citation accuracy relative to ChatGPT or retrieval-augmented Llama2-chat.",
+          "explanation": "The evidence discusses a common share repurchase program, stating the Board authorized a “new $30 billion” program; it does not address language-model retrieval or responses.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "b4e69f37-0056-4931-8254-829818e4eec9",
-          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
-          "relationship_type": "contextualizes",
-          "explanation": "The evidence provides related background, stating that “RAG models generate more specific, diverse and factual language” than a parametric-only baseline. It does not address Self-RAG, long-form generations, citation accuracy, or the comparisons named in the claim.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "b4e69f37-0056-4931-8254-829818e4eec9",
-          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
+          "claim_id": "ba964af3-60a4-4ed3-9512-9cab269689da",
+          "evidence_id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses model collapse and accumulating synthetic data, stating that “accumulating the successive generations of synthetic data alongside the original real data avoids model collapse.” It does not address Self-RAG, factuality, citation accuracy, or comparisons with ChatGPT and retrieval-augmented Llama2-chat.",
+          "explanation": "The evidence is only “23.1” and does not address retrieval, passages, or LM responses.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "b4e69f37-0056-4931-8254-829818e4eec9",
-          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
+          "claim_id": "ba964af3-60a4-4ed3-9512-9cab269689da",
+          "evidence_id": "79157314-4a8a-4032-a8ab-b8b70a42c76c",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses context sufficiency in RAG and a selective generation method, stating it “improves the fraction of correct answers” for Gemini, GPT, and Gemma. It does not address Self-RAG’s long-form factuality or citation accuracy relative to ChatGPT and retrieval-augmented Llama2-chat.",
+          "explanation": "The evidence discusses the Firm’s share repurchases, stating it “temporarily suspended share repurchases” and later “resumed” them; it does not address language models or passage retrieval.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "b4e69f37-0056-4931-8254-829818e4eec9",
-          "evidence_id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
+          "claim_id": "ba964af3-60a4-4ed3-9512-9cab269689da",
+          "evidence_id": "d11e853f-48d2-4ef2-ac9c-6b42c4d83a49",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses chain-of-thought prompting and reasoning tasks, stating that it “improves performance on a range of arithmetic, commonsense, and symbolic reasoning tasks.” It does not address Self-RAG, factuality, citation accuracy, or comparisons with ChatGPT or retrieval-augmented Llama2-chat.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        }
-      ]
-    },
-    {
-      "claim": {
-        "id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
-        "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
-        "text": "Self-RAG outperformed ChatGPT and retrieval-augmented Llama2-chat on open-domain question answering, reasoning, and fact verification tasks.",
-        "claim_type": "comparison",
-        "temporal_scope": {
-          "start": null,
-          "end": null
-        },
-        "required_evidence": {
-          "modalities": [
-            "text"
-          ],
-          "min_independent_sources": 2
-        },
-        "verification_status": "supported"
-      },
-      "relationships": [
-        {
-          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
-          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-          "relationship_type": "supports",
-          "explanation": "The evidence explicitly states that “Self-RAG outperforms ChatGPT and retrieval-augmented Llama2-chat on Open-domain QA, reasoning and fact verification tasks,” which matches the claim.",
-          "verification_method": "model",
-          "verification_status": "supported",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
-          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
-          "relationship_type": "contextualizes",
-          "explanation": "The evidence describes a different RAG approach, stating it “set[s] the state-of-the-art on three open domain QA tasks,” but it does not evaluate Self-RAG or compare it with ChatGPT and retrieval-augmented Llama2-chat across the claimed tasks.",
+          "explanation": "The evidence discusses share repurchases, stating that “Management determines the amount and timing of common share repurchases.” It does not address retrieving or incorporating passages in language models.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
-          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
+          "claim_id": "ba964af3-60a4-4ed3-9512-9cab269689da",
+          "evidence_id": "d44d92cd-8420-44a8-b03e-adf179cac6e6",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses “model collapse” from training on accumulated or replaced synthetic data, not Self-RAG’s performance on question answering, reasoning, or fact verification.",
+          "explanation": "The evidence, “Total number of shares of common stock repurchased,” concerns stock repurchases and does not address retrieval or language-model responses.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
-          "evidence_id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses evaluating chat assistants using LLM judges and benchmarks such as MT-bench and Chatbot Arena, and says it evaluates variants of LLaMA and Vicuna. It does not mention Self-RAG or compare it with ChatGPT and retrieval-augmented Llama2-chat on the stated tasks.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
-          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
-          "relationship_type": "contextualizes",
-          "explanation": "The evidence provides background on RAG, stating that it analyzes “several models and datasets” based on context sufficiency and that a selective generation method improves answer accuracy. It does not mention Self-RAG or compare it with ChatGPT or retrieval-augmented Llama2-chat on the listed tasks.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
-          "evidence_id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence is a position paper on LLM-Modulo frameworks for planning and reasoning and says nothing about Self-RAG, its comparisons with ChatGPT or Llama2-chat, or its performance on QA, reasoning, and fact verification benchmarks.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "anthropic/claude-haiku-5-5",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
-          "evidence_id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses chain-of-thought prompting and says it improves reasoning tasks, including that a model achieved state-of-the-art accuracy on GSM8K. It does not address Self-RAG or compare it with ChatGPT or retrieval-augmented Llama2-chat.",
+          "claim_id": "ba964af3-60a4-4ed3-9512-9cab269689da",
+          "evidence_id": "ff3fb1c7-a035-4332-bed4-2685c6059752",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence only states “24 %” and provides no context about retrieving passages or their effects on an LM.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
@@ -291,41 +413,42 @@
   ],
   "trace": [
     {
-      "id": "7f86c88b-0405-46fc-b36b-7398339bc7d9",
-      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "id": "48633b16-1a19-40c0-9bff-643ae5713c1c",
+      "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
       "sequence": 0,
       "stage": "interpret",
       "decision": {
         "query_type": "verification"
       },
-      "cost_usd": "0.000068"
+      "cost_usd": "0.000063"
     },
     {
-      "id": "e370802f-b1c6-4990-83e7-60829a6c57fa",
-      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "id": "de18f3b4-6ce2-4cc2-a914-85cc6c495715",
+      "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
       "sequence": 1,
       "stage": "decompose",
       "decision": {
-        "claims": 1
+        "claims": 2
       },
-      "cost_usd": "0.000257"
+      "cost_usd": "0.000213"
     },
     {
-      "id": "2c192f8f-eab3-4d7a-89ba-d5063e4f4c89",
-      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "id": "72d26eb9-0350-454d-974f-7d9f0707841d",
+      "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
       "sequence": 2,
       "stage": "plan",
       "decision": {
         "round": 1,
         "open_claims": [
-          "5bb3f311-6474-4a23-ad26-b3405cc06a2e"
+          "5ad5ce11-c53f-4893-9ebb-9d5f0f9ce7ad",
+          "9ab941d5-0456-429e-8c16-9f0da5585073"
         ]
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "e29af8aa-7496-40a4-af29-a57dd98a85f3",
-      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "id": "a7b5ef5b-8888-4b8f-9c9d-380a4217da4a",
+      "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
       "sequence": 3,
       "stage": "verify",
       "decision": {
@@ -335,97 +458,111 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "6bc32b74-e20b-4335-8981-c8182f0e5d68",
-      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "id": "f293aec6-760d-4a7f-b1d6-4f8804cdde4a",
+      "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
       "sequence": 4,
       "stage": "extract",
       "decision": {
         "gaps": 0,
-        "claims": 3,
-        "questions": 1
+        "claims": 4,
+        "questions": 2
       },
-      "cost_usd": "0.002327"
+      "cost_usd": "0.001990"
     },
     {
-      "id": "a77ec611-cd37-43ff-bb6c-84950e8f8a86",
-      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "id": "1fb0508b-8877-4e23-9f31-953bce61fd11",
+      "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
       "sequence": 5,
       "stage": "assess",
       "decision": {
-        "gaps": 2,
+        "gaps": 8,
         "outcome": "continue"
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "65d625de-440c-4307-ac58-2f41f0581447",
-      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "id": "36812755-d116-4767-ac29-87f058bdf129",
+      "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
       "sequence": 6,
       "stage": "refresh",
       "decision": {
         "claims": [
-          "2d0becb1-27fb-44bf-afb2-3cab6808385e",
-          "c702d4b7-7d35-47b4-8105-528f36399d2b",
-          "b4e69f37-0056-4931-8254-829818e4eec9"
+          "0e24155e-579c-4181-bb86-7dd2831b2c05",
+          "22f4569c-df68-459a-a55e-a8fd95f7ace1",
+          "ba964af3-60a4-4ed3-9512-9cab269689da",
+          "763b7673-c90c-464e-b1dc-f2765a04089e"
         ],
         "searched": true
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "c50477cc-7d2b-4690-af09-c6e0863f9938",
-      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "id": "77767124-ab0b-492f-8e98-d74dc7cddb6e",
+      "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
       "sequence": 7,
       "stage": "verify",
       "decision": {
         "gaps": 0,
-        "verified": 5
+        "verified": 8
       },
-      "cost_usd": "0.001647"
+      "cost_usd": "0.001634"
     },
     {
-      "id": "323fab1f-ce1e-4c3a-9c5a-019722390ae7",
-      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "id": "a0c7ddf1-65a8-4f74-8161-def4c21ae2c7",
+      "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
       "sequence": 8,
       "stage": "assess",
       "decision": {
-        "gaps": 2,
+        "gaps": 7,
         "outcome": "continue"
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "4696943b-dd00-4112-93c3-879ed2cca399",
-      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "id": "ed71b730-1a81-4d6c-9134-2d8b31ccd978",
+      "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
       "sequence": 9,
       "stage": "plan",
       "decision": {
         "round": 2,
-        "open_claims": []
+        "open_claims": [
+          "5ad5ce11-c53f-4893-9ebb-9d5f0f9ce7ad"
+        ]
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "a70049c6-f6cb-4ae8-aa23-f80157d30d72",
-      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "id": "8bdcec7c-e1f3-4470-9a05-35956cb27b85",
+      "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
       "sequence": 10,
+      "stage": "verify",
+      "decision": {
+        "gaps": 0,
+        "verified": 0
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "944817c4-3fa9-4832-9e3f-ceab49ae2543",
+      "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
+      "sequence": 11,
       "stage": "assess",
       "decision": {
-        "gaps": 2,
+        "gaps": 7,
         "outcome": "stalled"
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "d490b100-f977-4783-ae14-e7a17ea5331b",
-      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
-      "sequence": 11,
+      "id": "bfa67866-9cef-4365-bd4e-50eb1846eeff",
+      "investigation_id": "4a608fe3-955b-4f6c-b6bd-95f09b631305",
+      "sequence": 12,
       "stage": "answer",
       "decision": {
-        "gaps": 2,
+        "gaps": 7,
         "status": "outdated",
         "drafted": true,
-        "sentences": 3,
+        "sentences": 4,
         "citations_ok": true
       },
       "cost_usd": "0.000000"
@@ -460,6 +597,254 @@
     },
     {
       "evidence": {
+        "id": "24ba9070-86c1-42d5-8136-b27956f50150",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "On June 28, 2024,the Firm announced that its Board of Directors had authorized a new $30 billion common share repurchase program,effective July1, 2024. Through June 30, 2024, the Firm was authorized to purchase up to $30 billion of common shares under its previously-approved common share repurchase program that was announced on April 13,2022.",
+        "modality": "text",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 62.68953768412272,
+          "y0": 479.09476725260424,
+          "x1": 583.381103515625,
+          "y1": 588.9354654947917
+        },
+        "extraction_method": "docling",
+        "content_hash": "b31b32d637cd4f1a9bc5b58e26f1a7f9c6b3df265c28ac87d9ba6d19f3b10d26"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "23.1",
+        "modality": "table",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 547.49658203125,
+          "y0": 686.3689371744791,
+          "x1": 576.4238688151041,
+          "y1": 701.3306477864584
+        },
+        "extraction_method": "docling",
+        "content_hash": "d5ad3bfb804557ea5b0fcf45802019000d9b7a90efabc76d1d05ae4896c3a6f7"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "79157314-4a8a-4032-a8ab-b8b70a42c76c",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "(b) In the second half of 2022, the Firm temporarily suspended share repurchases, which it resumed in the first quarter of 2023 under its common share repurchase program.",
+        "modality": "text",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 64.1542116800944,
+          "y0": 785.9919026692709,
+          "x1": 582.6487630208334,
+          "y1": 830.8770345052084
+        },
+        "extraction_method": "docling",
+        "content_hash": "95380d5201cb1218540e7620931c7c14915e512e380bc9a362cdac95d9efb46b"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "ace7df77-b0ee-488a-9146-954cf2740183",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "91.7",
+        "modality": "table",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 379.05908203125,
+          "y0": 685.6390787760416,
+          "x1": 412.0142415364583,
+          "y1": 701.695556640625
+        },
+        "extraction_method": "docling",
+        "content_hash": "06a86d02dc0e57dd44312abe1abfd25be6be4bd39c9431266506f851fae28055"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "d11e853f-48d2-4ef2-ac9c-6b42c4d83a49",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "Management determines the amount and timing of common share repurchases based on various factors,includingmarket conditions; legalandregulatory considerations affecting the amount and timing of repurchase activity; the Firm's capital position (taking into account goodwill and intangibles); organic capitalgeneration; current and proposed future capital requirements; and other investment opportunities.The amount of common shares that the Firm repurchases in any period may be substantially more or less than the amounts estimated or actually repurchased in prior periods, reflecting the dynamic nature of the decision-making process.The Firm's common share repurchases maybe suspended by management at any time; and may be executed through open market purchases or privately negotiated transactions, or utilizingRule 10b5-1 plans, which are written trading plans that the Firm may enter into from time to time under Rule10b5-1 of the Securities Exchange Act of 1934 and which allowthe Firm to repurchase its common shares during periods when itmay otherwise not be repurchasing common shares — for example, during internal trading blackout periods.",
+        "modality": "text",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 626.5,
+          "y0": 124.49949582417798,
+          "x1": 1143.65625,
+          "y1": 548.2600911458333
+        },
+        "extraction_method": "docling",
+        "content_hash": "9c69f7a3b0b6d76459d68a92e69c4d5064f446c952e99ed45f3207252997a799"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "249d9951-f813-4cba-b689-ac594e008fbf",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "086c68b7-03fb-46f7-9641-bc6ea1267e9f",
+        "content": "2022",
+        "modality": "table",
+        "location": {
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 547.49658203125,
+          "y0": 411.21974690755206,
+          "x1": 583.7472737630209,
+          "y1": 428.7358805338542
+        },
+        "extraction_method": "docling",
+        "content_hash": "b1ab1e892617f210425f658cf1d361b5489028c8771b56d845fe1c62c1fbc8b0"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "549cb34b-bad6-4f18-bebb-3d65352e5726",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "Refer to Part Il, Item 5: Market for Registrant's Common Equity, Related Stockholder Matters and IssuerPurchases of Equity Securities on page39of this 2024 Form 10-K for additional information regarding repurchases of the Firm's equity securities.",
+        "modality": "text",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 626.90625,
+          "y0": 596.4239095052083,
+          "x1": 1140.0,
+          "y1": 671.3004150390625
+        },
+        "extraction_method": "docling",
+        "content_hash": "43b7d348c8cb8429051b204e0780c3dff0e0905e44681bc79c91b8ef36d7ecbb"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "ea2a93c5-ac75-4c27-9a05-f09878830fd1",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "Refer to Long-term funding on page 114 and Note 20 for additional information on the Firm's subordinated debt.",
+        "modality": "text",
+        "location": {
+          "page": 1,
+          "section": "Subordinated Debt",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 627.3125,
+          "y0": 872.0504557291666,
+          "x1": 1070.53125,
+          "y1": 908.881591796875
+        },
+        "extraction_method": "docling",
+        "content_hash": "84d717173b76e3fca46c16c44c58275acc17cbd9f4f281bb6da390276ce5cdc7"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
         "id": "299d7068-9277-587f-abc0-3403f7f769a6",
         "source_id": "cf1b9aef-c083-5553-97ea-9992e371f531",
         "parent_element_id": null,
@@ -486,210 +871,95 @@
     },
     {
       "evidence": {
-        "id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
-        "source_id": "62509aae-fc61-5189-83f6-f609acbaee8c",
-        "parent_element_id": null,
-        "content": "The proliferation of generative models, combined with pretraining on web-scale data, raises a timely question: what happens when these models are trained on their own generated outputs? Recent investigations into model-data feedback loops proposed that such loops would lead to a phenomenon termed model collapse, under which performance progressively degrades with each model-data feedback iteration until fitted models become useless. However, those studies largely assumed that new data replace old data over time, where an arguably more realistic assumption is that data accumulate over time. In this paper, we ask: what effect does accumulating data have on model collapse? We empirically study this question by pretraining sequences of language models on text corpora. We confirm that replacing the original real data by each generation's synthetic data does indeed tend towards model collapse, then demonstrate that accumulating the successive generations of synthetic data alongside the original real data avoids model collapse; these results hold across a range of model sizes, architectures, and hyperparameters. We obtain similar results for deep generative models on other types of real data: diffusion models for molecule conformation generation and variational autoencoders for image generation. To understand why accumulating data can avoid model collapse, we use an analytically tractable framework introduced by prior work in which a sequence of linear models are fit to the previous models' outputs. Previous work used this framework to show that if data are replaced, the test error increases with the number of model-fitting iterations; we extend this argument to prove that if data instead accumulate, the test error has a finite upper bound independent of the number of iterations, meaning model collapse no longer occurs.",
-        "modality": "text",
+        "id": "8af3a763-4967-4f2a-96d0-649cf74eb31a",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "086c68b7-03fb-46f7-9641-bc6ea1267e9f",
+        "content": "33 %",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "7ea8122c582e1d4d1071c55f233d4b3f3dc4fe4403d4a4efc871f3fcb0513a54"
+        "bbox": {
+          "x0": 547.8627522786458,
+          "y0": 429.46571858723956,
+          "x1": 584.1134033203125,
+          "y1": 446.25201416015625
+        },
+        "extraction_method": "docling",
+        "content_hash": "ad00f60fd0325279eea7e9c649735b63ade328a5b1fa36ff7465262277777b2c"
       },
       "source": {
-        "id": "62509aae-fc61-5189-83f6-f609acbaee8c",
-        "origin": "https://arxiv.org/abs/2404.01413",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2024-04-01",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
       "evidence": {
-        "id": "37820163-ea8a-503d-a853-4afb061a5d38",
-        "source_id": "42dbc2e8-c111-5337-a22a-0a26aef22098",
-        "parent_element_id": null,
-        "content": "Recent observations have underscored a disparity between the inflated benchmark scores and the actual performance of LLMs, raising concerns about potential contamination of evaluation benchmarks. This issue is especially critical for closed-source models and certain open-source models where training data transparency is lacking. In this paper we study data contamination by proposing two methods tailored for both open-source and proprietary LLMs. We first introduce a retrieval-based system to explore potential overlaps between evaluation benchmarks and pretraining corpora. We further present a novel investigation protocol named \\textbf{T}estset \\textbf{S}lot Guessing (\\textit{TS-Guessing}), applicable to both open and proprietary models. This approach entails masking a wrong answer in a multiple-choice question and prompting the model to fill in the gap. Additionally, it involves obscuring an unlikely word in an evaluation example and asking the model to produce it. We find that certain commercial LLMs could surprisingly guess the missing option in various test sets. Specifically, in the TruthfulQA benchmark, we find that LLMs exhibit notable performance improvement when provided with additional metadata in the benchmark. Further, in the MMLU benchmark, ChatGPT and GPT-4 demonstrated an exact match rate of 52\\% and 57\\%, respectively, in guessing the missing options in benchmark test data. We hope these results underscore the need for more robust evaluation methodologies and benchmarks in the field.",
-        "modality": "text",
+        "id": "d44d92cd-8420-44a8-b03e-adf179cac6e6",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "Total number of shares of common stock repurchased",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "34781f8be2175578216d0f40797545ff12d268184abccd912d64fac1b9ad5d87"
+        "bbox": {
+          "x0": 65.25271670023601,
+          "y0": 671.4072265625,
+          "x1": 303.99454752604163,
+          "y1": 700.6007893880209
+        },
+        "extraction_method": "docling",
+        "content_hash": "cbc8961602b01086220cb6973414a0db68764fae1889feafb408c4cd551cbcc5"
       },
       "source": {
-        "id": "42dbc2e8-c111-5337-a22a-0a26aef22098",
-        "origin": "https://arxiv.org/abs/2311.09783",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2023-11-16",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
       "evidence": {
-        "id": "75813df2-e553-51e5-b602-6268f3e9a37d",
-        "source_id": "10298f8f-ab98-5267-b9fb-ced467ef1d7f",
-        "parent_element_id": null,
-        "content": "Existing neural information retrieval (IR) models have often been studied in homogeneous and narrow settings, which has considerably limited insights into their out-of-distribution (OOD) generalization capabilities. To address this, and to facilitate researchers to broadly evaluate the effectiveness of their models, we introduce Benchmarking-IR (BEIR), a robust and heterogeneous evaluation benchmark for information retrieval. We leverage a careful selection of 18 publicly available datasets from diverse text retrieval tasks and domains and evaluate 10 state-of-the-art retrieval systems including lexical, sparse, dense, late-interaction and re-ranking architectures on the BEIR benchmark. Our results show BM25 is a robust baseline and re-ranking and late-interaction-based models on average achieve the best zero-shot performances, however, at high computational costs. In contrast, dense and sparse-retrieval models are computationally more efficient but often underperform other approaches, highlighting the considerable room for improvement in their generalization capabilities. We hope this framework allows us to better evaluate and understand existing retrieval systems, and contributes to accelerating progress towards better robust and generalizable systems in the future. BEIR is publicly available at this https URL.",
-        "modality": "text",
+        "id": "ff3fb1c7-a035-4332-bed4-2685c6059752",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "086c68b7-03fb-46f7-9641-bc6ea1267e9f",
+        "content": "24 %",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "42042f9170192744434569d6330ad1641fad51e3ce96957b2e5617922ef44115"
+        "bbox": {
+          "x0": 365.87701416015625,
+          "y0": 430.195556640625,
+          "x1": 404.32470703125,
+          "y1": 445.8870849609375
+        },
+        "extraction_method": "docling",
+        "content_hash": "34a53bec2d7f7c45f99fdc4045eb3663be5658018a082b8dee5ff5125ee47f42"
       },
       "source": {
-        "id": "10298f8f-ab98-5267-b9fb-ced467ef1d7f",
-        "origin": "https://arxiv.org/abs/2104.08663",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2021-04-17",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
-        "source_id": "1146b611-c23b-5202-8064-3a29eea62ffc",
-        "parent_element_id": null,
-        "content": "Augmenting LLMs with context leads to improved performance across many applications. Despite much research on Retrieval Augmented Generation (RAG) systems, an open question is whether errors arise because LLMs fail to utilize the context from retrieval or the context itself is insufficient to answer the query. To shed light on this, we develop a new notion of sufficient context, along with a method to classify instances that have enough information to answer the query. We then use sufficient context to analyze several models and datasets. By stratifying errors based on context sufficiency, we find that larger models with higher baseline performance (Gemini 1.5 Pro, GPT 4o, Claude 3.5) excel at answering queries when the context is sufficient, but often output incorrect answers instead of abstaining when the context is not. On the other hand, smaller models with lower baseline performance (Mistral 3, Gemma 2) hallucinate or abstain often, even with sufficient context. We further categorize cases when the context is useful, and improves accuracy, even though it does not fully answer the query and the model errs without the context. Building on our findings, we explore ways to reduce hallucinations in RAG systems, including a new selective generation method that leverages sufficient context information for guided abstention. Our method improves the fraction of correct answers among times where the model responds by 2--10\\% for Gemini, GPT, and Gemma. Key findings and the prompts used in our autorater analysis are available on our github.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "df4838b44c54a0d396e412e6b1a87509a9162c402f295808fb92992c640669de"
-      },
-      "source": {
-        "id": "1146b611-c23b-5202-8064-3a29eea62ffc",
-        "origin": "https://arxiv.org/abs/2411.06037",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2024-11-09",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
-        "source_id": "ffa3897a-1959-5122-8870-899b94c9d92b",
-        "parent_element_id": null,
-        "content": "We explore how generating a chain of thought -- a series of intermediate reasoning steps -- significantly improves the ability of large language models to perform complex reasoning. In particular, we show how such reasoning abilities emerge naturally in sufficiently large language models via a simple method called chain of thought prompting, where a few chain of thought demonstrations are provided as exemplars in prompting. Experiments on three large language models show that chain of thought prompting improves performance on a range of arithmetic, commonsense, and symbolic reasoning tasks. The empirical gains can be striking. For instance, prompting a 540B-parameter language model with just eight chain of thought exemplars achieves state of the art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "c2356d45a7feeb60cb94d409fdf4bd215c45dbdefa97f1c75d58748b4202bb3e"
-      },
-      "source": {
-        "id": "ffa3897a-1959-5122-8870-899b94c9d92b",
-        "origin": "https://arxiv.org/abs/2201.11903",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2022-01-28",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "0ff12d21-9a70-5337-b924-b044772372ee",
-        "source_id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
-        "parent_element_id": null,
-        "content": "While recent language models have the ability to take long contexts as input, relatively little is known about how well they use longer context. We analyze the performance of language models on two tasks that require identifying relevant information in their input contexts: multi-document question answering and key-value retrieval. We find that performance can degrade significantly when changing the position of relevant information, indicating that current language models do not robustly make use of information in long input contexts. In particular, we observe that performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts, even for explicitly long-context models. Our analysis provides a better understanding of how language models use their input context and provides new evaluation protocols for future long-context language models.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "9597f645fa2ed241ae31cd867771e71ea15ede9d498117e1d1b409403c10aa88"
-      },
-      "source": {
-        "id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
-        "origin": "https://arxiv.org/abs/2307.03172",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2023-07-06",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
-        "source_id": "35869e82-706b-5be8-939d-4f623e14bbc6",
-        "parent_element_id": null,
-        "content": "Evaluating large language model (LLM) based chat assistants is challenging due to their broad capabilities and the inadequacy of existing benchmarks in measuring human preferences. To address this, we explore using strong LLMs as judges to evaluate these models on more open-ended questions. We examine the usage and limitations of LLM-as-a-judge, including position, verbosity, and self-enhancement biases, as well as limited reasoning ability, and propose solutions to mitigate some of them. We then verify the agreement between LLM judges and human preferences by introducing two benchmarks: MT-bench, a multi-turn question set; and Chatbot Arena, a crowdsourced battle platform. Our results reveal that strong LLM judges like GPT-4 can match both controlled and crowdsourced human preferences well, achieving over 80% agreement, the same level of agreement between humans. Hence, LLM-as-a-judge is a scalable and explainable way to approximate human preferences, which are otherwise very expensive to obtain. Additionally, we show our benchmark and traditional benchmarks complement each other by evaluating several variants of LLaMA and Vicuna. The MT-bench questions, 3K expert votes, and 30K conversations with human preferences are publicly available at this https URL.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "5ec2151abf1579bea4704555ece13f2d1be3015c6857a6c2f5b64c9c431d852e"
-      },
-      "source": {
-        "id": "35869e82-706b-5be8-939d-4f623e14bbc6",
-        "origin": "https://arxiv.org/abs/2306.05685",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2023-06-09",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
-        "source_id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
-        "parent_element_id": null,
-        "content": "There is considerable confusion about the role of Large Language Models (LLMs) in planning and reasoning tasks. On one side are over-optimistic claims that LLMs can indeed do these tasks with just the right prompting or self-verification strategies. On the other side are perhaps over-pessimistic claims that all that LLMs are good for in planning/reasoning tasks are as mere translators of the problem specification from one syntactic format to another, and ship the problem off to external symbolic solvers. In this position paper, we take the view that both these extremes are misguided. We argue that auto-regressive LLMs cannot, by themselves, do planning or self-verification (which is after all a form of reasoning), and shed some light on the reasons for misunderstandings in the literature. We will also argue that LLMs should be viewed as universal approximate knowledge sources that have much more meaningful roles to play in planning/reasoning tasks beyond simple front-end/back-end format translators. We present a vision of {\\bf LLM-Modulo Frameworks} that combine the strengths of LLMs with external model-based verifiers in a tighter bi-directional interaction regime. We will show how the models driving the external verifiers themselves can be acquired with the help of LLMs. We will also argue that rather than simply pipelining LLMs and symbolic components, this LLM-Modulo Framework provides a better neuro-symbolic approach that offers tighter integration between LLMs and symbolic components, and allows extending the scope of model-based planning/reasoning regimes towards more flexible knowledge, problem and preference specifications.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "490fe8a04a6fb791f7010f7cb589c19629baf5c3aae1b2036941e505b6c5121c"
-      },
-      "source": {
-        "id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
-        "origin": "https://arxiv.org/abs/2402.01817",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2024-02-02",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     }
   ]

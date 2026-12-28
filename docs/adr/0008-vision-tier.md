@@ -37,3 +37,15 @@ If one of these holds, supersede this record with a new ADR. Until D1 is run, th
 * Bad, because the accuracy of the choice is not measured yet. Figure and table descriptions produced before D1 may need to be recomputed.
 * Bad, because Gemini's free tier may use data for Google's products, so only public data may go through it (architecture section 7). Benchmark pages are public, and user-uploaded documents are not in scope for the MVP.
 * Neutral, because the choice goes through the gateway (commit 59 onward), so changing the model is a configuration change, not a code change.
+
+## Amendment, 2026-12-28: model replaced
+
+Google returned HTTP 404 for `gemini/gemini-2.5-flash-lite` on the project key: "This model ... is no longer available to new users" and named `gemini-3.5-flash-lite` as the replacement. The tier now uses `gemini/gemini-3.5-flash-lite` (`src/substantiate/llm/tiers.yaml`).
+
+Facts checked on 2026-12-28:
+
+* A one-image test call to `gemini/gemini-3.5-flash-lite` returned an answer, so image input works.
+* Price: $0.30 per 1M input tokens and $2.50 per 1M output tokens. Sources: the LiteLLM model table, [DeepMind model page](https://deepmind.google/models/gemini/flash-lite/) and an aggregator summary ([eesel.ai](https://eesel.ai/blog/gemini-3-5-flash-lite-pricing)). The authoritative page is ai.google.dev/pricing; it was not opened here.
+* This is about 3x the input and about 6x the output price of the replaced model. The decision still stands as provisional: the comparison in deferred check D1 has not been run.
+
+Consequence: the visual case in the replay samples (step 267) is priced at the new rate. The sample recordings were made after this change.

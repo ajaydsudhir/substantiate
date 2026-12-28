@@ -2,37 +2,34 @@
   "format_version": 1,
   "record": {
     "investigation": {
-      "id": "239ac084-4a26-44d1-8aa4-719e05feda07",
-      "session_id": "70266bdf-66d0-4389-b3b2-122b81d888f0",
+      "id": "13519f0d-9830-46e4-b329-988fdc3d725b",
+      "session_id": "4dcdc046-76bf-43b0-a8ee-52ce38f4740a",
       "query": "Does training future models on their own generated data inevitably cause model collapse, or can accumulating real and synthetic data avoid it?",
       "query_type": null,
       "status": "answered",
-      "created_at": "2026-12-28T12:24:40.684612Z"
+      "created_at": "2026-12-28T15:20:49.221506Z"
     },
     "stage": "answer",
     "steps": 20,
-    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nReplacing the original real data with each generation's synthetic data tends to lead to model collapse, but accumulating synthetic data alongside the original real data avoids it.\nIn the reported experiments, accumulating successive generations of synthetic data with the real data avoided model collapse across a range of model sizes, architectures, and hyperparameters.\nSimilar results were found for diffusion models generating molecule conformations and variational autoencoders generating images.\nIn an analytical framework of repeated linear-model fitting, accumulating data keeps test error bounded by a finite upper bound independent of the number of iterations, so model collapse does not occur.\nSo training on self-generated data does not inevitably cause model collapse; accumulating real and synthetic data can avoid it.\n\nGaps:\n- 285c8fd0-d26e-43a5-a9b1-977abaee9c3f: needs 2 independent sources, has 1\n- 2825e0d8-912b-4e35-a627-bdd922eff07e: needs 2 independent sources, has 1\n- eb2eeb67-b012-4712-b8ec-73dda2a1af2b: needs 2 independent sources, has 1\n- f58f9560-8189-4a30-b65a-2a697c237e70: needs 2 independent sources, has 1\n- 741e0429-dbdb-4655-86f1-404cc94e2ada: needs 2 independent sources, has 1",
+    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nNo, training successive models on generated data does not inevitably cause model collapse.\nAccumulating successive generations of synthetic data alongside the original real data avoids model collapse.\n\nGaps:\n- 0e97633d-de57-4d63-bbc1-cf6cf2bc1cbd: needs 2 independent sources, has 1\n- ef3fab40-c21e-40e3-a774-c273181fd233: needs 2 independent sources, has 1",
     "answer_status": "outdated",
     "gaps": [],
     "answer_claim_ids": [
-      "285c8fd0-d26e-43a5-a9b1-977abaee9c3f",
-      "2825e0d8-912b-4e35-a627-bdd922eff07e",
-      "eb2eeb67-b012-4712-b8ec-73dda2a1af2b",
-      "f58f9560-8189-4a30-b65a-2a697c237e70",
-      "741e0429-dbdb-4655-86f1-404cc94e2ada"
+      "0e97633d-de57-4d63-bbc1-cf6cf2bc1cbd",
+      "ef3fab40-c21e-40e3-a774-c273181fd233"
     ],
     "answer_confidence": "medium",
-    "spent_usd": "0.006203",
+    "spent_usd": "0.004297",
     "failure": null,
     "review_pending": false
   },
   "claims": [
     {
       "claim": {
-        "id": "2825e0d8-912b-4e35-a627-bdd922eff07e",
-        "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
-        "text": "Accumulating successive generations of synthetic data alongside the original real data avoids model collapse in the reported experiments, across a range of model sizes, architectures, and hyperparameters.",
-        "claim_type": "causation",
+        "id": "0e97633d-de57-4d63-bbc1-cf6cf2bc1cbd",
+        "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
+        "text": "No. Training successive models on generated data does not inevitably cause model collapse: accumulating synthetic data alongside the original real data avoids it.",
+        "claim_type": "verification",
         "temporal_scope": {
           "start": null,
           "end": null
@@ -47,60 +44,70 @@
       },
       "relationships": [
         {
-          "claim_id": "2825e0d8-912b-4e35-a627-bdd922eff07e",
-          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
+          "claim_id": "0e97633d-de57-4d63-bbc1-cf6cf2bc1cbd",
+          "evidence_id": "021e2753-091b-44a5-b425-dfb930f19827",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses Self-RAG, retrieval, and its performance on language-model tasks, not accumulating successive generations of synthetic data to avoid model collapse.",
+          "explanation": "The evidence only says “2024” and does not address the claim about training on synthetic data.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "2825e0d8-912b-4e35-a627-bdd922eff07e",
-          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
+          "claim_id": "0e97633d-de57-4d63-bbc1-cf6cf2bc1cbd",
+          "evidence_id": "249d9951-f813-4cba-b689-ac594e008fbf",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses retrieval-augmented generation and knowledge-intensive NLP tasks, stating that RAG models \"set the state-of-the-art on three open domain QA tasks.\" It does not address accumulating synthetic data or avoiding model collapse.",
+          "explanation": "The evidence states only “2022” and does not address synthetic data or model collapse.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "2825e0d8-912b-4e35-a627-bdd922eff07e",
+          "claim_id": "0e97633d-de57-4d63-bbc1-cf6cf2bc1cbd",
           "evidence_id": "2b4c262a-5d6c-5e1d-8c44-2a962184735b",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses compute-optimal model size and training-token scaling, stating that “for every doubling of model size the number of training tokens should also be doubled.” It does not address accumulating synthetic data or avoiding model collapse.",
+          "explanation": "The evidence concerns compute-optimal model size and training-token counts, stating that “the model size and the number of training tokens should be scaled equally.” It does not address successive training on generated data, accumulating synthetic data with real data, or model collapse.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "2825e0d8-912b-4e35-a627-bdd922eff07e",
+          "claim_id": "0e97633d-de57-4d63-bbc1-cf6cf2bc1cbd",
+          "evidence_id": "30172928-0bd6-4dac-bb1c-cb32b1c7c4a5",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence refers to “capital planning and stress testing,” not training models on generated data or model collapse.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "0e97633d-de57-4d63-bbc1-cf6cf2bc1cbd",
           "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
           "relationship_type": "supports",
-          "explanation": "The evidence states that “accumulating the successive generations of synthetic data alongside the original real data avoids model collapse” and that “these results hold across a range of model sizes, architectures, and hyperparameters.”",
+          "explanation": "The evidence states that “accumulating the successive generations of synthetic data alongside the original real data avoids model collapse,” directly supporting the claim.",
           "verification_method": "model",
           "verification_status": "supported",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "2825e0d8-912b-4e35-a627-bdd922eff07e",
-          "evidence_id": "538e5bec-0c8f-5abd-b952-78b541db7354",
+          "claim_id": "0e97633d-de57-4d63-bbc1-cf6cf2bc1cbd",
+          "evidence_id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses language-model scaling laws, including that “the loss scales as a power-law with model size, dataset size, and the amount of compute used for training.” It does not address accumulating synthetic data or avoiding model collapse.",
+          "explanation": "The evidence only says “23.1” and does not address whether adding synthetic data to original real data avoids model collapse.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "2825e0d8-912b-4e35-a627-bdd922eff07e",
-          "evidence_id": "a48774e5-2e3c-5ab3-b0b6-dc31613e3b09",
+          "claim_id": "0e97633d-de57-4d63-bbc1-cf6cf2bc1cbd",
+          "evidence_id": "ace7df77-b0ee-488a-9146-954cf2740183",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses replicating Hoffmann et al.’s compute-optimal scaling-law estimation methods, not synthetic data accumulation or model collapse. It therefore does not address the claim.",
+          "explanation": "The evidence is only “91.7” and does not address whether adding synthetic data to original real data avoids model collapse.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
@@ -110,110 +117,9 @@
     },
     {
       "claim": {
-        "id": "285c8fd0-d26e-43a5-a9b1-977abaee9c3f",
-        "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
-        "text": "Replacing the original real data with each generation’s synthetic data tends to lead to model collapse.",
-        "claim_type": "causation",
-        "temporal_scope": {
-          "start": null,
-          "end": null
-        },
-        "required_evidence": {
-          "modalities": [
-            "text"
-          ],
-          "min_independent_sources": 2
-        },
-        "verification_status": "supported"
-      },
-      "relationships": [
-        {
-          "claim_id": "285c8fd0-d26e-43a5-a9b1-977abaee9c3f",
-          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses Self-RAG and says it “enhances an LM's quality and factuality through retrieval and self-reflection.” It does not address replacing real data with successive generations of synthetic data or model collapse.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "285c8fd0-d26e-43a5-a9b1-977abaee9c3f",
-          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses retrieval-augmented generation and says RAG models generate “more specific, diverse and factual language” than a parametric-only baseline. It does not address replacing real data with synthetic data or model collapse.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "285c8fd0-d26e-43a5-a9b1-977abaee9c3f",
-          "evidence_id": "2b4c262a-5d6c-5e1d-8c44-2a962184735b",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence investigates “the optimal model size and number of tokens for training” under a compute budget; it does not discuss replacing real data with synthetic data or model collapse.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "285c8fd0-d26e-43a5-a9b1-977abaee9c3f",
-          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
-          "relationship_type": "supports",
-          "explanation": "The evidence states, “Replacing the original real data by each generation's synthetic data does indeed tend towards model collapse,” directly supporting the claim.",
-          "verification_method": "model",
-          "verification_status": "supported",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "285c8fd0-d26e-43a5-a9b1-977abaee9c3f",
-          "evidence_id": "3473c218-2dc9-59af-a735-c9beb8c3635c",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses sycophancy and human preference judgments, not replacing original real data with synthetic data or model collapse.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "285c8fd0-d26e-43a5-a9b1-977abaee9c3f",
-          "evidence_id": "538e5bec-0c8f-5abd-b952-78b541db7354",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses scaling laws and compute-efficient training, stating that “larger models are significantly more sample-efficient.” It does not address replacing real data with synthetic data or model collapse.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "285c8fd0-d26e-43a5-a9b1-977abaee9c3f",
-          "evidence_id": "63043c71-792f-5376-8d36-dc19582b0950",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses Vision Transformer performance and training, stating that it “can perform very well on image classification tasks.” It does not address replacing real data with synthetic data or model collapse.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "285c8fd0-d26e-43a5-a9b1-977abaee9c3f",
-          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses “Retrieval Augmented Generation (RAG) systems” and how context sufficiency affects answering and hallucinations. It does not address replacing real data with synthetic data or model collapse.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        }
-      ]
-    },
-    {
-      "claim": {
-        "id": "741e0429-dbdb-4655-86f1-404cc94e2ada",
-        "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
-        "text": "In an analytical framework of repeated linear-model fitting, accumulating data keeps test error bounded by a finite upper bound independent of the number of iterations, so model collapse does not occur.",
+        "id": "ef3fab40-c21e-40e3-a774-c273181fd233",
+        "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
+        "text": "Accumulating successive generations of synthetic data alongside the original real data avoids model collapse.",
         "claim_type": "capability",
         "temporal_scope": {
           "start": null,
@@ -229,262 +135,80 @@
       },
       "relationships": [
         {
-          "claim_id": "741e0429-dbdb-4655-86f1-404cc94e2ada",
-          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
+          "claim_id": "ef3fab40-c21e-40e3-a774-c273181fd233",
+          "evidence_id": "021e2753-091b-44a5-b425-dfb930f19827",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence is only the bare string '2024', which gives a year and no content about synthetic data, model collapse, or accumulation of generations, so it neither supports nor contradicts the claim.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "anthropic/claude-haiku-5-5",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "ef3fab40-c21e-40e3-a774-c273181fd233",
+          "evidence_id": "249d9951-f813-4cba-b689-ac594e008fbf",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses “Self-Reflective Retrieval-Augmented Generation (Self-RAG)” and its performance on language-model tasks. It does not address repeated linear-model fitting, test-error bounds, or model collapse.",
+          "explanation": "The evidence consists only of “2022” and does not address synthetic data or model collapse.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "741e0429-dbdb-4655-86f1-404cc94e2ada",
-          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses retrieval-augmented generation, including “models which combine pre-trained parametric and non-parametric memory,” and does not address repeated linear-model fitting, bounded test error, or model collapse.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "741e0429-dbdb-4655-86f1-404cc94e2ada",
+          "claim_id": "ef3fab40-c21e-40e3-a774-c273181fd233",
           "evidence_id": "2b4c262a-5d6c-5e1d-8c44-2a962184735b",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses compute-optimal transformer training, stating that “the model size and the number of training tokens should be scaled equally.” It does not address repeated linear-model fitting, bounded test error, or model collapse.",
+          "explanation": "The evidence concerns compute-optimal model size and training-token counts, stating that “the model size and the number of training tokens should be scaled equally.” It does not address successive generations of synthetic data or model collapse.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "741e0429-dbdb-4655-86f1-404cc94e2ada",
+          "claim_id": "ef3fab40-c21e-40e3-a774-c273181fd233",
+          "evidence_id": "30172928-0bd6-4dac-bb1c-cb32b1c7c4a5",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence refers to “capital planning and stress testing,” and does not address synthetic data or model collapse.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "ef3fab40-c21e-40e3-a774-c273181fd233",
           "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
           "relationship_type": "supports",
-          "explanation": "The evidence states that with accumulating data, “the test error has a finite upper bound independent of the number of iterations,” meaning “model collapse no longer occurs.”",
+          "explanation": "The evidence directly states that “accumulating the successive generations of synthetic data alongside the original real data avoids model collapse.” It also reports this result across multiple model types and proves a finite bound on test error under accumulation.",
           "verification_method": "model",
           "verification_status": "supported",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "741e0429-dbdb-4655-86f1-404cc94e2ada",
-          "evidence_id": "63043c71-792f-5376-8d36-dc19582b0950",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses Vision Transformers for image classification, stating that a “pure transformer applied directly to sequences of image patches can perform very well.” It does not address repeated linear-model fitting, test-error bounds, or model collapse.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "741e0429-dbdb-4655-86f1-404cc94e2ada",
-          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses “sufficient context” and reducing hallucinations in RAG systems, not repeated linear-model fitting or test-error bounds.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "741e0429-dbdb-4655-86f1-404cc94e2ada",
-          "evidence_id": "96ae7f34-dcc1-5e1d-960b-e0b95b11b320",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses emergent abilities and how metric choice affects their appearance, stating that “nonlinear or discontinuous metrics produce apparent emergent abilities.” It does not address repeated linear-model fitting, accumulated data, or bounded test error.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "741e0429-dbdb-4655-86f1-404cc94e2ada",
-          "evidence_id": "a48774e5-2e3c-5ab3-b0b6-dc31613e3b09",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence concerns methods for estimating a compute-optimal scaling law and says the estimates were “inconsistent with their first two estimation methods.” It does not address repeated linear-model fitting, accumulating data, or bounded test error.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        }
-      ]
-    },
-    {
-      "claim": {
-        "id": "eb2eeb67-b012-4712-b8ec-73dda2a1af2b",
-        "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
-        "text": "Accumulating each generation’s synthetic data alongside the original real data avoids model collapse, whereas replacing the original real data with synthetic data tends toward collapse.",
-        "claim_type": "capability",
-        "temporal_scope": {
-          "start": null,
-          "end": null
-        },
-        "required_evidence": {
-          "modalities": [
-            "text"
-          ],
-          "min_independent_sources": 2
-        },
-        "verification_status": "supported"
-      },
-      "relationships": [
-        {
-          "claim_id": "eb2eeb67-b012-4712-b8ec-73dda2a1af2b",
-          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses Self-RAG, which “enhances an LM's quality and factuality through retrieval and self-reflection.” It does not address accumulating synthetic data, replacing real data, or model collapse.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "eb2eeb67-b012-4712-b8ec-73dda2a1af2b",
-          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses retrieval-augmented generation, stating that “RAG models generate more specific, diverse and factual language.” It does not address accumulating synthetic data, replacing real data, or model collapse.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "eb2eeb67-b012-4712-b8ec-73dda2a1af2b",
-          "evidence_id": "2b4c262a-5d6c-5e1d-8c44-2a962184735b",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses compute-optimal model size and training-token counts, stating that “the model size and the number of training tokens should be scaled equally.” It does not address synthetic data or model collapse.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "eb2eeb67-b012-4712-b8ec-73dda2a1af2b",
-          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
-          "relationship_type": "supports",
-          "explanation": "The evidence directly states that “replacing the original real data by each generation's synthetic data does indeed tend towards model collapse” and that “accumulating the successive generations of synthetic data alongside the original real data avoids model collapse.”",
-          "verification_method": "model",
-          "verification_status": "supported",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "eb2eeb67-b012-4712-b8ec-73dda2a1af2b",
+          "claim_id": "ef3fab40-c21e-40e3-a774-c273181fd233",
           "evidence_id": "37820163-ea8a-503d-a853-4afb061a5d38",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses benchmark contamination and evaluation methods, including that “certain commercial LLMs could surprisingly guess the missing option in various test sets.” It does not address accumulating or replacing training data with synthetic data or model collapse.",
+          "explanation": "The evidence focuses on benchmark contamination, describing methods to detect overlaps between evaluation benchmarks and training data. It does not address accumulating generations of synthetic data or model collapse.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "eb2eeb67-b012-4712-b8ec-73dda2a1af2b",
-          "evidence_id": "63043c71-792f-5376-8d36-dc19582b0950",
+          "claim_id": "ef3fab40-c21e-40e3-a774-c273181fd233",
+          "evidence_id": "a2898bea-0e28-47d6-974c-49e7c24bafce",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses Vision Transformers and image-classification performance, stating that a “pure transformer applied directly to sequences of image patches can perform very well.” It does not address synthetic data or model collapse.",
+          "explanation": "The evidence refers to the “Aggregate purchase price of common stock repurchases,” which is unrelated to synthetic data or model collapse.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "eb2eeb67-b012-4712-b8ec-73dda2a1af2b",
-          "evidence_id": "a48774e5-2e3c-5ab3-b0b6-dc31613e3b09",
+          "claim_id": "ef3fab40-c21e-40e3-a774-c273181fd233",
+          "evidence_id": "d11e853f-48d2-4ef2-ac9c-6b42c4d83a49",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses replication of compute-optimal scaling-law estimates, including that the rederived results are “compatible with the findings from the first two estimation procedures.” It does not address accumulating synthetic data or model collapse.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        }
-      ]
-    },
-    {
-      "claim": {
-        "id": "f58f9560-8189-4a30-b65a-2a697c237e70",
-        "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
-        "text": "The observed avoidance of model collapse with accumulating data holds across a range of model sizes, architectures, and hyperparameters, and similar results were found for diffusion models generating molecule conformations and variational autoencoders generating images.",
-        "claim_type": "capability",
-        "temporal_scope": {
-          "start": null,
-          "end": null
-        },
-        "required_evidence": {
-          "modalities": [
-            "text"
-          ],
-          "min_independent_sources": 2
-        },
-        "verification_status": "supported"
-      },
-      "relationships": [
-        {
-          "claim_id": "f58f9560-8189-4a30-b65a-2a697c237e70",
-          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses Self-RAG and its performance on language-model tasks, stating that it “significantly outperforms” other models. It does not address model collapse, accumulating data, or diffusion models and variational autoencoders.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "f58f9560-8189-4a30-b65a-2a697c237e70",
-          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses retrieval-augmented generation and knowledge-intensive NLP tasks, stating that “RAG models generate more specific, diverse and factual language.” It does not address model collapse or the listed model types and variations.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "f58f9560-8189-4a30-b65a-2a697c237e70",
-          "evidence_id": "2b4c262a-5d6c-5e1d-8c44-2a962184735b",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses compute-optimal model training, stating that “the model size and the number of training tokens should be scaled equally.” It does not address model collapse or the cited diffusion-model and variational-autoencoder results.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "f58f9560-8189-4a30-b65a-2a697c237e70",
-          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
-          "relationship_type": "supports",
-          "explanation": "The evidence states that accumulating successive generations of synthetic data alongside the original real data “avoids model collapse” and that “these results hold across a range of model sizes, architectures, and hyperparameters.” It also reports similar results for “diffusion models for molecule conformation generation and variational autoencoders for image generation.”",
-          "verification_method": "model",
-          "verification_status": "supported",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "f58f9560-8189-4a30-b65a-2a697c237e70",
-          "evidence_id": "3473c218-2dc9-59af-a735-c9beb8c3635c",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses sycophancy in AI assistants and the role of human preferences, not model collapse or results across model sizes, architectures, and generative models.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "f58f9560-8189-4a30-b65a-2a697c237e70",
-          "evidence_id": "538e5bec-0c8f-5abd-b952-78b541db7354",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses language-model performance scaling, stating that “the loss scales as a power-law with model size, dataset size, and the amount of compute used for training.” It does not address model collapse or results for diffusion models and variational autoencoders.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "f58f9560-8189-4a30-b65a-2a697c237e70",
-          "evidence_id": "63043c71-792f-5376-8d36-dc19582b0950",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses Vision Transformer performance on image classification, stating that it “can perform very well on image classification tasks.” It does not address model collapse or the cited diffusion-model and variational-autoencoder results.",
+          "explanation": "The evidence discusses share repurchases, stating that “Management determines the amount and timing of common share repurchases.” It does not address synthetic data or model collapse.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
@@ -495,42 +219,42 @@
   ],
   "trace": [
     {
-      "id": "414ebf05-a76f-41e8-8ff2-811fdbf1f02e",
-      "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
+      "id": "ea247882-2a8e-4d5d-98db-a969a22762a6",
+      "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
       "sequence": 0,
       "stage": "interpret",
       "decision": {
         "query_type": "verification"
       },
-      "cost_usd": "0.000090"
+      "cost_usd": "0.000105"
     },
     {
-      "id": "746dd2d9-5e99-442e-a697-eac10dd080d9",
-      "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
+      "id": "3b2379af-86a3-4e28-bb14-b3959c91fe89",
+      "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
       "sequence": 1,
       "stage": "decompose",
       "decision": {
         "claims": 2
       },
-      "cost_usd": "0.000219"
+      "cost_usd": "0.000135"
     },
     {
-      "id": "ed353dcb-666f-461d-b87f-b4decb0c7292",
-      "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
+      "id": "1b27975e-0d70-4bd9-bc5f-9b860c076128",
+      "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
       "sequence": 2,
       "stage": "plan",
       "decision": {
         "round": 1,
         "open_claims": [
-          "f8e2779a-f10b-4285-bb5d-d0e45926a051",
-          "67cb1c11-3dc3-4299-9ac7-8a940c7be837"
+          "294d001b-697b-4c30-9bad-b1a19cac227b",
+          "9a34056b-03b0-47c3-aee0-dcd814bbfbb2"
         ]
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "d8a0699c-4757-4a4c-9576-e3e6dd2bee31",
-      "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
+      "id": "491393e2-5e4c-4bf5-ada4-e63b61355faf",
+      "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
       "sequence": 3,
       "stage": "verify",
       "decision": {
@@ -540,70 +264,67 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "5e130d2b-7599-49d3-b1a1-517d43cd3f25",
-      "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
+      "id": "1a81c82e-d574-4d06-a066-78125a491c59",
+      "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
       "sequence": 4,
       "stage": "extract",
       "decision": {
         "gaps": 0,
-        "claims": 5,
+        "claims": 2,
         "questions": 2
       },
-      "cost_usd": "0.003259"
+      "cost_usd": "0.001238"
     },
     {
-      "id": "1010068f-8ae3-47bf-9c21-720580c6b8e3",
-      "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
+      "id": "87921274-f6dd-45ec-b8ce-8df687670db5",
+      "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
       "sequence": 5,
       "stage": "assess",
       "decision": {
-        "gaps": 5,
+        "gaps": 2,
         "outcome": "continue"
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "a1c9717f-51fd-48c1-ac6e-89a1b62a431b",
-      "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
+      "id": "e29def3a-7fde-4492-8e12-9c261cbcaab0",
+      "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
       "sequence": 6,
       "stage": "refresh",
       "decision": {
         "claims": [
-          "285c8fd0-d26e-43a5-a9b1-977abaee9c3f",
-          "2825e0d8-912b-4e35-a627-bdd922eff07e",
-          "eb2eeb67-b012-4712-b8ec-73dda2a1af2b",
-          "f58f9560-8189-4a30-b65a-2a697c237e70",
-          "741e0429-dbdb-4655-86f1-404cc94e2ada"
+          "0e97633d-de57-4d63-bbc1-cf6cf2bc1cbd",
+          "ef3fab40-c21e-40e3-a774-c273181fd233"
         ],
         "searched": true
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "e2dbd26d-6d77-43f7-8d39-ad6f110bb052",
-      "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
+      "id": "26037504-0c1c-4791-9e06-da6fe57b9d11",
+      "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
       "sequence": 7,
       "stage": "verify",
       "decision": {
         "gaps": 0,
-        "verified": 11
+        "verified": 5
       },
-      "cost_usd": "0.002278"
+      "cost_usd": "0.000942"
     },
     {
-      "id": "e46c253a-be2c-4e16-8519-1d4ba19ba3ad",
-      "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
+      "id": "b1cc3084-f09a-4e7f-8cf2-b5e668c3fb10",
+      "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
       "sequence": 8,
       "stage": "assess",
       "decision": {
-        "gaps": 5,
+        "gaps": 2,
         "outcome": "continue"
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "cb9631e3-15dd-4c22-8142-0fd06abcc5e6",
-      "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
+      "id": "de24342d-5cb2-4c33-a0b4-bc4381675e97",
+      "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
       "sequence": 9,
       "stage": "plan",
       "decision": {
@@ -613,26 +334,26 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "262c00b5-0243-4df9-bd7a-0831d9681ed1",
-      "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
+      "id": "7e4d04e8-8a06-44bb-b577-0c0fd8e16b8d",
+      "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
       "sequence": 10,
       "stage": "assess",
       "decision": {
-        "gaps": 5,
+        "gaps": 2,
         "outcome": "stalled"
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "1f646db2-e2c1-48cd-9f90-d94384b574a0",
-      "investigation_id": "239ac084-4a26-44d1-8aa4-719e05feda07",
+      "id": "c5267d9b-f361-43f9-9e47-5a1e37ad5353",
+      "investigation_id": "13519f0d-9830-46e4-b329-988fdc3d725b",
       "sequence": 11,
       "stage": "answer",
       "decision": {
-        "gaps": 5,
+        "gaps": 2,
         "status": "outdated",
         "drafted": true,
-        "sentences": 5,
+        "sentences": 2,
         "citations_ok": true
       },
       "cost_usd": "0.000000"
@@ -641,54 +362,64 @@
   "evidence": [
     {
       "evidence": {
-        "id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-        "source_id": "b2ebad44-cda5-548c-98c6-084d317748ee",
-        "parent_element_id": null,
-        "content": "Despite their remarkable capabilities, large language models (LLMs) often produce responses containing factual inaccuracies due to their sole reliance on the parametric knowledge they encapsulate. Retrieval-Augmented Generation (RAG), an ad hoc approach that augments LMs with retrieval of relevant knowledge, decreases such issues. However, indiscriminately retrieving and incorporating a fixed number of retrieved passages, regardless of whether retrieval is necessary, or passages are relevant, diminishes LM versatility or can lead to unhelpful response generation. We introduce a new framework called Self-Reflective Retrieval-Augmented Generation (Self-RAG) that enhances an LM's quality and factuality through retrieval and self-reflection. Our framework trains a single arbitrary LM that adaptively retrieves passages on-demand, and generates and reflects on retrieved passages and its own generations using special tokens, called reflection tokens. Generating reflection tokens makes the LM controllable during the inference phase, enabling it to tailor its behavior to diverse task requirements. Experiments show that Self-RAG (7B and 13B parameters) significantly outperforms state-of-the-art LLMs and retrieval-augmented models on a diverse set of tasks. Specifically, Self-RAG outperforms ChatGPT and retrieval-augmented Llama2-chat on Open-domain QA, reasoning and fact verification tasks, and it shows significant gains in improving factuality and citation accuracy for long-form generations relative to these models.",
-        "modality": "text",
+        "id": "021e2753-091b-44a5-b425-dfb930f19827",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "086c68b7-03fb-46f7-9641-bc6ea1267e9f",
+        "content": "2024",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "814a0385136a61001126f1bf731b56ffa68fd09e048d30a5d9272706cfdc64c4"
+        "bbox": {
+          "x0": 365.51084391276044,
+          "y0": 411.5846761067708,
+          "x1": 403.9585367838542,
+          "y1": 428.00604248046875
+        },
+        "extraction_method": "docling",
+        "content_hash": "6557739a67283a8de383fc5c0997fbec7c5721a46f28f3235fc9607598d9016b"
       },
       "source": {
-        "id": "b2ebad44-cda5-548c-98c6-084d317748ee",
-        "origin": "https://arxiv.org/abs/2310.11511",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2023-10-17",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
       "evidence": {
-        "id": "299d7068-9277-587f-abc0-3403f7f769a6",
-        "source_id": "cf1b9aef-c083-5553-97ea-9992e371f531",
-        "parent_element_id": null,
-        "content": "Large pre-trained language models have been shown to store factual knowledge in their parameters, and achieve state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures. Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems. Pre-trained models with a differentiable access mechanism to explicit non-parametric memory can overcome this issue, but have so far been only investigated for extractive downstream tasks. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) -- models which combine pre-trained parametric and non-parametric memory for language generation. We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever. We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, the other can use different passages per token. We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures. For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline.",
-        "modality": "text",
+        "id": "249d9951-f813-4cba-b689-ac594e008fbf",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "086c68b7-03fb-46f7-9641-bc6ea1267e9f",
+        "content": "2022",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "766b22c091b5e3c8cdd736cd8c8d1529a5abe2f4895f6bd8f01df31f93851d55"
+        "bbox": {
+          "x0": 547.49658203125,
+          "y0": 411.21974690755206,
+          "x1": 583.7472737630209,
+          "y1": 428.7358805338542
+        },
+        "extraction_method": "docling",
+        "content_hash": "b1ab1e892617f210425f658cf1d361b5489028c8771b56d845fe1c62c1fbc8b0"
       },
       "source": {
-        "id": "cf1b9aef-c083-5553-97ea-9992e371f531",
-        "origin": "https://arxiv.org/abs/2005.11401",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2020-05-22",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
@@ -719,6 +450,37 @@
     },
     {
       "evidence": {
+        "id": "30172928-0bd6-4dac-bb1c-cb32b1c7c4a5",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "Refer to capital planning and stress testing on pages 97-98 for additional information.",
+        "modality": "text",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 627.3125,
+          "y0": 553.9264322916667,
+          "x1": 1119.6875,
+          "y1": 590.3528238932292
+        },
+        "extraction_method": "docling",
+        "content_hash": "1a86ca811d88ad8f44556eb0640a6f638ebb2fecc688b46d489d442f681aa40e"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
         "id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
         "source_id": "62509aae-fc61-5189-83f6-f609acbaee8c",
         "parent_element_id": null,
@@ -745,158 +507,64 @@
     },
     {
       "evidence": {
-        "id": "538e5bec-0c8f-5abd-b952-78b541db7354",
-        "source_id": "c4754aa2-4719-5101-a084-685e82fbab45",
-        "parent_element_id": null,
-        "content": "We study empirical scaling laws for language model performance on the cross-entropy loss. The loss scales as a power-law with model size, dataset size, and the amount of compute used for training, with some trends spanning more than seven orders of magnitude. Other architectural details such as network width or depth have minimal effects within a wide range. Simple equations govern the dependence of overfitting on model/dataset size and the dependence of training speed on model size. These relationships allow us to determine the optimal allocation of a fixed compute budget. Larger models are significantly more sample-efficient, such that optimally compute-efficient training involves training very large models on a relatively modest amount of data and stopping significantly before convergence.",
-        "modality": "text",
+        "id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "23.1",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "a10c5cdebc266f7c85a1b2a06f97aa3495c26137b049842656678dc3d6087770"
+        "bbox": {
+          "x0": 547.49658203125,
+          "y0": 686.3689371744791,
+          "x1": 576.4238688151041,
+          "y1": 701.3306477864584
+        },
+        "extraction_method": "docling",
+        "content_hash": "d5ad3bfb804557ea5b0fcf45802019000d9b7a90efabc76d1d05ae4896c3a6f7"
       },
       "source": {
-        "id": "c4754aa2-4719-5101-a084-685e82fbab45",
-        "origin": "https://arxiv.org/abs/2001.08361",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2020-01-23",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
       "evidence": {
-        "id": "a48774e5-2e3c-5ab3-b0b6-dc31613e3b09",
-        "source_id": "b7b35f37-fe00-50ed-a16c-9d2dc4159be6",
-        "parent_element_id": null,
-        "content": "Hoffmann et al. (2022) propose three methods for estimating a compute-optimal scaling law. We attempt to replicate their third estimation procedure, which involves fitting a parametric loss function to a reconstruction of data from their plots. We find that the reported estimates are inconsistent with their first two estimation methods, fail at fitting the extracted data, and report implausibly narrow confidence intervals--intervals this narrow would require over 600,000 experiments, while they likely only ran fewer than 500. In contrast, our rederivation of the scaling law using the third approach yields results that are compatible with the findings from the first two estimation procedures described by Hoffmann et al.",
-        "modality": "text",
+        "id": "ace7df77-b0ee-488a-9146-954cf2740183",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "91.7",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "8a9be7fede72b0011f8bb6dea4e9d782d57c178c2ef16d114b7ed872866c7044"
+        "bbox": {
+          "x0": 379.05908203125,
+          "y0": 685.6390787760416,
+          "x1": 412.0142415364583,
+          "y1": 701.695556640625
+        },
+        "extraction_method": "docling",
+        "content_hash": "06a86d02dc0e57dd44312abe1abfd25be6be4bd39c9431266506f851fae28055"
       },
       "source": {
-        "id": "b7b35f37-fe00-50ed-a16c-9d2dc4159be6",
-        "origin": "https://arxiv.org/abs/2404.10102",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2024-04-15",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "3473c218-2dc9-59af-a735-c9beb8c3635c",
-        "source_id": "0aaf40f5-9973-51fe-b890-3b03b42bca84",
-        "parent_element_id": null,
-        "content": "Human feedback is commonly utilized to finetune AI assistants. But human feedback may also encourage model responses that match user beliefs over truthful ones, a behaviour known as sycophancy. We investigate the prevalence of sycophancy in models whose finetuning procedure made use of human feedback, and the potential role of human preference judgments in such behavior. We first demonstrate that five state-of-the-art AI assistants consistently exhibit sycophancy across four varied free-form text-generation tasks. To understand if human preferences drive this broadly observed behavior, we analyze existing human preference data. We find that when a response matches a user's views, it is more likely to be preferred. Moreover, both humans and preference models (PMs) prefer convincingly-written sycophantic responses over correct ones a non-negligible fraction of the time. Optimizing model outputs against PMs also sometimes sacrifices truthfulness in favor of sycophancy. Overall, our results indicate that sycophancy is a general behavior of state-of-the-art AI assistants, likely driven in part by human preference judgments favoring sycophantic responses.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "8fa005c83752082f9db603eb34f69678a92cd8b10924ad1cb372bdc6a95e4ecb"
-      },
-      "source": {
-        "id": "0aaf40f5-9973-51fe-b890-3b03b42bca84",
-        "origin": "https://arxiv.org/abs/2310.13548",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2023-10-20",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "63043c71-792f-5376-8d36-dc19582b0950",
-        "source_id": "68f87259-2166-5d45-8f9f-d8f4aeb280da",
-        "parent_element_id": null,
-        "content": "While the Transformer architecture has become the de-facto standard for natural language processing tasks, its applications to computer vision remain limited. In vision, attention is either applied in conjunction with convolutional networks, or used to replace certain components of convolutional networks while keeping their overall structure in place. We show that this reliance on CNNs is not necessary and a pure transformer applied directly to sequences of image patches can perform very well on image classification tasks. When pre-trained on large amounts of data and transferred to multiple mid-sized or small image recognition benchmarks (ImageNet, CIFAR-100, VTAB, etc.), Vision Transformer (ViT) attains excellent results compared to state-of-the-art convolutional networks while requiring substantially fewer computational resources to train.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "2519d883b5c415a860f3921bd2e19d3c98574a7df1d05aee93ee254ad3597cba"
-      },
-      "source": {
-        "id": "68f87259-2166-5d45-8f9f-d8f4aeb280da",
-        "origin": "https://arxiv.org/abs/2010.11929",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2020-10-22",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
-        "source_id": "1146b611-c23b-5202-8064-3a29eea62ffc",
-        "parent_element_id": null,
-        "content": "Augmenting LLMs with context leads to improved performance across many applications. Despite much research on Retrieval Augmented Generation (RAG) systems, an open question is whether errors arise because LLMs fail to utilize the context from retrieval or the context itself is insufficient to answer the query. To shed light on this, we develop a new notion of sufficient context, along with a method to classify instances that have enough information to answer the query. We then use sufficient context to analyze several models and datasets. By stratifying errors based on context sufficiency, we find that larger models with higher baseline performance (Gemini 1.5 Pro, GPT 4o, Claude 3.5) excel at answering queries when the context is sufficient, but often output incorrect answers instead of abstaining when the context is not. On the other hand, smaller models with lower baseline performance (Mistral 3, Gemma 2) hallucinate or abstain often, even with sufficient context. We further categorize cases when the context is useful, and improves accuracy, even though it does not fully answer the query and the model errs without the context. Building on our findings, we explore ways to reduce hallucinations in RAG systems, including a new selective generation method that leverages sufficient context information for guided abstention. Our method improves the fraction of correct answers among times where the model responds by 2--10\\% for Gemini, GPT, and Gemma. Key findings and the prompts used in our autorater analysis are available on our github.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "df4838b44c54a0d396e412e6b1a87509a9162c402f295808fb92992c640669de"
-      },
-      "source": {
-        "id": "1146b611-c23b-5202-8064-3a29eea62ffc",
-        "origin": "https://arxiv.org/abs/2411.06037",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2024-11-09",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "96ae7f34-dcc1-5e1d-960b-e0b95b11b320",
-        "source_id": "7a66d2d2-20db-5d5a-bfb3-95b99208bdf4",
-        "parent_element_id": null,
-        "content": "Recent work claims that large language models display emergent abilities, abilities not present in smaller-scale models that are present in larger-scale models. What makes emergent abilities intriguing is two-fold: their sharpness, transitioning seemingly instantaneously from not present to present, and their unpredictability, appearing at seemingly unforeseeable model scales. Here, we present an alternative explanation for emergent abilities: that for a particular task and model family, when analyzing fixed model outputs, emergent abilities appear due to the researcher's choice of metric rather than due to fundamental changes in model behavior with scale. Specifically, nonlinear or discontinuous metrics produce apparent emergent abilities, whereas linear or continuous metrics produce smooth, continuous predictable changes in model performance. We present our alternative explanation in a simple mathematical model, then test it in three complementary ways: we (1) make, test and confirm three predictions on the effect of metric choice using the InstructGPT/GPT-3 family on tasks with claimed emergent abilities; (2) make, test and confirm two predictions about metric choices in a meta-analysis of emergent abilities on BIG-Bench; and (3) show to choose metrics to produce never-before-seen seemingly emergent abilities in multiple vision tasks across diverse deep networks. Via all three analyses, we provide evidence that alleged emergent abilities evaporate with different metrics or with better statistics, and may not be a fundamental property of scaling AI models.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "65c0f7edc151905e68f365c6d27b8aba96708ce28677c0f60f85e2ba9471b346"
-      },
-      "source": {
-        "id": "7a66d2d2-20db-5d5a-bfb3-95b99208bdf4",
-        "origin": "https://arxiv.org/abs/2304.15004",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2023-04-28",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
@@ -923,6 +591,68 @@
         "published_on": "2023-11-16",
         "credibility_tier": "primary",
         "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "a2898bea-0e28-47d6-974c-49e7c24bafce",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "Aggregate purchase price of common stock repurchases(a)",
+        "modality": "table",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 65.25271670023601,
+          "y0": 703.5201416015625,
+          "x1": 319.00746663411456,
+          "y1": 731.6189371744791
+        },
+        "extraction_method": "docling",
+        "content_hash": "3f976c8972316d6df929f18d07779ad564f8f32a773fb841f8033b9c03fb8e89"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "d11e853f-48d2-4ef2-ac9c-6b42c4d83a49",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "Management determines the amount and timing of common share repurchases based on various factors,includingmarket conditions; legalandregulatory considerations affecting the amount and timing of repurchase activity; the Firm's capital position (taking into account goodwill and intangibles); organic capitalgeneration; current and proposed future capital requirements; and other investment opportunities.The amount of common shares that the Firm repurchases in any period may be substantially more or less than the amounts estimated or actually repurchased in prior periods, reflecting the dynamic nature of the decision-making process.The Firm's common share repurchases maybe suspended by management at any time; and may be executed through open market purchases or privately negotiated transactions, or utilizingRule 10b5-1 plans, which are written trading plans that the Firm may enter into from time to time under Rule10b5-1 of the Securities Exchange Act of 1934 and which allowthe Firm to repurchase its common shares during periods when itmay otherwise not be repurchasing common shares — for example, during internal trading blackout periods.",
+        "modality": "text",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 626.5,
+          "y0": 124.49949582417798,
+          "x1": 1143.65625,
+          "y1": 548.2600911458333
+        },
+        "extraction_method": "docling",
+        "content_hash": "9c69f7a3b0b6d76459d68a92e69c4d5064f446c952e99ed45f3207252997a799"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
       }
     }
   ]

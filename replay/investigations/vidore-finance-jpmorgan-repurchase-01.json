@@ -1,0 +1,439 @@
+{
+  "format_version": 1,
+  "record": {
+    "investigation": {
+      "id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+      "session_id": "8029c1cb-63bb-4c47-adec-1c298032e9ed",
+      "query": "Did JPMorganChase execute more than half of its planned $30 billion stock repurchase program by year-end?",
+      "query_type": null,
+      "status": "answered",
+      "created_at": "2026-12-28T15:24:46.902767Z"
+    },
+    "stage": "answer",
+    "steps": 17,
+    "answer": "Partly verified: some claims are not fully supported.\n\nThe supplied excerpts show that JPMorganChase repurchased $18.841 billion of common stock in 2024 as of year-end.\nThe supplied material does not mention the $30 billion planned repurchase program, so it cannot confirm whether the $18.841 billion exceeds half of that plan.\n\nGaps:\n- 82e18347-fba6-4637-b1b5-c71905260643: needs 2 independent sources, has 1\n- 82e18347-fba6-4637-b1b5-c71905260643: required evidence type missing\n- 82e18347-fba6-4637-b1b5-c71905260643: evidence date unknown\n- c301a4e4-887c-4d04-9ff9-6ec6c87e01e0: no valid reading\n- d44d92cd-8420-44a8-b03e-adf179cac6e6: no valid reading",
+    "answer_status": "limited",
+    "gaps": [
+      "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0: no valid reading",
+      "d44d92cd-8420-44a8-b03e-adf179cac6e6: no valid reading"
+    ],
+    "answer_claim_ids": [
+      "82e18347-fba6-4637-b1b5-c71905260643"
+    ],
+    "answer_confidence": "medium",
+    "spent_usd": "0.005965",
+    "failure": null,
+    "review_pending": false
+  },
+  "claims": [
+    {
+      "claim": {
+        "id": "82e18347-fba6-4637-b1b5-c71905260643",
+        "investigation_id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+        "text": "JPMorganChase repurchased $18.841 billion of common stock in 2024, as of year-end.",
+        "claim_type": "numeric",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text"
+          ],
+          "min_independent_sources": 2
+        },
+        "verification_status": "supported"
+      },
+      "relationships": [
+        {
+          "claim_id": "82e18347-fba6-4637-b1b5-c71905260643",
+          "evidence_id": "24ba9070-86c1-42d5-8136-b27956f50150",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence says the Board “had authorized a new $30 billion common share repurchase program,” but it does not state how much stock JPMorganChase actually repurchased in 2024.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "82e18347-fba6-4637-b1b5-c71905260643",
+          "evidence_id": "79157314-4a8a-4032-a8ab-b8b70a42c76c",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence says the Firm \"resumed [share repurchases] in the first quarter of 2023,\" but it does not state how much common stock JPMorganChase repurchased in 2024.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "82e18347-fba6-4637-b1b5-c71905260643",
+          "evidence_id": "7a9bbd09-c5e7-476c-ae12-af0d8246f675",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence is about common-stock repurchases, stating that a table sets forth repurchases for the years ended December 31, 2024, 2023, and 2022, but it does not provide the 2024 amount.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "82e18347-fba6-4637-b1b5-c71905260643",
+          "evidence_id": "9496ec7a-84c6-452a-a794-6baf87e4a79f",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence says the authorization is used “at management’s discretion” and “does not establish specific price targets or timetables,” but it does not state how much common stock was repurchased in 2024.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "82e18347-fba6-4637-b1b5-c71905260643",
+          "evidence_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+          "relationship_type": "supports",
+          "explanation": "The evidence reports an “Aggregate purchase price of common stock repurchases” of $18,841 million for 2024, which equals $18.841 billion.",
+          "verification_method": "model",
+          "verification_status": "supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "82e18347-fba6-4637-b1b5-c71905260643",
+          "evidence_id": "d44d92cd-8420-44a8-b03e-adf179cac6e6",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence refers to the “Total number of shares of common stock repurchased,” but gives no dollar amount or year-end figure to verify the claim.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        }
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "id": "2f36bb27-eed9-4c34-973d-27be741c3240",
+      "investigation_id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+      "sequence": 0,
+      "stage": "interpret",
+      "decision": {
+        "query_type": "verification"
+      },
+      "cost_usd": "0.000043"
+    },
+    {
+      "id": "5cce5782-edbe-4798-a1ac-9ae5fd9ea94c",
+      "investigation_id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+      "sequence": 1,
+      "stage": "decompose",
+      "decision": {
+        "claims": 1
+      },
+      "cost_usd": "0.000199"
+    },
+    {
+      "id": "9df2dd89-caff-47d0-9111-c111b7dcff5c",
+      "investigation_id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+      "sequence": 2,
+      "stage": "plan",
+      "decision": {
+        "round": 1,
+        "open_claims": [
+          "5dd9cba1-8ced-4883-96ca-6d1e6f40487b"
+        ]
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "6c759b43-b1ff-42ad-ba6f-c3f11553f08f",
+      "investigation_id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+      "sequence": 3,
+      "stage": "verify",
+      "decision": {
+        "gaps": 0,
+        "verified": 0
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "69cf6ca2-7cfa-4068-9180-f5d579177d70",
+      "investigation_id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+      "sequence": 4,
+      "stage": "extract",
+      "decision": {
+        "gaps": 0,
+        "claims": 1,
+        "questions": 1
+      },
+      "cost_usd": "0.000569"
+    },
+    {
+      "id": "46216798-5d55-4b2b-959c-898e72709042",
+      "investigation_id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+      "sequence": 5,
+      "stage": "assess",
+      "decision": {
+        "gaps": 3,
+        "outcome": "continue"
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "5b57b381-d49a-44aa-b76d-b77a0b3ba524",
+      "investigation_id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+      "sequence": 6,
+      "stage": "refresh",
+      "decision": {
+        "claims": [
+          "82e18347-fba6-4637-b1b5-c71905260643"
+        ],
+        "searched": true
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "e7915374-d133-4e53-bfeb-ea3ccddbf8a5",
+      "investigation_id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+      "sequence": 7,
+      "stage": "verify",
+      "decision": {
+        "gaps": 0,
+        "verified": 1
+      },
+      "cost_usd": "0.000157"
+    },
+    {
+      "id": "78a72c27-b4b9-463d-9c94-76d5dd1b630c",
+      "investigation_id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+      "sequence": 8,
+      "stage": "assess",
+      "decision": {
+        "gaps": 3,
+        "outcome": "continue"
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "3d86a59e-e2c5-46af-9d91-a7509c78f1f8",
+      "investigation_id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+      "sequence": 9,
+      "stage": "plan",
+      "decision": {
+        "round": 2,
+        "open_claims": []
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "697433c5-aea2-4ea7-b69f-da5760552b05",
+      "investigation_id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+      "sequence": 10,
+      "stage": "assess",
+      "decision": {
+        "gaps": 3,
+        "outcome": "stalled"
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "c9a065c6-38e2-413c-b69d-5a78df8ac93a",
+      "investigation_id": "b7f54537-adfa-4dc5-901b-4460a50fb80a",
+      "sequence": 11,
+      "stage": "answer",
+      "decision": {
+        "gaps": 5,
+        "status": "limited",
+        "drafted": true,
+        "sentences": 1,
+        "citations_ok": true
+      },
+      "cost_usd": "0.000000"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence": {
+        "id": "24ba9070-86c1-42d5-8136-b27956f50150",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "On June 28, 2024,the Firm announced that its Board of Directors had authorized a new $30 billion common share repurchase program,effective July1, 2024. Through June 30, 2024, the Firm was authorized to purchase up to $30 billion of common shares under its previously-approved common share repurchase program that was announced on April 13,2022.",
+        "modality": "text",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 62.68953768412272,
+          "y0": 479.09476725260424,
+          "x1": 583.381103515625,
+          "y1": 588.9354654947917
+        },
+        "extraction_method": "docling",
+        "content_hash": "b31b32d637cd4f1a9bc5b58e26f1a7f9c6b3df265c28ac87d9ba6d19f3b10d26"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "79157314-4a8a-4032-a8ab-b8b70a42c76c",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "(b) In the second half of 2022, the Firm temporarily suspended share repurchases, which it resumed in the first quarter of 2023 under its common share repurchase program.",
+        "modality": "text",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 64.1542116800944,
+          "y0": 785.9919026692709,
+          "x1": 582.6487630208334,
+          "y1": 830.8770345052084
+        },
+        "extraction_method": "docling",
+        "content_hash": "95380d5201cb1218540e7620931c7c14915e512e380bc9a362cdac95d9efb46b"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "7a9bbd09-c5e7-476c-ae12-af0d8246f675",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "The following table sets forth the Firm's repurchases of common stock for the years ended December31, 2024, 2023 and 2022.",
+        "modality": "text",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 63.421874364217125,
+          "y0": 595.5040283203125,
+          "x1": 568.0019938151041,
+          "y1": 631.9959716796875
+        },
+        "extraction_method": "docling",
+        "content_hash": "2894e4b6b559e6105810871e7b7296bd03e79a8b392a64300f603c85541adbd0"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "9496ec7a-84c6-452a-a794-6baf87e4a79f",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "The Board of Directors'authorization to repurchase common shares is utilized at management's discretion.The$30 billion common share repurchase program approved by the Board of Directors does not establish specific price targets or timetables.",
+        "modality": "text",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 626.5,
+          "y0": 124.49949582417798,
+          "x1": 1143.65625,
+          "y1": 548.2600911458333
+        },
+        "extraction_method": "docling",
+        "content_hash": "8c68656269ce4558d0bf25a2fba48b22b7f940eb0657c39be5b2a1239775fc24"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": null,
+        "content": "Year ended December 31, (in millions) | 2024 | 2023 | 2022(b)\nTotal number of shares of common stock repurchased | 91.7 | 69.5 | 23.1\nAggregate purchase price of common stock repurchases(a) | $ 18,841 | $ 9,898 | $ 3,122",
+        "modality": "table",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 64.16040802001953,
+          "y0": 639.3839111328125,
+          "x1": 582.5457153320312,
+          "y1": 737.4725341796875
+        },
+        "extraction_method": "docling",
+        "content_hash": "54ea36e5b6d4029c0c2661bba7db4717b6819e1f24f690f17d77a7568ff4858e"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "d44d92cd-8420-44a8-b03e-adf179cac6e6",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "Total number of shares of common stock repurchased",
+        "modality": "table",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 65.25271670023601,
+          "y0": 671.4072265625,
+          "x1": 303.99454752604163,
+          "y1": 700.6007893880209
+        },
+        "extraction_method": "docling",
+        "content_hash": "cbc8961602b01086220cb6973414a0db68764fae1889feafb408c4cd551cbcc5"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    }
+  ]
+}

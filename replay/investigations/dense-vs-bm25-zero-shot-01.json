@@ -2,32 +2,32 @@
   "format_version": 1,
   "record": {
     "investigation": {
-      "id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
-      "session_id": "8d38e112-c921-44e5-bc91-770d56470e92",
+      "id": "db99f7af-1378-498b-94a2-d26485c00018",
+      "session_id": "52553da4-c7f2-4b7b-8a54-95a6943efad6",
       "query": "Do dense retrievers beat BM25 zero-shot on new, out-of-domain retrieval datasets without tuning?",
       "query_type": null,
       "status": "answered",
-      "created_at": "2026-12-28T12:23:48.399033Z"
+      "created_at": "2026-12-28T15:20:11.625249Z"
     },
     "stage": "answer",
-    "steps": 15,
-    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nOn the BEIR benchmark of diverse retrieval datasets, dense retrieval models often underperform other approaches, while BM25 is a robust baseline, so dense retrievers do not generally beat BM25 zero-shot on new out-of-domain datasets without tuning.\n\nGaps:\n- 43e43ef6-4b6f-4464-8262-4b36cfce08e3: needs 2 independent sources, has 1",
+    "steps": 17,
+    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nIn BEIR's zero-shot evaluation across diverse datasets and domains, BM25 was a robust baseline, while dense retrieval models often underperformed other approaches.\nSo based on this claim, dense retrievers did not reliably beat BM25 zero-shot on new out-of-domain datasets without tuning.\n\nGaps:\n- 935c2fde-6028-4344-bfea-6acadcf58f2e: needs 2 independent sources, has 1",
     "answer_status": "outdated",
     "gaps": [],
     "answer_claim_ids": [
-      "43e43ef6-4b6f-4464-8262-4b36cfce08e3"
+      "935c2fde-6028-4344-bfea-6acadcf58f2e"
     ],
     "answer_confidence": "medium",
-    "spent_usd": "0.001391",
+    "spent_usd": "0.002253",
     "failure": null,
     "review_pending": false
   },
   "claims": [
     {
       "claim": {
-        "id": "43e43ef6-4b6f-4464-8262-4b36cfce08e3",
-        "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
-        "text": "On BEIR’s diverse retrieval datasets, dense retrieval models often underperform other approaches, while BM25 is a robust baseline.",
+        "id": "935c2fde-6028-4344-bfea-6acadcf58f2e",
+        "investigation_id": "db99f7af-1378-498b-94a2-d26485c00018",
+        "text": "In BEIR’s zero-shot evaluation across diverse datasets and domains, BM25 was a robust baseline, while dense retrieval models often underperformed other approaches.",
         "claim_type": "comparison",
         "temporal_scope": {
           "start": null,
@@ -43,50 +43,60 @@
       },
       "relationships": [
         {
-          "claim_id": "43e43ef6-4b6f-4464-8262-4b36cfce08e3",
-          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-          "relationship_type": "contextualizes",
-          "explanation": "The evidence gives background on retrieval-augmented generation, saying “Retrieval-Augmented Generation (RAG) ... augments LMs with retrieval of relevant knowledge.” It does not discuss BEIR, dense retrieval models, or BM25.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "43e43ef6-4b6f-4464-8262-4b36cfce08e3",
-          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
+          "claim_id": "935c2fde-6028-4344-bfea-6acadcf58f2e",
+          "evidence_id": "24ba9070-86c1-42d5-8136-b27956f50150",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses language models’ use of long input contexts, stating that “performance can degrade significantly when changing the position of relevant information.” It does not address BEIR datasets, dense retrieval, or BM25.",
+          "explanation": "The evidence concerns a company share repurchase program, stating that the Board authorized a “new $30 billion common share repurchase program.” It does not address BEIR, retrieval models, or evaluation results.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "43e43ef6-4b6f-4464-8262-4b36cfce08e3",
+          "claim_id": "935c2fde-6028-4344-bfea-6acadcf58f2e",
           "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses RAG on knowledge-intensive NLP tasks, stating it “set[s] the state-of-the-art on three open domain QA tasks.” It does not compare retrieval approaches on BEIR or discuss BM25.",
+          "explanation": "The evidence discusses RAG models on “knowledge-intensive NLP tasks” and says they “set the state-of-the-art on three open domain QA tasks.” It does not address BEIR’s zero-shot evaluation or compare BM25 with dense retrieval models.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "43e43ef6-4b6f-4464-8262-4b36cfce08e3",
+          "claim_id": "935c2fde-6028-4344-bfea-6acadcf58f2e",
+          "evidence_id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence contains only “23.1” and does not address BM25, zero-shot evaluation, or retrieval models.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "935c2fde-6028-4344-bfea-6acadcf58f2e",
           "evidence_id": "75813df2-e553-51e5-b602-6268f3e9a37d",
           "relationship_type": "supports",
-          "explanation": "The evidence directly states that “BM25 is a robust baseline” and that “dense and sparse-retrieval models…often underperform other approaches” on the BEIR benchmark.",
+          "explanation": "The evidence states that “BM25 is a robust baseline” and that dense retrieval models “often underperform other approaches” in BEIR’s evaluation across 18 datasets from diverse tasks and domains.",
           "verification_method": "model",
           "verification_status": "supported",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "43e43ef6-4b6f-4464-8262-4b36cfce08e3",
-          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
+          "claim_id": "935c2fde-6028-4344-bfea-6acadcf58f2e",
+          "evidence_id": "bebd1432-4de6-4afc-ab53-1ce304b53465",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses whether LLMs use sufficient context in RAG, stating that “larger models ... excel at answering queries when the context is sufficient.” It does not discuss BEIR datasets, dense retrieval performance, or BM25.",
+          "explanation": "The evidence is only the string '25 %', which contains no information about BEIR, BM25, or dense retrieval models, so it is on a different topic from the claim.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "anthropic/claude-haiku-5-5",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "935c2fde-6028-4344-bfea-6acadcf58f2e",
+          "evidence_id": "f454c92f-0b37-4f38-91b4-818064b084bc",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence only says “2022(b)” and provides no information about BEIR, BM25, or dense retrieval performance.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
@@ -97,41 +107,41 @@
   ],
   "trace": [
     {
-      "id": "341055aa-6da5-4e0d-af2c-424bcb76aaf1",
-      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "id": "f683ad79-fe4b-4324-a414-83bce8ba2ff5",
+      "investigation_id": "db99f7af-1378-498b-94a2-d26485c00018",
       "sequence": 0,
       "stage": "interpret",
       "decision": {
         "query_type": "comparison"
       },
-      "cost_usd": "0.000060"
+      "cost_usd": "0.000052"
     },
     {
-      "id": "64f17e58-1054-457d-ae9c-cfff932c3e11",
-      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "id": "2987dc3e-c5f1-477f-a7eb-b8f36f24c953",
+      "investigation_id": "db99f7af-1378-498b-94a2-d26485c00018",
       "sequence": 1,
       "stage": "decompose",
       "decision": {
         "claims": 1
       },
-      "cost_usd": "0.000219"
+      "cost_usd": "0.000159"
     },
     {
-      "id": "81db9c2f-8689-4228-9c95-837b1c78bd21",
-      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "id": "c83b16e9-d2f1-45c1-9d7a-a96ed0519047",
+      "investigation_id": "db99f7af-1378-498b-94a2-d26485c00018",
       "sequence": 2,
       "stage": "plan",
       "decision": {
         "round": 1,
         "open_claims": [
-          "59bc05a8-3358-4617-8fd4-7e67d8c7010b"
+          "0d2933ad-2f64-47af-92c1-6168331d0535"
         ]
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "7a805c00-3b08-4828-bdb0-16a4d7492efd",
-      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "id": "c2ee3519-ab7a-40bf-add6-fa30e1497f40",
+      "investigation_id": "db99f7af-1378-498b-94a2-d26485c00018",
       "sequence": 3,
       "stage": "verify",
       "decision": {
@@ -141,8 +151,8 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "7d1aef24-c154-453d-adfb-1e1750bfb2a5",
-      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "id": "5cdab436-c6cc-4e10-a13a-f59ba4bdecc7",
+      "investigation_id": "db99f7af-1378-498b-94a2-d26485c00018",
       "sequence": 4,
       "stage": "extract",
       "decision": {
@@ -150,11 +160,11 @@
         "claims": 1,
         "questions": 1
       },
-      "cost_usd": "0.000960"
+      "cost_usd": "0.000727"
     },
     {
-      "id": "8b5543e5-6fce-4d43-a9cf-d48d2c9a4c84",
-      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "id": "0815c708-03cc-4fe0-acdb-ae882074fad9",
+      "investigation_id": "db99f7af-1378-498b-94a2-d26485c00018",
       "sequence": 5,
       "stage": "assess",
       "decision": {
@@ -164,33 +174,55 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "7bbcc2ba-a933-45b5-b0b2-d44aa9898a7a",
-      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "id": "f760f91c-008d-42ed-8a7e-539666b97fce",
+      "investigation_id": "db99f7af-1378-498b-94a2-d26485c00018",
       "sequence": 6,
       "stage": "refresh",
       "decision": {
         "claims": [
-          "43e43ef6-4b6f-4464-8262-4b36cfce08e3"
+          "935c2fde-6028-4344-bfea-6acadcf58f2e"
         ],
         "searched": true
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "13266752-85aa-43d1-bf2a-6aada2aa967d",
-      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "id": "e33505da-b41b-4fda-a248-9bdb971da52a",
+      "investigation_id": "db99f7af-1378-498b-94a2-d26485c00018",
       "sequence": 7,
       "stage": "verify",
       "decision": {
         "gaps": 0,
-        "verified": 0
+        "verified": 1
+      },
+      "cost_usd": "0.000297"
+    },
+    {
+      "id": "10f0479c-9eb1-4095-9ec5-9110b57d1400",
+      "investigation_id": "db99f7af-1378-498b-94a2-d26485c00018",
+      "sequence": 8,
+      "stage": "assess",
+      "decision": {
+        "gaps": 1,
+        "outcome": "continue"
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "7a31f928-4d1b-4037-9ba7-edd110472ddf",
-      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
-      "sequence": 8,
+      "id": "aac11b3b-203a-466e-bc70-32fc7b5979ef",
+      "investigation_id": "db99f7af-1378-498b-94a2-d26485c00018",
+      "sequence": 9,
+      "stage": "plan",
+      "decision": {
+        "round": 2,
+        "open_claims": []
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "ad31cc3e-ccd0-4636-b71a-80d8036f0808",
+      "investigation_id": "db99f7af-1378-498b-94a2-d26485c00018",
+      "sequence": 10,
       "stage": "assess",
       "decision": {
         "gaps": 1,
@@ -199,9 +231,9 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "20422398-35de-4645-a53a-7097a7eb4db0",
-      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
-      "sequence": 9,
+      "id": "d51c7c01-422f-403a-857e-adfa2b09bd5b",
+      "investigation_id": "db99f7af-1378-498b-94a2-d26485c00018",
+      "sequence": 11,
       "stage": "answer",
       "decision": {
         "gaps": 1,
@@ -216,54 +248,33 @@
   "evidence": [
     {
       "evidence": {
-        "id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-        "source_id": "b2ebad44-cda5-548c-98c6-084d317748ee",
+        "id": "24ba9070-86c1-42d5-8136-b27956f50150",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
         "parent_element_id": null,
-        "content": "Despite their remarkable capabilities, large language models (LLMs) often produce responses containing factual inaccuracies due to their sole reliance on the parametric knowledge they encapsulate. Retrieval-Augmented Generation (RAG), an ad hoc approach that augments LMs with retrieval of relevant knowledge, decreases such issues. However, indiscriminately retrieving and incorporating a fixed number of retrieved passages, regardless of whether retrieval is necessary, or passages are relevant, diminishes LM versatility or can lead to unhelpful response generation. We introduce a new framework called Self-Reflective Retrieval-Augmented Generation (Self-RAG) that enhances an LM's quality and factuality through retrieval and self-reflection. Our framework trains a single arbitrary LM that adaptively retrieves passages on-demand, and generates and reflects on retrieved passages and its own generations using special tokens, called reflection tokens. Generating reflection tokens makes the LM controllable during the inference phase, enabling it to tailor its behavior to diverse task requirements. Experiments show that Self-RAG (7B and 13B parameters) significantly outperforms state-of-the-art LLMs and retrieval-augmented models on a diverse set of tasks. Specifically, Self-RAG outperforms ChatGPT and retrieval-augmented Llama2-chat on Open-domain QA, reasoning and fact verification tasks, and it shows significant gains in improving factuality and citation accuracy for long-form generations relative to these models.",
+        "content": "On June 28, 2024,the Firm announced that its Board of Directors had authorized a new $30 billion common share repurchase program,effective July1, 2024. Through June 30, 2024, the Firm was authorized to purchase up to $30 billion of common shares under its previously-approved common share repurchase program that was announced on April 13,2022.",
         "modality": "text",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "814a0385136a61001126f1bf731b56ffa68fd09e048d30a5d9272706cfdc64c4"
+        "bbox": {
+          "x0": 62.68953768412272,
+          "y0": 479.09476725260424,
+          "x1": 583.381103515625,
+          "y1": 588.9354654947917
+        },
+        "extraction_method": "docling",
+        "content_hash": "b31b32d637cd4f1a9bc5b58e26f1a7f9c6b3df265c28ac87d9ba6d19f3b10d26"
       },
       "source": {
-        "id": "b2ebad44-cda5-548c-98c6-084d317748ee",
-        "origin": "https://arxiv.org/abs/2310.11511",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2023-10-17",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "0ff12d21-9a70-5337-b924-b044772372ee",
-        "source_id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
-        "parent_element_id": null,
-        "content": "While recent language models have the ability to take long contexts as input, relatively little is known about how well they use longer context. We analyze the performance of language models on two tasks that require identifying relevant information in their input contexts: multi-document question answering and key-value retrieval. We find that performance can degrade significantly when changing the position of relevant information, indicating that current language models do not robustly make use of information in long input contexts. In particular, we observe that performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts, even for explicitly long-context models. Our analysis provides a better understanding of how language models use their input context and provides new evaluation protocols for future long-context language models.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "9597f645fa2ed241ae31cd867771e71ea15ede9d498117e1d1b409403c10aa88"
-      },
-      "source": {
-        "id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
-        "origin": "https://arxiv.org/abs/2307.03172",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2023-07-06",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
@@ -294,6 +305,37 @@
     },
     {
       "evidence": {
+        "id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "23.1",
+        "modality": "table",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 547.49658203125,
+          "y0": 686.3689371744791,
+          "x1": 576.4238688151041,
+          "y1": 701.3306477864584
+        },
+        "extraction_method": "docling",
+        "content_hash": "d5ad3bfb804557ea5b0fcf45802019000d9b7a90efabc76d1d05ae4896c3a6f7"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
         "id": "75813df2-e553-51e5-b602-6268f3e9a37d",
         "source_id": "10298f8f-ab98-5267-b9fb-ced467ef1d7f",
         "parent_element_id": null,
@@ -320,28 +362,64 @@
     },
     {
       "evidence": {
-        "id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
-        "source_id": "1146b611-c23b-5202-8064-3a29eea62ffc",
-        "parent_element_id": null,
-        "content": "Augmenting LLMs with context leads to improved performance across many applications. Despite much research on Retrieval Augmented Generation (RAG) systems, an open question is whether errors arise because LLMs fail to utilize the context from retrieval or the context itself is insufficient to answer the query. To shed light on this, we develop a new notion of sufficient context, along with a method to classify instances that have enough information to answer the query. We then use sufficient context to analyze several models and datasets. By stratifying errors based on context sufficiency, we find that larger models with higher baseline performance (Gemini 1.5 Pro, GPT 4o, Claude 3.5) excel at answering queries when the context is sufficient, but often output incorrect answers instead of abstaining when the context is not. On the other hand, smaller models with lower baseline performance (Mistral 3, Gemma 2) hallucinate or abstain often, even with sufficient context. We further categorize cases when the context is useful, and improves accuracy, even though it does not fully answer the query and the model errs without the context. Building on our findings, we explore ways to reduce hallucinations in RAG systems, including a new selective generation method that leverages sufficient context information for guided abstention. Our method improves the fraction of correct answers among times where the model responds by 2--10\\% for Gemini, GPT, and Gemma. Key findings and the prompts used in our autorater analysis are available on our github.",
-        "modality": "text",
+        "id": "bebd1432-4de6-4afc-ab53-1ce304b53465",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "086c68b7-03fb-46f7-9641-bc6ea1267e9f",
+        "content": "25 %",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "df4838b44c54a0d396e412e6b1a87509a9162c402f295808fb92992c640669de"
+        "bbox": {
+          "x0": 458.1514892578125,
+          "y0": 430.195556640625,
+          "x1": 494.0359700520833,
+          "y1": 445.8870849609375
+        },
+        "extraction_method": "docling",
+        "content_hash": "04574c6763c72d0b9769d1d6d521c3969c8e660dc0fbdf788e4b6ed61a3e9c94"
       },
       "source": {
-        "id": "1146b611-c23b-5202-8064-3a29eea62ffc",
-        "origin": "https://arxiv.org/abs/2411.06037",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2024-11-09",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "f454c92f-0b37-4f38-91b4-818064b084bc",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "2022(b)",
+        "modality": "table",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 537.2438557942708,
+          "y0": 652.0665283203125,
+          "x1": 581.9164225260416,
+          "y1": 668.4878743489584
+        },
+        "extraction_method": "docling",
+        "content_hash": "85f8ad721937cc7b386cfe81cace4d62571236b7141468a228e07b0300da913e"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
       }
     }
   ]

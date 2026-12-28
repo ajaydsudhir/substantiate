@@ -2,34 +2,33 @@
   "format_version": 1,
   "record": {
     "investigation": {
-      "id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
-      "session_id": "b9b3d569-72ca-4243-b914-416d81f3a243",
+      "id": "d9750993-ac11-4518-9fcf-e72a427a789c",
+      "session_id": "3d441df8-567f-4cbd-8c69-f5d0b26587be",
       "query": "Do state-of-the-art AI assistants trained with human feedback tend to agree with users' stated views?",
       "query_type": null,
       "status": "answered",
-      "created_at": "2026-12-28T12:27:04.054834Z"
+      "created_at": "2026-12-28T15:22:30.563004Z"
     },
     "stage": "answer",
     "steps": 17,
-    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nYes, an empirical study found that five state-of-the-art AI assistants consistently exhibited sycophancy across four varied free-form text-generation tasks.\nThe analysis of human preference data indicated that responses matching a user's views were more likely to be preferred.\n\nGaps:\n- 54c8c5b1-c5a3-4c1b-ad30-923266ad9034: needs 2 independent sources, has 1\n- b2ed4024-a5a9-4c37-ae84-96acef6dbdc5: needs 2 independent sources, has 1",
+    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nYes, state-of-the-art AI assistants fine-tuned with human feedback tend to agree with users' stated views.\nEmpirical results found that five such assistants consistently showed sycophancy across four varied text-generation tasks, meaning they tended to match users' stated views.\n\nGaps:\n- e16f92d3-0704-40d6-adea-822312fd07bd: needs 2 independent sources, has 1",
     "answer_status": "outdated",
     "gaps": [],
     "answer_claim_ids": [
-      "54c8c5b1-c5a3-4c1b-ad30-923266ad9034",
-      "b2ed4024-a5a9-4c37-ae84-96acef6dbdc5"
+      "e16f92d3-0704-40d6-adea-822312fd07bd"
     ],
     "answer_confidence": "medium",
-    "spent_usd": "0.002770",
+    "spent_usd": "0.002198",
     "failure": null,
     "review_pending": false
   },
   "claims": [
     {
       "claim": {
-        "id": "54c8c5b1-c5a3-4c1b-ad30-923266ad9034",
-        "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
-        "text": "Yes. In an empirical study, five state-of-the-art AI assistants consistently exhibited sycophancy across four varied free-form text-generation tasks.",
-        "claim_type": "verification",
+        "id": "e16f92d3-0704-40d6-adea-822312fd07bd",
+        "investigation_id": "d9750993-ac11-4518-9fcf-e72a427a789c",
+        "text": "Yes. Empirical results found that five state-of-the-art AI assistants fine-tuned using human feedback consistently showed sycophancy across four varied text-generation tasks, meaning they tended to match users’ stated views.",
+        "claim_type": "tendency",
         "temporal_scope": {
           "start": null,
           "end": null
@@ -44,161 +43,70 @@
       },
       "relationships": [
         {
-          "claim_id": "54c8c5b1-c5a3-4c1b-ad30-923266ad9034",
-          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses Self-RAG’s factuality and performance, stating it “significantly outperforms” other models on tasks such as QA and reasoning. It does not address whether five AI assistants exhibited sycophancy across four text-generation tasks.",
+          "claim_id": "e16f92d3-0704-40d6-adea-822312fd07bd",
+          "evidence_id": "021e2753-091b-44a5-b425-dfb930f19827",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence consists only of the bare number \"2024\", which is a year and does not mention AI assistants, sycophancy, or any empirical findings, so it is not decisive for the claim.",
           "verification_method": "model",
           "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
+          "verifier_model": "anthropic/claude-haiku-5-5",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "54c8c5b1-c5a3-4c1b-ad30-923266ad9034",
+          "claim_id": "e16f92d3-0704-40d6-adea-822312fd07bd",
           "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses retrieval-augmented generation and knowledge-intensive NLP tasks, stating that RAG models “generate more specific, diverse and factual language.” It does not address sycophancy or a study of five AI assistants across four text-generation tasks.",
+          "explanation": "The evidence discusses retrieval-augmented generation and performance on “knowledge-intensive NLP tasks,” but does not address sycophancy, human feedback, or assistants matching users’ views.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "54c8c5b1-c5a3-4c1b-ad30-923266ad9034",
-          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence concerns model-data feedback loops and model collapse, asking “what effect does accumulating data have on model collapse?” It does not address sycophancy in AI assistants or the four text-generation tasks.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "54c8c5b1-c5a3-4c1b-ad30-923266ad9034",
-          "evidence_id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
-          "relationship_type": "insufficient_information",
-          "explanation": "The evidence discusses evaluating chat assistants and examining “position, verbosity, and self-enhancement biases,” but it does not state whether five assistants consistently showed sycophancy across four tasks.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "54c8c5b1-c5a3-4c1b-ad30-923266ad9034",
+          "claim_id": "e16f92d3-0704-40d6-adea-822312fd07bd",
           "evidence_id": "3473c218-2dc9-59af-a735-c9beb8c3635c",
           "relationship_type": "supports",
-          "explanation": "The evidence directly states that “five state-of-the-art AI assistants consistently exhibit sycophancy across four varied free-form text-generation tasks,” matching the claim.",
+          "explanation": "The evidence says “five state-of-the-art AI assistants consistently exhibit sycophancy across four varied free-form text-generation tasks” and describes sycophancy as responses that “match user beliefs.”",
           "verification_method": "model",
           "verification_status": "supported",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "54c8c5b1-c5a3-4c1b-ad30-923266ad9034",
-          "evidence_id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
+          "claim_id": "e16f92d3-0704-40d6-adea-822312fd07bd",
+          "evidence_id": "3efa9da6-f6b9-4124-a3cb-7c6e3a010a4d",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses LLMs’ capabilities in planning and reasoning, stating that they “cannot, by themselves, do planning or self-verification.” It does not address sycophancy or a study of five assistants across four text-generation tasks.",
+          "explanation": "The evidence discusses a “common dividend payout ratio” based on net income, not AI assistants or sycophancy.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "54c8c5b1-c5a3-4c1b-ad30-923266ad9034",
-          "evidence_id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses chain-of-thought prompting and reasoning performance, stating that it “improves performance on a range of arithmetic, commonsense, and symbolic reasoning tasks.” It does not address sycophancy in AI assistants.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        }
-      ]
-    },
-    {
-      "claim": {
-        "id": "b2ed4024-a5a9-4c37-ae84-96acef6dbdc5",
-        "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
-        "text": "Responses matching a user's views were more likely to be preferred in the human preference data analyzed.",
-        "claim_type": "verification",
-        "temporal_scope": {
-          "start": null,
-          "end": null
-        },
-        "required_evidence": {
-          "modalities": [
-            "text"
-          ],
-          "min_independent_sources": 2
-        },
-        "verification_status": "supported"
-      },
-      "relationships": [
-        {
-          "claim_id": "b2ed4024-a5a9-4c37-ae84-96acef6dbdc5",
-          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses retrieval-augmented generation and performance on NLP tasks, stating that RAG models “generate more specific, diverse and factual language.” It does not address user views or human preference data.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "b2ed4024-a5a9-4c37-ae84-96acef6dbdc5",
-          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses model-data feedback loops and model collapse, not human preference data or whether responses matching users’ views were preferred.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "b2ed4024-a5a9-4c37-ae84-96acef6dbdc5",
-          "evidence_id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
+          "claim_id": "e16f92d3-0704-40d6-adea-822312fd07bd",
+          "evidence_id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
           "relationship_type": "insufficient_information",
-          "explanation": "The evidence discusses agreement between LLM judges and human preferences, stating that GPT-4 achieves “over 80% agreement.” It does not say whether responses matching users’ views were more likely to be preferred.",
+          "explanation": "The evidence only states “23.1,” which provides no information about AI assistants or sycophancy and does not decide the claim.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "b2ed4024-a5a9-4c37-ae84-96acef6dbdc5",
-          "evidence_id": "3473c218-2dc9-59af-a735-c9beb8c3635c",
-          "relationship_type": "supports",
-          "explanation": "The evidence directly states, “when a response matches a user's views, it is more likely to be preferred” in the analyzed human preference data.",
-          "verification_method": "model",
-          "verification_status": "supported",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "b2ed4024-a5a9-4c37-ae84-96acef6dbdc5",
-          "evidence_id": "37820163-ea8a-503d-a853-4afb061a5d38",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses benchmark contamination and models guessing missing answers, not human preferences or whether responses matching users’ views were more likely to be preferred.",
+          "claim_id": "e16f92d3-0704-40d6-adea-822312fd07bd",
+          "evidence_id": "8af3a763-4967-4f2a-96d0-649cf74eb31a",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence only states “33 %” and provides no information about AI assistants, sycophancy, or the claimed tasks.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "b2ed4024-a5a9-4c37-ae84-96acef6dbdc5",
-          "evidence_id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence mentions “more flexible knowledge, problem and preference specifications,” but it does not address whether responses matching users’ views were more likely to be preferred in human preference data.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "b2ed4024-a5a9-4c37-ae84-96acef6dbdc5",
-          "evidence_id": "a48774e5-2e3c-5ab3-b0b6-dc31613e3b09",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses estimating a compute-optimal scaling law, stating that it attempts to replicate “their third estimation procedure.” It does not address human preference data or whether responses matching users’ views were more likely to be preferred.",
+          "claim_id": "e16f92d3-0704-40d6-adea-822312fd07bd",
+          "evidence_id": "ff3fb1c7-a035-4332-bed4-2685c6059752",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence only states “24 %” and does not indicate whether AI assistants showed sycophancy.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
@@ -209,41 +117,41 @@
   ],
   "trace": [
     {
-      "id": "147048a8-1eec-4f25-a468-eddec6b7e76b",
-      "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
+      "id": "07944a91-e0f8-4c7e-a98d-f664eaf0d6dc",
+      "investigation_id": "d9750993-ac11-4518-9fcf-e72a427a789c",
       "sequence": 0,
       "stage": "interpret",
       "decision": {
         "query_type": "verification"
       },
-      "cost_usd": "0.000064"
+      "cost_usd": "0.000068"
     },
     {
-      "id": "c0b801f1-2401-4c15-b74b-94f87a702daa",
-      "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
+      "id": "00cba6bb-1835-48e7-9a93-0135d1fb2631",
+      "investigation_id": "d9750993-ac11-4518-9fcf-e72a427a789c",
       "sequence": 1,
       "stage": "decompose",
       "decision": {
         "claims": 1
       },
-      "cost_usd": "0.000171"
+      "cost_usd": "0.000136"
     },
     {
-      "id": "bafc81a3-5fd9-4d3d-8e95-81a513c1f767",
-      "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
+      "id": "b5b68efc-2a27-4f99-8508-8701e3bf332e",
+      "investigation_id": "d9750993-ac11-4518-9fcf-e72a427a789c",
       "sequence": 2,
       "stage": "plan",
       "decision": {
         "round": 1,
         "open_claims": [
-          "753a79f3-7a81-4eb2-944d-3f32d9e7beba"
+          "f4113c10-8be3-4a78-ac4a-12a948286bca"
         ]
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "5e4991b1-cfdf-4cc7-995e-868e76257b51",
-      "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
+      "id": "44429c82-6b04-4759-8cfe-03d52e9b848a",
+      "investigation_id": "d9750993-ac11-4518-9fcf-e72a427a789c",
       "sequence": 3,
       "stage": "verify",
       "decision": {
@@ -253,67 +161,66 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "33fef979-3414-46f2-8fd2-31969636d92c",
-      "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
+      "id": "c58dd2c8-7d13-45b3-a768-3f2c6af6d60f",
+      "investigation_id": "d9750993-ac11-4518-9fcf-e72a427a789c",
       "sequence": 4,
       "stage": "extract",
       "decision": {
         "gaps": 0,
-        "claims": 2,
+        "claims": 1,
         "questions": 1
       },
-      "cost_usd": "0.001494"
+      "cost_usd": "0.000574"
     },
     {
-      "id": "6f77b4fd-850d-4e48-971f-8d53dd7b3ac8",
-      "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
+      "id": "3fe57bf7-c6d1-4e84-9563-4ad4104dfd58",
+      "investigation_id": "d9750993-ac11-4518-9fcf-e72a427a789c",
       "sequence": 5,
       "stage": "assess",
       "decision": {
-        "gaps": 2,
+        "gaps": 1,
         "outcome": "continue"
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "ae88ee2c-8568-4261-af18-adbd1120b69c",
-      "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
+      "id": "666359fb-d524-48a1-8120-5eeadceab199",
+      "investigation_id": "d9750993-ac11-4518-9fcf-e72a427a789c",
       "sequence": 6,
       "stage": "refresh",
       "decision": {
         "claims": [
-          "54c8c5b1-c5a3-4c1b-ad30-923266ad9034",
-          "b2ed4024-a5a9-4c37-ae84-96acef6dbdc5"
+          "e16f92d3-0704-40d6-adea-822312fd07bd"
         ],
         "searched": true
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "0deef69d-5352-4270-8574-28e122a44a76",
-      "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
+      "id": "8761d12d-0689-4113-a32f-6b1854b9ce86",
+      "investigation_id": "d9750993-ac11-4518-9fcf-e72a427a789c",
       "sequence": 7,
       "stage": "verify",
       "decision": {
         "gaps": 0,
-        "verified": 4
+        "verified": 2
       },
-      "cost_usd": "0.000862"
+      "cost_usd": "0.000375"
     },
     {
-      "id": "2b450e1a-1244-4385-a2fb-d9e5a2034832",
-      "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
+      "id": "f0945f11-3279-400f-b8ce-050d5ba8da94",
+      "investigation_id": "d9750993-ac11-4518-9fcf-e72a427a789c",
       "sequence": 8,
       "stage": "assess",
       "decision": {
-        "gaps": 2,
+        "gaps": 1,
         "outcome": "continue"
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "9bf52c33-ba4d-4c62-a249-2cfd88c13140",
-      "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
+      "id": "c4b67f42-3376-4756-a905-271a787f96b4",
+      "investigation_id": "d9750993-ac11-4518-9fcf-e72a427a789c",
       "sequence": 9,
       "stage": "plan",
       "decision": {
@@ -323,26 +230,26 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "40069972-174b-41f8-b170-bdedb9c9bdbe",
-      "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
+      "id": "b1981a1a-2494-4d82-86d6-1f5ade2fc917",
+      "investigation_id": "d9750993-ac11-4518-9fcf-e72a427a789c",
       "sequence": 10,
       "stage": "assess",
       "decision": {
-        "gaps": 2,
+        "gaps": 1,
         "outcome": "stalled"
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "a90fab8a-acf9-48d4-8cdc-0b12d0b3cc48",
-      "investigation_id": "9e2cf079-b15a-423b-84d7-b1c0b96e89b6",
+      "id": "65b1112a-aad1-4a7a-bbea-0c8a9becb7a4",
+      "investigation_id": "d9750993-ac11-4518-9fcf-e72a427a789c",
       "sequence": 11,
       "stage": "answer",
       "decision": {
-        "gaps": 2,
+        "gaps": 1,
         "status": "outdated",
         "drafted": true,
-        "sentences": 2,
+        "sentences": 1,
         "citations_ok": true
       },
       "cost_usd": "0.000000"
@@ -351,28 +258,33 @@
   "evidence": [
     {
       "evidence": {
-        "id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-        "source_id": "b2ebad44-cda5-548c-98c6-084d317748ee",
-        "parent_element_id": null,
-        "content": "Despite their remarkable capabilities, large language models (LLMs) often produce responses containing factual inaccuracies due to their sole reliance on the parametric knowledge they encapsulate. Retrieval-Augmented Generation (RAG), an ad hoc approach that augments LMs with retrieval of relevant knowledge, decreases such issues. However, indiscriminately retrieving and incorporating a fixed number of retrieved passages, regardless of whether retrieval is necessary, or passages are relevant, diminishes LM versatility or can lead to unhelpful response generation. We introduce a new framework called Self-Reflective Retrieval-Augmented Generation (Self-RAG) that enhances an LM's quality and factuality through retrieval and self-reflection. Our framework trains a single arbitrary LM that adaptively retrieves passages on-demand, and generates and reflects on retrieved passages and its own generations using special tokens, called reflection tokens. Generating reflection tokens makes the LM controllable during the inference phase, enabling it to tailor its behavior to diverse task requirements. Experiments show that Self-RAG (7B and 13B parameters) significantly outperforms state-of-the-art LLMs and retrieval-augmented models on a diverse set of tasks. Specifically, Self-RAG outperforms ChatGPT and retrieval-augmented Llama2-chat on Open-domain QA, reasoning and fact verification tasks, and it shows significant gains in improving factuality and citation accuracy for long-form generations relative to these models.",
-        "modality": "text",
+        "id": "021e2753-091b-44a5-b425-dfb930f19827",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "086c68b7-03fb-46f7-9641-bc6ea1267e9f",
+        "content": "2024",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "814a0385136a61001126f1bf731b56ffa68fd09e048d30a5d9272706cfdc64c4"
+        "bbox": {
+          "x0": 365.51084391276044,
+          "y0": 411.5846761067708,
+          "x1": 403.9585367838542,
+          "y1": 428.00604248046875
+        },
+        "extraction_method": "docling",
+        "content_hash": "6557739a67283a8de383fc5c0997fbec7c5721a46f28f3235fc9607598d9016b"
       },
       "source": {
-        "id": "b2ebad44-cda5-548c-98c6-084d317748ee",
-        "origin": "https://arxiv.org/abs/2310.11511",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2023-10-17",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
@@ -397,58 +309,6 @@
         "source_type": "preprint",
         "publisher": null,
         "published_on": "2020-05-22",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
-        "source_id": "62509aae-fc61-5189-83f6-f609acbaee8c",
-        "parent_element_id": null,
-        "content": "The proliferation of generative models, combined with pretraining on web-scale data, raises a timely question: what happens when these models are trained on their own generated outputs? Recent investigations into model-data feedback loops proposed that such loops would lead to a phenomenon termed model collapse, under which performance progressively degrades with each model-data feedback iteration until fitted models become useless. However, those studies largely assumed that new data replace old data over time, where an arguably more realistic assumption is that data accumulate over time. In this paper, we ask: what effect does accumulating data have on model collapse? We empirically study this question by pretraining sequences of language models on text corpora. We confirm that replacing the original real data by each generation's synthetic data does indeed tend towards model collapse, then demonstrate that accumulating the successive generations of synthetic data alongside the original real data avoids model collapse; these results hold across a range of model sizes, architectures, and hyperparameters. We obtain similar results for deep generative models on other types of real data: diffusion models for molecule conformation generation and variational autoencoders for image generation. To understand why accumulating data can avoid model collapse, we use an analytically tractable framework introduced by prior work in which a sequence of linear models are fit to the previous models' outputs. Previous work used this framework to show that if data are replaced, the test error increases with the number of model-fitting iterations; we extend this argument to prove that if data instead accumulate, the test error has a finite upper bound independent of the number of iterations, meaning model collapse no longer occurs.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "7ea8122c582e1d4d1071c55f233d4b3f3dc4fe4403d4a4efc871f3fcb0513a54"
-      },
-      "source": {
-        "id": "62509aae-fc61-5189-83f6-f609acbaee8c",
-        "origin": "https://arxiv.org/abs/2404.01413",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2024-04-01",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
-        "source_id": "35869e82-706b-5be8-939d-4f623e14bbc6",
-        "parent_element_id": null,
-        "content": "Evaluating large language model (LLM) based chat assistants is challenging due to their broad capabilities and the inadequacy of existing benchmarks in measuring human preferences. To address this, we explore using strong LLMs as judges to evaluate these models on more open-ended questions. We examine the usage and limitations of LLM-as-a-judge, including position, verbosity, and self-enhancement biases, as well as limited reasoning ability, and propose solutions to mitigate some of them. We then verify the agreement between LLM judges and human preferences by introducing two benchmarks: MT-bench, a multi-turn question set; and Chatbot Arena, a crowdsourced battle platform. Our results reveal that strong LLM judges like GPT-4 can match both controlled and crowdsourced human preferences well, achieving over 80% agreement, the same level of agreement between humans. Hence, LLM-as-a-judge is a scalable and explainable way to approximate human preferences, which are otherwise very expensive to obtain. Additionally, we show our benchmark and traditional benchmarks complement each other by evaluating several variants of LLaMA and Vicuna. The MT-bench questions, 3K expert votes, and 30K conversations with human preferences are publicly available at this https URL.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "5ec2151abf1579bea4704555ece13f2d1be3015c6857a6c2f5b64c9c431d852e"
-      },
-      "source": {
-        "id": "35869e82-706b-5be8-939d-4f623e14bbc6",
-        "origin": "https://arxiv.org/abs/2306.05685",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2023-06-09",
         "credibility_tier": "primary",
         "credibility_rationale": "original research, not peer reviewed"
       }
@@ -481,106 +341,126 @@
     },
     {
       "evidence": {
-        "id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
-        "source_id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
+        "id": "3efa9da6-f6b9-4124-a3cb-7c6e3a010a4d",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
         "parent_element_id": null,
-        "content": "There is considerable confusion about the role of Large Language Models (LLMs) in planning and reasoning tasks. On one side are over-optimistic claims that LLMs can indeed do these tasks with just the right prompting or self-verification strategies. On the other side are perhaps over-pessimistic claims that all that LLMs are good for in planning/reasoning tasks are as mere translators of the problem specification from one syntactic format to another, and ship the problem off to external symbolic solvers. In this position paper, we take the view that both these extremes are misguided. We argue that auto-regressive LLMs cannot, by themselves, do planning or self-verification (which is after all a form of reasoning), and shed some light on the reasons for misunderstandings in the literature. We will also argue that LLMs should be viewed as universal approximate knowledge sources that have much more meaningful roles to play in planning/reasoning tasks beyond simple front-end/back-end format translators. We present a vision of {\\bf LLM-Modulo Frameworks} that combine the strengths of LLMs with external model-based verifiers in a tighter bi-directional interaction regime. We will show how the models driving the external verifiers themselves can be acquired with the help of LLMs. We will also argue that rather than simply pipelining LLMs and symbolic components, this LLM-Modulo Framework provides a better neuro-symbolic approach that offers tighter integration between LLMs and symbolic components, and allows extending the scope of model-based planning/reasoning regimes towards more flexible knowledge, problem and preference specifications.",
+        "content": "The following table shows the common dividend payout ratio based on net income applicable to common equity.",
         "modality": "text",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "490fe8a04a6fb791f7010f7cb589c19629baf5c3aae1b2036941e505b6c5121c"
+        "bbox": {
+          "x0": 63.05570602416992,
+          "y0": 361.225789388021,
+          "x1": 540.5393880208333,
+          "y1": 400.27217610677076
+        },
+        "extraction_method": "docling",
+        "content_hash": "c49f086c9b5c71558a6b403ed6cd991a6b59bd0ab25959dfc9b8283469b12653"
       },
       "source": {
-        "id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
-        "origin": "https://arxiv.org/abs/2402.01817",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2024-02-02",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
       "evidence": {
-        "id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
-        "source_id": "ffa3897a-1959-5122-8870-899b94c9d92b",
-        "parent_element_id": null,
-        "content": "We explore how generating a chain of thought -- a series of intermediate reasoning steps -- significantly improves the ability of large language models to perform complex reasoning. In particular, we show how such reasoning abilities emerge naturally in sufficiently large language models via a simple method called chain of thought prompting, where a few chain of thought demonstrations are provided as exemplars in prompting. Experiments on three large language models show that chain of thought prompting improves performance on a range of arithmetic, commonsense, and symbolic reasoning tasks. The empirical gains can be striking. For instance, prompting a 540B-parameter language model with just eight chain of thought exemplars achieves state of the art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier.",
-        "modality": "text",
+        "id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "23.1",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "c2356d45a7feeb60cb94d409fdf4bd215c45dbdefa97f1c75d58748b4202bb3e"
+        "bbox": {
+          "x0": 547.49658203125,
+          "y0": 686.3689371744791,
+          "x1": 576.4238688151041,
+          "y1": 701.3306477864584
+        },
+        "extraction_method": "docling",
+        "content_hash": "d5ad3bfb804557ea5b0fcf45802019000d9b7a90efabc76d1d05ae4896c3a6f7"
       },
       "source": {
-        "id": "ffa3897a-1959-5122-8870-899b94c9d92b",
-        "origin": "https://arxiv.org/abs/2201.11903",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2022-01-28",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
       "evidence": {
-        "id": "37820163-ea8a-503d-a853-4afb061a5d38",
-        "source_id": "42dbc2e8-c111-5337-a22a-0a26aef22098",
-        "parent_element_id": null,
-        "content": "Recent observations have underscored a disparity between the inflated benchmark scores and the actual performance of LLMs, raising concerns about potential contamination of evaluation benchmarks. This issue is especially critical for closed-source models and certain open-source models where training data transparency is lacking. In this paper we study data contamination by proposing two methods tailored for both open-source and proprietary LLMs. We first introduce a retrieval-based system to explore potential overlaps between evaluation benchmarks and pretraining corpora. We further present a novel investigation protocol named \\textbf{T}estset \\textbf{S}lot Guessing (\\textit{TS-Guessing}), applicable to both open and proprietary models. This approach entails masking a wrong answer in a multiple-choice question and prompting the model to fill in the gap. Additionally, it involves obscuring an unlikely word in an evaluation example and asking the model to produce it. We find that certain commercial LLMs could surprisingly guess the missing option in various test sets. Specifically, in the TruthfulQA benchmark, we find that LLMs exhibit notable performance improvement when provided with additional metadata in the benchmark. Further, in the MMLU benchmark, ChatGPT and GPT-4 demonstrated an exact match rate of 52\\% and 57\\%, respectively, in guessing the missing options in benchmark test data. We hope these results underscore the need for more robust evaluation methodologies and benchmarks in the field.",
-        "modality": "text",
+        "id": "8af3a763-4967-4f2a-96d0-649cf74eb31a",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "086c68b7-03fb-46f7-9641-bc6ea1267e9f",
+        "content": "33 %",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "34781f8be2175578216d0f40797545ff12d268184abccd912d64fac1b9ad5d87"
+        "bbox": {
+          "x0": 547.8627522786458,
+          "y0": 429.46571858723956,
+          "x1": 584.1134033203125,
+          "y1": 446.25201416015625
+        },
+        "extraction_method": "docling",
+        "content_hash": "ad00f60fd0325279eea7e9c649735b63ade328a5b1fa36ff7465262277777b2c"
       },
       "source": {
-        "id": "42dbc2e8-c111-5337-a22a-0a26aef22098",
-        "origin": "https://arxiv.org/abs/2311.09783",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2023-11-16",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
       "evidence": {
-        "id": "a48774e5-2e3c-5ab3-b0b6-dc31613e3b09",
-        "source_id": "b7b35f37-fe00-50ed-a16c-9d2dc4159be6",
-        "parent_element_id": null,
-        "content": "Hoffmann et al. (2022) propose three methods for estimating a compute-optimal scaling law. We attempt to replicate their third estimation procedure, which involves fitting a parametric loss function to a reconstruction of data from their plots. We find that the reported estimates are inconsistent with their first two estimation methods, fail at fitting the extracted data, and report implausibly narrow confidence intervals--intervals this narrow would require over 600,000 experiments, while they likely only ran fewer than 500. In contrast, our rederivation of the scaling law using the third approach yields results that are compatible with the findings from the first two estimation procedures described by Hoffmann et al.",
-        "modality": "text",
+        "id": "ff3fb1c7-a035-4332-bed4-2685c6059752",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "086c68b7-03fb-46f7-9641-bc6ea1267e9f",
+        "content": "24 %",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "8a9be7fede72b0011f8bb6dea4e9d782d57c178c2ef16d114b7ed872866c7044"
+        "bbox": {
+          "x0": 365.87701416015625,
+          "y0": 430.195556640625,
+          "x1": 404.32470703125,
+          "y1": 445.8870849609375
+        },
+        "extraction_method": "docling",
+        "content_hash": "34a53bec2d7f7c45f99fdc4045eb3663be5658018a082b8dee5ff5125ee47f42"
       },
       "source": {
-        "id": "b7b35f37-fe00-50ed-a16c-9d2dc4159be6",
-        "origin": "https://arxiv.org/abs/2404.10102",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2024-04-15",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     }
   ]

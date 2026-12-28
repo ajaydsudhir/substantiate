@@ -2,32 +2,32 @@
   "format_version": 1,
   "record": {
     "investigation": {
-      "id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
-      "session_id": "c3755517-1fea-426b-bf1c-4ec9982cef4c",
+      "id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
+      "session_id": "da798d32-8ff8-449f-a046-2d189f4ec828",
       "query": "Should model size and training token count be scaled equally for compute-optimal language model training?",
       "query_type": null,
       "status": "answered",
-      "created_at": "2026-12-28T12:23:26.032108Z"
+      "created_at": "2026-12-28T15:19:43.197350Z"
     },
     "stage": "answer",
     "steps": 19,
-    "answer": "Sources disagree on at least one claim. Only supporting sources are cited.\n\nThe supported claim is that for compute-optimal training, model size and training-token count should scale equally, so when model size doubles, the number of training tokens should also double.\n\nGaps:\n- 16249df4-7c3f-4bd9-89f5-79b8a5e21534: needs 2 independent sources, has 1",
+    "answer": "Sources disagree on at least one claim. Only supporting sources are cited.\n\nYes, according to the supported claim, for compute-optimal training the model size and the number of training tokens should be scaled equally, so each doubling of model size should be matched by a doubling of training tokens.\nThis conclusion comes from training over 400 language models ranging from 70 million to over 16 billion parameters on 5 to 500 billion tokens.\n\nGaps:\n- b434a530-5926-4a48-9af3-dfa7b489d96f: needs 2 independent sources, has 1",
     "answer_status": "contradictory",
     "gaps": [],
     "answer_claim_ids": [
-      "16249df4-7c3f-4bd9-89f5-79b8a5e21534"
+      "b434a530-5926-4a48-9af3-dfa7b489d96f"
     ],
     "answer_confidence": "none",
-    "spent_usd": "0.001551",
+    "spent_usd": "0.002285",
     "failure": null,
     "review_pending": false
   },
   "claims": [
     {
       "claim": {
-        "id": "16249df4-7c3f-4bd9-89f5-79b8a5e21534",
-        "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
-        "text": "For compute-optimal training, model size and training-token count should scale equally: when model size doubles, the number of training tokens should also double.",
+        "id": "b434a530-5926-4a48-9af3-dfa7b489d96f",
+        "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
+        "text": "For compute-optimal training, model size and training-token count should scale equally: each doubling of model size should be matched by a doubling of training tokens.",
         "claim_type": "comparison",
         "temporal_scope": {
           "start": null,
@@ -43,70 +43,70 @@
       },
       "relationships": [
         {
-          "claim_id": "16249df4-7c3f-4bd9-89f5-79b8a5e21534",
-          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses Self-RAG, retrieval, and performance on language-model tasks, but does not address compute-optimal scaling of model size and training-token count.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "16249df4-7c3f-4bd9-89f5-79b8a5e21534",
-          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses retrieval-augmented generation, including that RAG models “set the state-of-the-art on three open domain QA tasks.” It does not address how model size and training-token count should scale.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "16249df4-7c3f-4bd9-89f5-79b8a5e21534",
+          "claim_id": "b434a530-5926-4a48-9af3-dfa7b489d96f",
           "evidence_id": "2b4c262a-5d6c-5e1d-8c44-2a962184735b",
           "relationship_type": "supports",
-          "explanation": "The evidence directly states that “for every doubling of model size the number of training tokens should also be doubled,” matching the claim.",
+          "explanation": "The evidence states that “for compute-optimal training, the model size and the number of training tokens should be scaled equally” and that “for every doubling of model size the number of training tokens should also be doubled.”",
           "verification_method": "model",
           "verification_status": "supported",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "16249df4-7c3f-4bd9-89f5-79b8a5e21534",
-          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
-          "relationship_type": "insufficient_information",
-          "explanation": "The evidence says the results “hold across a range of model sizes,” but it does not address how model size and training-token count should scale for compute-optimal training.",
+          "claim_id": "b434a530-5926-4a48-9af3-dfa7b489d96f",
+          "evidence_id": "30172928-0bd6-4dac-bb1c-cb32b1c7c4a5",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence only refers to “capital planning and stress testing” and provides no information about compute-optimal training, model size, or training-token scaling.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "16249df4-7c3f-4bd9-89f5-79b8a5e21534",
+          "claim_id": "b434a530-5926-4a48-9af3-dfa7b489d96f",
+          "evidence_id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence only states “23.1,” which provides no information about how model size and training-token count should scale.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "b434a530-5926-4a48-9af3-dfa7b489d96f",
           "evidence_id": "538e5bec-0c8f-5abd-b952-78b541db7354",
           "relationship_type": "contradicts",
-          "explanation": "The evidence says larger models are “significantly more sample-efficient” and optimal training uses “very large models on a relatively modest amount of data,” rather than scaling model size and token count equally.",
+          "explanation": "The evidence says compute-efficient training involves “training very large models on a relatively modest amount of data,” which is incompatible with requiring training tokens to double whenever model size doubles.",
           "verification_method": "model",
           "verification_status": "contradicted",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "16249df4-7c3f-4bd9-89f5-79b8a5e21534",
-          "evidence_id": "63043c71-792f-5376-8d36-dc19582b0950",
+          "claim_id": "b434a530-5926-4a48-9af3-dfa7b489d96f",
+          "evidence_id": "bde02abb-ed93-46fe-ba98-c8881483ad62",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses Vision Transformers for image classification and says they require “substantially fewer computational resources to train.” It does not address how model size and training-token count should scale.",
+          "explanation": "The evidence only states “$ 3,122” and does not address model size or training-token scaling.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "16249df4-7c3f-4bd9-89f5-79b8a5e21534",
-          "evidence_id": "85a4c1de-73b4-53ec-ae63-46d8f6948d38",
+          "claim_id": "b434a530-5926-4a48-9af3-dfa7b489d96f",
+          "evidence_id": "d44d92cd-8420-44a8-b03e-adf179cac6e6",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses QLoRA finetuning and memory efficiency, including “model scales that would be infeasible to run with regular finetuning.” It does not address how model size and training-token count should scale for compute-optimal training.",
+          "explanation": "The evidence concerns the “Total number of shares of common stock repurchased,” not compute-optimal training or how model size and training-token count should scale.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "b434a530-5926-4a48-9af3-dfa7b489d96f",
+          "evidence_id": "ff027fb5-6982-41dd-9836-78776f57f32f",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence only states “$ 18,841” and does not address model size or training-token scaling.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
@@ -117,41 +117,41 @@
   ],
   "trace": [
     {
-      "id": "d293af53-cc0e-485d-86f0-c9bbb9fc0a7b",
-      "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
+      "id": "8c951fe9-60f3-46ef-a355-99de70465acc",
+      "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
       "sequence": 0,
       "stage": "interpret",
       "decision": {
         "query_type": "comparison"
       },
-      "cost_usd": "0.000083"
+      "cost_usd": "0.000103"
     },
     {
-      "id": "f8858a47-b7f0-40a2-9ee2-a1e4757071c3",
-      "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
+      "id": "75fa0b44-087f-4f8e-85ac-47ae6247f97b",
+      "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
       "sequence": 1,
       "stage": "decompose",
       "decision": {
         "claims": 1
       },
-      "cost_usd": "0.000143"
+      "cost_usd": "0.000167"
     },
     {
-      "id": "c103c539-915e-4a06-a221-7c77523bb72e",
-      "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
+      "id": "ca5e33a7-4783-473d-ad9d-2211a4728750",
+      "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
       "sequence": 2,
       "stage": "plan",
       "decision": {
         "round": 1,
         "open_claims": [
-          "02cc524c-d14e-46a0-99bc-0f262a720ae3"
+          "d1971710-bf36-453e-a663-7a8afcf9f239"
         ]
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "77a9fddf-a548-47c5-bc71-31449b75117e",
-      "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
+      "id": "7c38c3f4-f2d8-4b76-8d8b-4070331dfe79",
+      "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
       "sequence": 3,
       "stage": "verify",
       "decision": {
@@ -161,8 +161,8 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "98a14086-87da-4b9e-95e1-0cb54469ce14",
-      "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
+      "id": "7827b375-6b3a-47ca-9f48-ffc8629a6355",
+      "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
       "sequence": 4,
       "stage": "extract",
       "decision": {
@@ -170,11 +170,11 @@
         "claims": 1,
         "questions": 1
       },
-      "cost_usd": "0.000732"
+      "cost_usd": "0.000600"
     },
     {
-      "id": "6c0ce403-2f1e-4b16-a922-4901780fdbcf",
-      "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
+      "id": "addd0224-29b0-4063-9921-746446dda35d",
+      "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
       "sequence": 5,
       "stage": "assess",
       "decision": {
@@ -184,32 +184,32 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "f2201cb5-a857-4583-b959-54aaf44014d7",
-      "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
+      "id": "7be77352-11bc-4d6a-90cd-b593f14fbb58",
+      "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
       "sequence": 6,
       "stage": "refresh",
       "decision": {
         "claims": [
-          "16249df4-7c3f-4bd9-89f5-79b8a5e21534"
+          "b434a530-5926-4a48-9af3-dfa7b489d96f"
         ],
         "searched": true
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "a7d53344-26be-4420-ba9c-5fdf3eae74e0",
-      "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
+      "id": "0981437a-7a5f-411f-9a60-1c0726247e4f",
+      "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
       "sequence": 7,
       "stage": "verify",
       "decision": {
         "gaps": 0,
         "verified": 2
       },
-      "cost_usd": "0.000467"
+      "cost_usd": "0.000240"
     },
     {
-      "id": "d6733cd6-d67e-481f-b967-54fb178021e1",
-      "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
+      "id": "f40c2ce8-3e8c-4309-9ac6-e0ccdcbfbd64",
+      "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
       "sequence": 8,
       "stage": "assess",
       "decision": {
@@ -219,21 +219,21 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "64e5e769-c3fc-44c7-9566-cd943494124d",
-      "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
+      "id": "838a85f9-6c6e-450c-a379-327cae477606",
+      "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
       "sequence": 9,
       "stage": "investigate",
       "decision": {
         "claims": [
-          "16249df4-7c3f-4bd9-89f5-79b8a5e21534"
+          "b434a530-5926-4a48-9af3-dfa7b489d96f"
         ],
         "searched": true
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "db1af191-8b34-4611-9bef-df62bfe87f37",
-      "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
+      "id": "433445eb-6faf-445a-a035-e5dbbe14220e",
+      "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
       "sequence": 10,
       "stage": "verify",
       "decision": {
@@ -243,8 +243,8 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "95e28f18-b1c8-43e9-af3b-833964e69de2",
-      "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
+      "id": "166d7922-7629-43ac-9322-ee1a7937c8e6",
+      "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
       "sequence": 11,
       "stage": "assess",
       "decision": {
@@ -254,8 +254,8 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "49177399-6e6b-4ea2-903c-dc9b775ffa47",
-      "investigation_id": "20eef57c-bcc7-4d68-b28a-18326ce080b0",
+      "id": "941f1460-e8fc-459c-b77f-f8d5ba385c61",
+      "investigation_id": "3230dfbf-dc5f-4665-9c3d-ee55a6baa3df",
       "sequence": 12,
       "stage": "answer",
       "decision": {
@@ -269,58 +269,6 @@
     }
   ],
   "evidence": [
-    {
-      "evidence": {
-        "id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
-        "source_id": "b2ebad44-cda5-548c-98c6-084d317748ee",
-        "parent_element_id": null,
-        "content": "Despite their remarkable capabilities, large language models (LLMs) often produce responses containing factual inaccuracies due to their sole reliance on the parametric knowledge they encapsulate. Retrieval-Augmented Generation (RAG), an ad hoc approach that augments LMs with retrieval of relevant knowledge, decreases such issues. However, indiscriminately retrieving and incorporating a fixed number of retrieved passages, regardless of whether retrieval is necessary, or passages are relevant, diminishes LM versatility or can lead to unhelpful response generation. We introduce a new framework called Self-Reflective Retrieval-Augmented Generation (Self-RAG) that enhances an LM's quality and factuality through retrieval and self-reflection. Our framework trains a single arbitrary LM that adaptively retrieves passages on-demand, and generates and reflects on retrieved passages and its own generations using special tokens, called reflection tokens. Generating reflection tokens makes the LM controllable during the inference phase, enabling it to tailor its behavior to diverse task requirements. Experiments show that Self-RAG (7B and 13B parameters) significantly outperforms state-of-the-art LLMs and retrieval-augmented models on a diverse set of tasks. Specifically, Self-RAG outperforms ChatGPT and retrieval-augmented Llama2-chat on Open-domain QA, reasoning and fact verification tasks, and it shows significant gains in improving factuality and citation accuracy for long-form generations relative to these models.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "814a0385136a61001126f1bf731b56ffa68fd09e048d30a5d9272706cfdc64c4"
-      },
-      "source": {
-        "id": "b2ebad44-cda5-548c-98c6-084d317748ee",
-        "origin": "https://arxiv.org/abs/2310.11511",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2023-10-17",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "299d7068-9277-587f-abc0-3403f7f769a6",
-        "source_id": "cf1b9aef-c083-5553-97ea-9992e371f531",
-        "parent_element_id": null,
-        "content": "Large pre-trained language models have been shown to store factual knowledge in their parameters, and achieve state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures. Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems. Pre-trained models with a differentiable access mechanism to explicit non-parametric memory can overcome this issue, but have so far been only investigated for extractive downstream tasks. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) -- models which combine pre-trained parametric and non-parametric memory for language generation. We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever. We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, the other can use different passages per token. We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures. For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "766b22c091b5e3c8cdd736cd8c8d1529a5abe2f4895f6bd8f01df31f93851d55"
-      },
-      "source": {
-        "id": "cf1b9aef-c083-5553-97ea-9992e371f531",
-        "origin": "https://arxiv.org/abs/2005.11401",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2020-05-22",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
     {
       "evidence": {
         "id": "2b4c262a-5d6c-5e1d-8c44-2a962184735b",
@@ -349,28 +297,64 @@
     },
     {
       "evidence": {
-        "id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
-        "source_id": "62509aae-fc61-5189-83f6-f609acbaee8c",
+        "id": "30172928-0bd6-4dac-bb1c-cb32b1c7c4a5",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
         "parent_element_id": null,
-        "content": "The proliferation of generative models, combined with pretraining on web-scale data, raises a timely question: what happens when these models are trained on their own generated outputs? Recent investigations into model-data feedback loops proposed that such loops would lead to a phenomenon termed model collapse, under which performance progressively degrades with each model-data feedback iteration until fitted models become useless. However, those studies largely assumed that new data replace old data over time, where an arguably more realistic assumption is that data accumulate over time. In this paper, we ask: what effect does accumulating data have on model collapse? We empirically study this question by pretraining sequences of language models on text corpora. We confirm that replacing the original real data by each generation's synthetic data does indeed tend towards model collapse, then demonstrate that accumulating the successive generations of synthetic data alongside the original real data avoids model collapse; these results hold across a range of model sizes, architectures, and hyperparameters. We obtain similar results for deep generative models on other types of real data: diffusion models for molecule conformation generation and variational autoencoders for image generation. To understand why accumulating data can avoid model collapse, we use an analytically tractable framework introduced by prior work in which a sequence of linear models are fit to the previous models' outputs. Previous work used this framework to show that if data are replaced, the test error increases with the number of model-fitting iterations; we extend this argument to prove that if data instead accumulate, the test error has a finite upper bound independent of the number of iterations, meaning model collapse no longer occurs.",
+        "content": "Refer to capital planning and stress testing on pages 97-98 for additional information.",
         "modality": "text",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "7ea8122c582e1d4d1071c55f233d4b3f3dc4fe4403d4a4efc871f3fcb0513a54"
+        "bbox": {
+          "x0": 627.3125,
+          "y0": 553.9264322916667,
+          "x1": 1119.6875,
+          "y1": 590.3528238932292
+        },
+        "extraction_method": "docling",
+        "content_hash": "1a86ca811d88ad8f44556eb0640a6f638ebb2fecc688b46d489d442f681aa40e"
       },
       "source": {
-        "id": "62509aae-fc61-5189-83f6-f609acbaee8c",
-        "origin": "https://arxiv.org/abs/2404.01413",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2024-04-01",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "52fbacde-8916-44d1-94e3-7e17da8fb505",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "23.1",
+        "modality": "table",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 547.49658203125,
+          "y0": 686.3689371744791,
+          "x1": 576.4238688151041,
+          "y1": 701.3306477864584
+        },
+        "extraction_method": "docling",
+        "content_hash": "d5ad3bfb804557ea5b0fcf45802019000d9b7a90efabc76d1d05ae4896c3a6f7"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
@@ -401,54 +385,95 @@
     },
     {
       "evidence": {
-        "id": "63043c71-792f-5376-8d36-dc19582b0950",
-        "source_id": "68f87259-2166-5d45-8f9f-d8f4aeb280da",
-        "parent_element_id": null,
-        "content": "While the Transformer architecture has become the de-facto standard for natural language processing tasks, its applications to computer vision remain limited. In vision, attention is either applied in conjunction with convolutional networks, or used to replace certain components of convolutional networks while keeping their overall structure in place. We show that this reliance on CNNs is not necessary and a pure transformer applied directly to sequences of image patches can perform very well on image classification tasks. When pre-trained on large amounts of data and transferred to multiple mid-sized or small image recognition benchmarks (ImageNet, CIFAR-100, VTAB, etc.), Vision Transformer (ViT) attains excellent results compared to state-of-the-art convolutional networks while requiring substantially fewer computational resources to train.",
-        "modality": "text",
+        "id": "bde02abb-ed93-46fe-ba98-c8881483ad62",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "$ 3,122",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "2519d883b5c415a860f3921bd2e19d3c98574a7df1d05aee93ee254ad3597cba"
+        "bbox": {
+          "x0": 507.2180582682292,
+          "y0": 718.1169026692709,
+          "x1": 576.7900390625,
+          "y1": 733.8084309895834
+        },
+        "extraction_method": "docling",
+        "content_hash": "9999468cc8fdbcca96655c47cc5367e90ecb35f26ea82b43d87b800bd8a6c9e2"
       },
       "source": {
-        "id": "68f87259-2166-5d45-8f9f-d8f4aeb280da",
-        "origin": "https://arxiv.org/abs/2010.11929",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2020-10-22",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
       "evidence": {
-        "id": "85a4c1de-73b4-53ec-ae63-46d8f6948d38",
-        "source_id": "90a6e03b-2d09-5ece-a00c-d54f20e2dcb4",
-        "parent_element_id": null,
-        "content": "We present QLoRA, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit finetuning task performance. QLoRA backpropagates gradients through a frozen, 4-bit quantized pretrained language model into Low Rank Adapters~(LoRA). Our best model family, which we name Guanaco, outperforms all previous openly released models on the Vicuna benchmark, reaching 99.3% of the performance level of ChatGPT while only requiring 24 hours of finetuning on a single GPU. QLoRA introduces a number of innovations to save memory without sacrificing performance: (a) 4-bit NormalFloat (NF4), a new data type that is information theoretically optimal for normally distributed weights (b) double quantization to reduce the average memory footprint by quantizing the quantization constants, and (c) paged optimziers to manage memory spikes. We use QLoRA to finetune more than 1,000 models, providing a detailed analysis of instruction following and chatbot performance across 8 instruction datasets, multiple model types (LLaMA, T5), and model scales that would be infeasible to run with regular finetuning (e.g. 33B and 65B parameter models). Our results show that QLoRA finetuning on a small high-quality dataset leads to state-of-the-art results, even when using smaller models than the previous SoTA. We provide a detailed analysis of chatbot performance based on both human and GPT-4 evaluations showing that GPT-4 evaluations are a cheap and reasonable alternative to human evaluation. Furthermore, we find that current chatbot benchmarks are not trustworthy to accurately evaluate the performance levels of chatbots. A lemon-picked analysis demonstrates where Guanaco fails compared to ChatGPT. We release all of our models and code, including CUDA kernels for 4-bit training.",
-        "modality": "text",
+        "id": "d44d92cd-8420-44a8-b03e-adf179cac6e6",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "Total number of shares of common stock repurchased",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "6272079be29d11ca8f943e1c3e9ebb29ac5113ef009a0e85a6fb8b4fc88723ce"
+        "bbox": {
+          "x0": 65.25271670023601,
+          "y0": 671.4072265625,
+          "x1": 303.99454752604163,
+          "y1": 700.6007893880209
+        },
+        "extraction_method": "docling",
+        "content_hash": "cbc8961602b01086220cb6973414a0db68764fae1889feafb408c4cd551cbcc5"
       },
       "source": {
-        "id": "90a6e03b-2d09-5ece-a00c-d54f20e2dcb4",
-        "origin": "https://arxiv.org/abs/2305.14314",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2023-05-23",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
+      }
+    },
+    {
+      "evidence": {
+        "id": "ff027fb5-6982-41dd-9836-78776f57f32f",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "$ 18,841",
+        "modality": "table",
+        "location": {
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 338.7805582682292,
+          "y0": 718.8467610677084,
+          "x1": 410.9157307942708,
+          "y1": 733.8084309895834
+        },
+        "extraction_method": "docling",
+        "content_hash": "4c268e599c29eb0272c9a9231b3721790142dccdf594b48872a59dba2db0d722"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
       }
     }
   ]

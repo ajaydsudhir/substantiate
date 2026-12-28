@@ -2,31 +2,31 @@
   "format_version": 1,
   "record": {
     "investigation": {
-      "id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
-      "session_id": "93baeb64-2a59-4203-923a-1ea4c24d3c32",
+      "id": "ebc41f69-0608-4792-955c-2fb301ec164e",
+      "session_id": "a9154d70-d53c-4710-b7af-3f599af07377",
       "query": "Does 4-bit QLoRA finetuning preserve the task performance of full 16-bit finetuning?",
       "query_type": null,
       "status": "answered",
-      "created_at": "2026-12-28T12:28:50.998612Z"
+      "created_at": "2026-12-28T15:24:24.061510Z"
     },
     "stage": "answer",
     "steps": 17,
-    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nYes, the excerpts indicate that 4-bit QLoRA finetuning preserves full 16-bit finetuning task performance.\nQLoRA backpropagates gradients through a frozen, 4-bit quantized pretrained language model into Low Rank Adapters (LoRA), and it reduces memory enough to finetune a 65B parameter model on a single 48GB GPU.\n\nGaps:\n- 3764bfc0-6dbc-4cc2-82e9-938727737241: needs 2 independent sources, has 1",
+    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nYes, the excerpts indicate that 4-bit QLoRA finetuning preserves full 16-bit finetuning task performance.\nQLoRA backpropagates gradients through a frozen, 4-bit quantized pretrained language model into Low Rank Adapters (LoRA), and it reduces memory enough to finetune a 65B parameter model on a single 48GB GPU.\n\nGaps:\n- caea9366-cc82-46a9-b4ca-598a564b2db3: needs 2 independent sources, has 1",
     "answer_status": "outdated",
     "gaps": [],
     "answer_claim_ids": [
-      "3764bfc0-6dbc-4cc2-82e9-938727737241"
+      "caea9366-cc82-46a9-b4ca-598a564b2db3"
     ],
     "answer_confidence": "medium",
-    "spent_usd": "0.001817",
+    "spent_usd": "0.002135",
     "failure": null,
     "review_pending": false
   },
   "claims": [
     {
       "claim": {
-        "id": "3764bfc0-6dbc-4cc2-82e9-938727737241",
-        "investigation_id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
+        "id": "caea9366-cc82-46a9-b4ca-598a564b2db3",
+        "investigation_id": "ebc41f69-0608-4792-955c-2fb301ec164e",
         "text": "4-bit QLoRA finetuning preserves the task performance of full 16-bit finetuning.",
         "claim_type": "comparison",
         "temporal_scope": {
@@ -43,80 +43,60 @@
       },
       "relationships": [
         {
-          "claim_id": "3764bfc0-6dbc-4cc2-82e9-938727737241",
-          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
+          "claim_id": "caea9366-cc82-46a9-b4ca-598a564b2db3",
+          "evidence_id": "021e2753-091b-44a5-b425-dfb930f19827",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses how language models use long input contexts, stating that performance can degrade when relevant information is in the middle of long contexts. It does not address 4-bit QLoRA finetuning or compare it with full 16-bit finetuning.",
+          "explanation": "The evidence only states “2024” and does not mention QLoRA, finetuning, or task performance.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "3764bfc0-6dbc-4cc2-82e9-938727737241",
-          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses retrieval-augmented generation and knowledge-intensive NLP tasks, but it does not address 4-bit QLoRA or compare its performance with full 16-bit finetuning.",
+          "claim_id": "caea9366-cc82-46a9-b4ca-598a564b2db3",
+          "evidence_id": "6677789d-f543-4ca8-a7a9-0ac2b87b77b1",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence only states “2024,” which gives no information about whether 4-bit QLoRA finetuning preserves the task performance of full 16-bit finetuning.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "3764bfc0-6dbc-4cc2-82e9-938727737241",
-          "evidence_id": "2b4c262a-5d6c-5e1d-8c44-2a962184735b",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence focuses on compute-optimal model size and training tokens, stating that “the model size and the number of training tokens should be scaled equally.” It does not address 4-bit QLoRA or compare its task performance with full 16-bit finetuning.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "3764bfc0-6dbc-4cc2-82e9-938727737241",
-          "evidence_id": "3473c218-2dc9-59af-a735-c9beb8c3635c",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses sycophancy and human preference judgments, not 4-bit QLoRA finetuning or comparisons with full 16-bit finetuning.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "3764bfc0-6dbc-4cc2-82e9-938727737241",
+          "claim_id": "caea9366-cc82-46a9-b4ca-598a564b2db3",
           "evidence_id": "85a4c1de-73b4-53ec-ae63-46d8f6948d38",
           "relationship_type": "supports",
-          "explanation": "The evidence states that QLoRA reduces memory usage while “preserving full 16-bit finetuning task performance,” and describes QLoRA as using a “4-bit quantized” model.",
+          "explanation": "The evidence states that QLoRA is a “4-bit quantized” finetuning approach that preserves “full 16-bit finetuning task performance.”",
           "verification_method": "model",
           "verification_status": "supported",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "3764bfc0-6dbc-4cc2-82e9-938727737241",
-          "evidence_id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
+          "claim_id": "caea9366-cc82-46a9-b4ca-598a564b2db3",
+          "evidence_id": "96ae7f34-dcc1-5e1d-960b-e0b95b11b320",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses LLMs in planning and reasoning, stating that “auto-regressive LLMs cannot, by themselves, do planning or self-verification.” It does not address 4-bit QLoRA or compare its task performance with full 16-bit finetuning.",
+          "explanation": "The evidence discusses whether emergent abilities arise from metric choice, stating that “alleged emergent abilities evaporate with different metrics or with better statistics.” It does not address 4-bit QLoRA or compare its performance with full 16-bit finetuning.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
           "prompt_version": "verify-v1"
         },
         {
-          "claim_id": "3764bfc0-6dbc-4cc2-82e9-938727737241",
-          "evidence_id": "b5b93d34-3c68-5075-b238-6422653b2767",
-          "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses emergent abilities and model scaling, stating that an ability is emergent if “it is not present in smaller models but is present in larger models.” It does not address QLoRA or compare 4-bit and 16-bit finetuning performance.",
-          "verification_method": "model",
-          "verification_status": "insufficient",
-          "verifier_model": "openai/gpt-6-luna",
-          "prompt_version": "verify-v1"
-        },
-        {
-          "claim_id": "3764bfc0-6dbc-4cc2-82e9-938727737241",
+          "claim_id": "caea9366-cc82-46a9-b4ca-598a564b2db3",
           "evidence_id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
           "relationship_type": "does_not_address",
-          "explanation": "The evidence discusses chain-of-thought prompting and its effects on reasoning tasks, not 4-bit QLoRA finetuning or comparisons with full 16-bit finetuning.",
+          "explanation": "The evidence discusses chain-of-thought prompting and reasoning-task performance, stating that it “improves performance on a range of arithmetic, commonsense, and symbolic reasoning tasks.” It does not address 4-bit QLoRA or compare it with full 16-bit finetuning.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "caea9366-cc82-46a9-b4ca-598a564b2db3",
+          "evidence_id": "ff3fb1c7-a035-4332-bed4-2685c6059752",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence only says “24 %” and gives no context connecting that figure to QLoRA or finetuning performance.",
           "verification_method": "model",
           "verification_status": "insufficient",
           "verifier_model": "openai/gpt-6-luna",
@@ -127,41 +107,41 @@
   ],
   "trace": [
     {
-      "id": "f920f6a1-f0a7-4011-a640-054ebacf2f3b",
-      "investigation_id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
+      "id": "c4cda995-5cff-422c-adf4-70e7c0ae6f4b",
+      "investigation_id": "ebc41f69-0608-4792-955c-2fb301ec164e",
       "sequence": 0,
       "stage": "interpret",
       "decision": {
         "query_type": "verification"
       },
-      "cost_usd": "0.000064"
+      "cost_usd": "0.000055"
     },
     {
-      "id": "6364ced9-7237-4b52-8640-ec5e7a4c64ce",
-      "investigation_id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
+      "id": "fbb6edcd-27be-4dde-a118-67a0dd9c7eb9",
+      "investigation_id": "ebc41f69-0608-4792-955c-2fb301ec164e",
       "sequence": 1,
       "stage": "decompose",
       "decision": {
         "claims": 1
       },
-      "cost_usd": "0.000168"
+      "cost_usd": "0.000175"
     },
     {
-      "id": "b936c9de-0945-41c6-aadf-7beff79f7cee",
-      "investigation_id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
+      "id": "ada5a57a-6176-49b3-b725-bd349c1cce0a",
+      "investigation_id": "ebc41f69-0608-4792-955c-2fb301ec164e",
       "sequence": 2,
       "stage": "plan",
       "decision": {
         "round": 1,
         "open_claims": [
-          "01a53c57-6c90-47d2-8a43-79f59eaa99d2"
+          "d93dd010-77ed-4202-8d54-c49ae57eb3b0"
         ]
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "8c97deee-d193-46e2-abf3-d8fff241cff0",
-      "investigation_id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
+      "id": "edaaf32b-4412-4f5c-b889-ec445fe2f5b4",
+      "investigation_id": "ebc41f69-0608-4792-955c-2fb301ec164e",
       "sequence": 3,
       "stage": "verify",
       "decision": {
@@ -171,8 +151,8 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "d81e9be7-5a57-41d4-b679-ddae2254115a",
-      "investigation_id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
+      "id": "09f80596-650f-46bb-baeb-354d9f636fa8",
+      "investigation_id": "ebc41f69-0608-4792-955c-2fb301ec164e",
       "sequence": 4,
       "stage": "extract",
       "decision": {
@@ -180,11 +160,11 @@
         "claims": 1,
         "questions": 1
       },
-      "cost_usd": "0.000774"
+      "cost_usd": "0.000658"
     },
     {
-      "id": "12d6025d-0c92-498a-9317-c871a34dbbf3",
-      "investigation_id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
+      "id": "0b1c80e4-4dfb-40da-96c4-18921eaa72ce",
+      "investigation_id": "ebc41f69-0608-4792-955c-2fb301ec164e",
       "sequence": 5,
       "stage": "assess",
       "decision": {
@@ -194,32 +174,32 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "755604e3-0a41-46c6-9301-2ec8c093f5d4",
-      "investigation_id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
+      "id": "c56a77bc-5b5a-412c-9c66-a63525fdc30a",
+      "investigation_id": "ebc41f69-0608-4792-955c-2fb301ec164e",
       "sequence": 6,
       "stage": "refresh",
       "decision": {
         "claims": [
-          "3764bfc0-6dbc-4cc2-82e9-938727737241"
+          "caea9366-cc82-46a9-b4ca-598a564b2db3"
         ],
         "searched": true
       },
       "cost_usd": "0.000000"
     },
     {
-      "id": "f1626954-b035-490c-9e88-d642cf65319c",
-      "investigation_id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
+      "id": "b08f9ce8-8edd-40d7-b578-76e08969f84d",
+      "investigation_id": "ebc41f69-0608-4792-955c-2fb301ec164e",
       "sequence": 7,
       "stage": "verify",
       "decision": {
         "gaps": 0,
-        "verified": 3
+        "verified": 1
       },
-      "cost_usd": "0.000631"
+      "cost_usd": "0.000196"
     },
     {
-      "id": "c56ea5de-0720-4dd5-bd5f-7d4538d63ee7",
-      "investigation_id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
+      "id": "d6a8f5fa-bb6a-455b-bebe-e675ffc51bbc",
+      "investigation_id": "ebc41f69-0608-4792-955c-2fb301ec164e",
       "sequence": 8,
       "stage": "assess",
       "decision": {
@@ -229,8 +209,8 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "fd561620-3979-4183-9bc4-507b8302cf6b",
-      "investigation_id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
+      "id": "74f6d98f-2ae5-4092-8c0c-318e9aa4a3b6",
+      "investigation_id": "ebc41f69-0608-4792-955c-2fb301ec164e",
       "sequence": 9,
       "stage": "plan",
       "decision": {
@@ -240,8 +220,8 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "3b066202-4274-46bc-85eb-e9bed0ef5d4f",
-      "investigation_id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
+      "id": "64828263-7c26-4a13-974d-87e0e1131891",
+      "investigation_id": "ebc41f69-0608-4792-955c-2fb301ec164e",
       "sequence": 10,
       "stage": "assess",
       "decision": {
@@ -251,8 +231,8 @@
       "cost_usd": "0.000000"
     },
     {
-      "id": "a3ae7b1c-ba4b-415f-afbd-63c90cee2aac",
-      "investigation_id": "5ddb8613-f637-44fe-ac25-e3f82164e2be",
+      "id": "61b10539-92d6-440d-84f6-2d91c8f10c53",
+      "investigation_id": "ebc41f69-0608-4792-955c-2fb301ec164e",
       "sequence": 11,
       "stage": "answer",
       "decision": {
@@ -268,106 +248,64 @@
   "evidence": [
     {
       "evidence": {
-        "id": "0ff12d21-9a70-5337-b924-b044772372ee",
-        "source_id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
-        "parent_element_id": null,
-        "content": "While recent language models have the ability to take long contexts as input, relatively little is known about how well they use longer context. We analyze the performance of language models on two tasks that require identifying relevant information in their input contexts: multi-document question answering and key-value retrieval. We find that performance can degrade significantly when changing the position of relevant information, indicating that current language models do not robustly make use of information in long input contexts. In particular, we observe that performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts, even for explicitly long-context models. Our analysis provides a better understanding of how language models use their input context and provides new evaluation protocols for future long-context language models.",
-        "modality": "text",
+        "id": "021e2753-091b-44a5-b425-dfb930f19827",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "086c68b7-03fb-46f7-9641-bc6ea1267e9f",
+        "content": "2024",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "9597f645fa2ed241ae31cd867771e71ea15ede9d498117e1d1b409403c10aa88"
+        "bbox": {
+          "x0": 365.51084391276044,
+          "y0": 411.5846761067708,
+          "x1": 403.9585367838542,
+          "y1": 428.00604248046875
+        },
+        "extraction_method": "docling",
+        "content_hash": "6557739a67283a8de383fc5c0997fbec7c5721a46f28f3235fc9607598d9016b"
       },
       "source": {
-        "id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
-        "origin": "https://arxiv.org/abs/2307.03172",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2023-07-06",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
       "evidence": {
-        "id": "299d7068-9277-587f-abc0-3403f7f769a6",
-        "source_id": "cf1b9aef-c083-5553-97ea-9992e371f531",
-        "parent_element_id": null,
-        "content": "Large pre-trained language models have been shown to store factual knowledge in their parameters, and achieve state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures. Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems. Pre-trained models with a differentiable access mechanism to explicit non-parametric memory can overcome this issue, but have so far been only investigated for extractive downstream tasks. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) -- models which combine pre-trained parametric and non-parametric memory for language generation. We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever. We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, the other can use different passages per token. We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures. For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline.",
-        "modality": "text",
+        "id": "6677789d-f543-4ca8-a7a9-0ac2b87b77b1",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "c301a4e4-887c-4d04-9ff9-6ec6c87e01e0",
+        "content": "2024",
+        "modality": "table",
         "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
+          "page": 1,
+          "section": "Common stock",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
         },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "766b22c091b5e3c8cdd736cd8c8d1529a5abe2f4895f6bd8f01df31f93851d55"
+        "bbox": {
+          "x0": 379.4252522786458,
+          "y0": 652.7963460286459,
+          "x1": 416.4082845052083,
+          "y1": 668.4878743489584
+        },
+        "extraction_method": "docling",
+        "content_hash": "6557739a67283a8de383fc5c0997fbec7c5721a46f28f3235fc9607598d9016b"
       },
       "source": {
-        "id": "cf1b9aef-c083-5553-97ea-9992e371f531",
-        "origin": "https://arxiv.org/abs/2005.11401",
-        "source_type": "preprint",
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
         "publisher": null,
-        "published_on": "2020-05-22",
+        "published_on": null,
         "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "2b4c262a-5d6c-5e1d-8c44-2a962184735b",
-        "source_id": "58e20471-9cbc-5c12-ab34-8ff062e016e5",
-        "parent_element_id": null,
-        "content": "We investigate the optimal model size and number of tokens for training a transformer language model under a given compute budget. We find that current large language models are significantly undertrained, a consequence of the recent focus on scaling language models whilst keeping the amount of training data constant. By training over 400 language models ranging from 70 million to over 16 billion parameters on 5 to 500 billion tokens, we find that for compute-optimal training, the model size and the number of training tokens should be scaled equally: for every doubling of model size the number of training tokens should also be doubled. We test this hypothesis by training a predicted compute-optimal model, Chinchilla, that uses the same compute budget as Gopher but with 70B parameters and 4$\\times$ more more data. Chinchilla uniformly and significantly outperforms Gopher (280B), GPT-3 (175B), Jurassic-1 (178B), and Megatron-Turing NLG (530B) on a large range of downstream evaluation tasks. This also means that Chinchilla uses substantially less compute for fine-tuning and inference, greatly facilitating downstream usage. As a highlight, Chinchilla reaches a state-of-the-art average accuracy of 67.5% on the MMLU benchmark, greater than a 7% improvement over Gopher.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "e9335359a068826206fa425da51874148b8b43ffbe3e0a3ec1ca114918815f0a"
-      },
-      "source": {
-        "id": "58e20471-9cbc-5c12-ab34-8ff062e016e5",
-        "origin": "https://arxiv.org/abs/2203.15556",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2022-03-29",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "3473c218-2dc9-59af-a735-c9beb8c3635c",
-        "source_id": "0aaf40f5-9973-51fe-b890-3b03b42bca84",
-        "parent_element_id": null,
-        "content": "Human feedback is commonly utilized to finetune AI assistants. But human feedback may also encourage model responses that match user beliefs over truthful ones, a behaviour known as sycophancy. We investigate the prevalence of sycophancy in models whose finetuning procedure made use of human feedback, and the potential role of human preference judgments in such behavior. We first demonstrate that five state-of-the-art AI assistants consistently exhibit sycophancy across four varied free-form text-generation tasks. To understand if human preferences drive this broadly observed behavior, we analyze existing human preference data. We find that when a response matches a user's views, it is more likely to be preferred. Moreover, both humans and preference models (PMs) prefer convincingly-written sycophantic responses over correct ones a non-negligible fraction of the time. Optimizing model outputs against PMs also sometimes sacrifices truthfulness in favor of sycophancy. Overall, our results indicate that sycophancy is a general behavior of state-of-the-art AI assistants, likely driven in part by human preference judgments favoring sycophantic responses.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "8fa005c83752082f9db603eb34f69678a92cd8b10924ad1cb372bdc6a95e4ecb"
-      },
-      "source": {
-        "id": "0aaf40f5-9973-51fe-b890-3b03b42bca84",
-        "origin": "https://arxiv.org/abs/2310.13548",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2023-10-20",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
+        "credibility_rationale": "the owner's own report or filing"
       }
     },
     {
@@ -398,10 +336,10 @@
     },
     {
       "evidence": {
-        "id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
-        "source_id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
+        "id": "96ae7f34-dcc1-5e1d-960b-e0b95b11b320",
+        "source_id": "7a66d2d2-20db-5d5a-bfb3-95b99208bdf4",
         "parent_element_id": null,
-        "content": "There is considerable confusion about the role of Large Language Models (LLMs) in planning and reasoning tasks. On one side are over-optimistic claims that LLMs can indeed do these tasks with just the right prompting or self-verification strategies. On the other side are perhaps over-pessimistic claims that all that LLMs are good for in planning/reasoning tasks are as mere translators of the problem specification from one syntactic format to another, and ship the problem off to external symbolic solvers. In this position paper, we take the view that both these extremes are misguided. We argue that auto-regressive LLMs cannot, by themselves, do planning or self-verification (which is after all a form of reasoning), and shed some light on the reasons for misunderstandings in the literature. We will also argue that LLMs should be viewed as universal approximate knowledge sources that have much more meaningful roles to play in planning/reasoning tasks beyond simple front-end/back-end format translators. We present a vision of {\\bf LLM-Modulo Frameworks} that combine the strengths of LLMs with external model-based verifiers in a tighter bi-directional interaction regime. We will show how the models driving the external verifiers themselves can be acquired with the help of LLMs. We will also argue that rather than simply pipelining LLMs and symbolic components, this LLM-Modulo Framework provides a better neuro-symbolic approach that offers tighter integration between LLMs and symbolic components, and allows extending the scope of model-based planning/reasoning regimes towards more flexible knowledge, problem and preference specifications.",
+        "content": "Recent work claims that large language models display emergent abilities, abilities not present in smaller-scale models that are present in larger-scale models. What makes emergent abilities intriguing is two-fold: their sharpness, transitioning seemingly instantaneously from not present to present, and their unpredictability, appearing at seemingly unforeseeable model scales. Here, we present an alternative explanation for emergent abilities: that for a particular task and model family, when analyzing fixed model outputs, emergent abilities appear due to the researcher's choice of metric rather than due to fundamental changes in model behavior with scale. Specifically, nonlinear or discontinuous metrics produce apparent emergent abilities, whereas linear or continuous metrics produce smooth, continuous predictable changes in model performance. We present our alternative explanation in a simple mathematical model, then test it in three complementary ways: we (1) make, test and confirm three predictions on the effect of metric choice using the InstructGPT/GPT-3 family on tasks with claimed emergent abilities; (2) make, test and confirm two predictions about metric choices in a meta-analysis of emergent abilities on BIG-Bench; and (3) show to choose metrics to produce never-before-seen seemingly emergent abilities in multiple vision tasks across diverse deep networks. Via all three analyses, we provide evidence that alleged emergent abilities evaporate with different metrics or with better statistics, and may not be a fundamental property of scaling AI models.",
         "modality": "text",
         "location": {
           "page": null,
@@ -410,40 +348,14 @@
         },
         "bbox": null,
         "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "490fe8a04a6fb791f7010f7cb589c19629baf5c3aae1b2036941e505b6c5121c"
+        "content_hash": "65c0f7edc151905e68f365c6d27b8aba96708ce28677c0f60f85e2ba9471b346"
       },
       "source": {
-        "id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
-        "origin": "https://arxiv.org/abs/2402.01817",
+        "id": "7a66d2d2-20db-5d5a-bfb3-95b99208bdf4",
+        "origin": "https://arxiv.org/abs/2304.15004",
         "source_type": "preprint",
         "publisher": null,
-        "published_on": "2024-02-02",
-        "credibility_tier": "primary",
-        "credibility_rationale": "original research, not peer reviewed"
-      }
-    },
-    {
-      "evidence": {
-        "id": "b5b93d34-3c68-5075-b238-6422653b2767",
-        "source_id": "3e78f1e2-c8d2-5313-b147-138c623e14ce",
-        "parent_element_id": null,
-        "content": "Scaling up language models has been shown to predictably improve performance and sample efficiency on a wide range of downstream tasks. This paper instead discusses an unpredictable phenomenon that we refer to as emergent abilities of large language models. We consider an ability to be emergent if it is not present in smaller models but is present in larger models. Thus, emergent abilities cannot be predicted simply by extrapolating the performance of smaller models. The existence of such emergence implies that additional scaling could further expand the range of capabilities of language models.",
-        "modality": "text",
-        "location": {
-          "page": null,
-          "section": null,
-          "image_path": null
-        },
-        "bbox": null,
-        "extraction_method": "gapset-snapshot-abstract",
-        "content_hash": "6533a183a645bb44a6a1d1ef3e12f9864d5c452da460a08bb92a06c437832dc5"
-      },
-      "source": {
-        "id": "3e78f1e2-c8d2-5313-b147-138c623e14ce",
-        "origin": "https://arxiv.org/abs/2206.07682",
-        "source_type": "preprint",
-        "publisher": null,
-        "published_on": "2022-06-15",
+        "published_on": "2023-04-28",
         "credibility_tier": "primary",
         "credibility_rationale": "original research, not peer reviewed"
       }
@@ -472,6 +384,37 @@
         "published_on": "2022-01-28",
         "credibility_tier": "primary",
         "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "ff3fb1c7-a035-4332-bed4-2685c6059752",
+        "source_id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "parent_element_id": "086c68b7-03fb-46f7-9641-bc6ea1267e9f",
+        "content": "24 %",
+        "modality": "table",
+        "location": {
+          "page": 1,
+          "section": "Common stock dividends",
+          "image_path": "be10da70-22fe-5b28-833d-6524ad077fe3/page-0001.png"
+        },
+        "bbox": {
+          "x0": 365.87701416015625,
+          "y0": 430.195556640625,
+          "x1": 404.32470703125,
+          "y1": 445.8870849609375
+        },
+        "extraction_method": "docling",
+        "content_hash": "34a53bec2d7f7c45f99fdc4045eb3663be5658018a082b8dee5ff5125ee47f42"
+      },
+      "source": {
+        "id": "be10da70-22fe-5b28-833d-6524ad077fe3",
+        "origin": "vidore-finance:jpmorgan_chase_2024#page-108",
+        "source_type": "official_report",
+        "publisher": null,
+        "published_on": null,
+        "credibility_tier": "primary",
+        "credibility_rationale": "the owner's own report or filing"
       }
     }
   ]
