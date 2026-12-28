@@ -108,6 +108,7 @@ include = [
     "tests/ingestion/test_pdf*.py",
     "src/substantiate/ingestion/embedding.py",
     "src/substantiate/retrieval/rerank.py",
+    "src/substantiate/evaluation/visual_bench.py",
     "tests/ingestion/test_embedding*.py",
 ]
 

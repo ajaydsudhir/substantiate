@@ -138,6 +138,10 @@ def test_a_run_with_no_key_for_a_tier_stops_before_any_model_call(
     import litellm
 
     monkeypatch.setattr(litellm, "completion", no_call)
+    # Stands in for the local embedder: the ml group (torch) is not installed in CI.
+    monkeypatch.setattr(
+        "substantiate.api.composition._embedder", lambda device: object()
+    )
     settings = Settings(
         _env_file=None,
         database_url="postgresql://u:p@localhost/substantiate_test",

@@ -21,8 +21,13 @@ def test_missing_search_key_reports_a_provider_error_without_the_key() -> None:
         _MissingSearchKey().search("tool x json")
 
 
-def test_runner_builds_without_network_or_keys(migrated_engine: Engine) -> None:
-    # CPU: the build must not depend on the GPU being free.
+def test_runner_builds_without_network_or_keys(
+    migrated_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The build never encodes. Stub the embedder: CI has no ml group (torch).
+    monkeypatch.setattr(
+        "substantiate.api.composition._embedder", lambda device: object()
+    )
     settings = Settings(
         database_url="postgresql://u:p@localhost/substantiate_test",
         embedding_device="cpu",

@@ -63,7 +63,6 @@ from substantiate.evaluation.full_run import GAPSET_ITEMS
 from substantiate.evaluation.gapset_adapter import GapSetAdapter
 from substantiate.ingestion.embedding import SentenceTransformerEmbedder
 from substantiate.ingestion.page_store import PageStore
-from substantiate.ingestion.pdf_document import ingest_pdf
 from substantiate.ingestion.pipeline import IngestReport
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.litellm_completer import LiteLLMCompleter
@@ -141,6 +140,9 @@ def ingest_visual_page(
 ) -> IngestReport:
     """One ViDoRe page as a one-page PDF through the production PDF path. Docling
     finds its tables, and each table keeps the page image as its evidence image."""
+    # Imported here: the ml group (Docling, pypdfium2) is optional at import time.
+    from substantiate.ingestion.pdf_document import ingest_pdf
+
     rows = pq.read_table(
         corpus_dir,
         columns=["corpus_id", "image"],
