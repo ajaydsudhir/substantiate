@@ -1,7 +1,7 @@
 """Licence policy for the locked runtime and dev dependencies.
 
 Input is the JSON from `pip-licenses --from=mixed --format=json`, run in an
-environment built from `uv export` (see the `licences` recipe in the justfile).
+environment built from `uv export` (see the `supply-chain` recipe in the justfile).
 
 Rules:
 - A strong copyleft licence (GPL or AGPL, any version) fails the check, unless the
