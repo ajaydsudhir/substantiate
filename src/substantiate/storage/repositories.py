@@ -95,16 +95,6 @@ class EvidenceRepository:
         row = self._session.get(EvidenceRow, evidence_id)
         return evidence_from_row(row) if row else None
 
-    def get_by_hash(self, content_hash: str) -> Evidence | None:
-        """The stored top-level passage with this content hash, if any."""
-        row = self._session.scalar(
-            select(EvidenceRow).where(
-                EvidenceRow.content_hash == content_hash,
-                EvidenceRow.parent_element_id.is_(None),
-            )
-        )
-        return evidence_from_row(row) if row else None
-
     def find_id(self, content_hash: str, parent_element_id: UUID | None) -> UUID | None:
         """Id of the stored row with this hash under this parent (None: top level)."""
         same_parent = (

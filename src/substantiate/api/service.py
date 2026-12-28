@@ -226,11 +226,6 @@ class InvestigationService:
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
-    async def wait_idle(self) -> None:
-        """Wait for every launched run to end. Used by tests and shutdown."""
-        while self._tasks:
-            await asyncio.gather(*list(self._tasks), return_exceptions=True)
-
     async def _execute(
         self,
         investigation_id: UUID,
