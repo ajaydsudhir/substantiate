@@ -175,7 +175,7 @@ jobs:
       # cannot be upgraded away. Accepted risk, to be reviewed when a fix exists:
       #   PYSEC-2026-4403 to 4406 (orjson 3.13.0): reached through ranx, which reads
       #     only this project's own evaluation files.
-      #   CVE-2026-137940 (pillow 13.0.0): reached through gradio and matplotlib; the
+      #   CVE-2026-137940 (pillow 13.0.0): reached through matplotlib; the
       #     crafted-TIFF ImageMath path is not used by this project.
       #   CVE-2026-145808 (transformers 5.24.1): the fix, 5.25.0, needs a newer
       #     huggingface-hub than the lock allows.

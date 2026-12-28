@@ -14,7 +14,7 @@ cp .env.example .env         # then set POSTGRES_* and, optionally, provider key
 just up                      # start Postgres with pgvector and the mlflow database
 just migrate                 # apply database migrations
 just api                     # API on http://127.0.0.1:8000 (needs API_KEYS; see the OpenAPI schema in docs/openapi.json)
-just ui                      # Gradio UI on port 7860; calls the API
+just ui                      # chat frontend at http://127.0.0.1:8000/app/ (served by the API)
 ```
 
 ### Set up your keys

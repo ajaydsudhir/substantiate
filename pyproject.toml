@@ -40,7 +40,6 @@ app = [
     "tenacity>=9.0.0",
     "fastapi>=0.135",
     "uvicorn>=0.35",
-    "gradio>=5.50",
 ]
 dev = [
     "hypothesis>=6.177.1",
@@ -142,7 +141,6 @@ forbidden_modules = [
     "substantiate.retrieval",
     "substantiate.settings",
     "substantiate.storage",
-    "substantiate.ui",
     "substantiate.verification",
 ]
 
@@ -180,7 +178,6 @@ source_modules = [
     "substantiate.retrieval",
     "substantiate.settings",
     "substantiate.storage",
-    "substantiate.ui",
     "substantiate.verification",
 ]
 forbidden_modules = [

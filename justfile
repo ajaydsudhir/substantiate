@@ -30,9 +30,9 @@ migrate:
 api:
     uv run uvicorn substantiate.api.composition:production_app --factory --port 8000
 
-# Run the Gradio UI on port 7860; it calls the API at SUBSTANTIATE_API_URL
+# The chat frontend is served by the API at http://127.0.0.1:8000/app/
 ui:
-    uv run python -m substantiate.ui.app
+    uv run uvicorn substantiate.api.composition:production_app --factory --port 8000
 
 # Regenerate docs/openapi.json after changing the API. CI fails while it is stale.
 openapi:
