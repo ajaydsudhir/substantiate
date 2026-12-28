@@ -42,3 +42,9 @@ button.icon { padding: 0.1rem 0.5rem; font-size: 0.8rem; }
 #trace { font-size: 0.85rem; padding-left: 1.2rem; overflow-wrap: anywhere; }
 @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
 .evidence-item { display: block; margin: 0.2rem 0; }
+.review { margin-top: 0.75rem; padding: 0.6rem 0.75rem; border: 1px solid #e6cf7a; border-radius: 6px; background: #fffbea; }
+.review h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+.review-claim { font-weight: 600; margin: 0.4rem 0; }
+.candidate { border-top: 1px solid var(--line); padding-top: 0.4rem; margin-top: 0.4rem; }
+.candidate blockquote { margin: 0.3rem 0; padding-left: 0.6rem; border-left: 3px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.3rem; }

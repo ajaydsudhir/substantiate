@@ -47,6 +47,17 @@ def test_keys_are_kept_in_session_storage_only() -> None:
     assert "localStorage" not in script
 
 
+def test_review_panel_reads_and_posts_to_the_review_routes() -> None:
+    script = (WEB / "app.js").read_text(encoding="utf-8")
+    page = (WEB / "index.html").read_text(encoding="utf-8")
+
+    assert 'id="review"' in page
+    assert "/review`" in script
+    assert "/decisions`" in script
+    for action in ('"select"', '"drop"', '"search"', '"confirm"'):
+        assert action in script, action
+
+
 def test_page_carries_no_key_value() -> None:
     page = (WEB / "index.html").read_text(encoding="utf-8")
 

@@ -214,7 +214,7 @@ async function finish(investigationId) {
     record = await call(`/v1/investigations/${investigationId}`, { sessionId: session });
     renderStatus(record);
     if (record.status === "awaiting_review") {
-      addMessage("system", "This run is waiting for a review. The review panel comes in a later step.");
+      await showReview(investigationId);
       return;
     }
     if (record.status !== "running") break;
@@ -228,6 +228,118 @@ async function finish(investigationId) {
   const claims = await call(`/v1/investigations/${investigationId}/claims`, { sessionId: session });
   renderClaims(claims);
   await renderTrace(investigationId);
+}
+
+const REASONS = {
+  conflict: "conflicting evidence",
+  stalled: "evidence is not enough yet",
+  before_answer: "review before the answer",
+};
+
+function actionButton(label, onClick) {
+  const button = element("button", label);
+  button.type = "button";
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function claimButtons(investigationId, claimId) {
+  const row = element("div", null, "review-actions");
+  row.appendChild(
+    actionButton("Ask for more", () =>
+      decide(investigationId, [{ type: "search", claim_id: claimId }]),
+    ),
+  );
+  row.appendChild(
+    actionButton("Confirm sufficient", () =>
+      decide(investigationId, [{ type: "confirm", claim_id: claimId }]),
+    ),
+  );
+  return row;
+}
+
+function candidateRow(investigationId, claimId, candidate) {
+  const row = element("div", null, "candidate");
+  row.appendChild(
+    element(
+      "p",
+      `${candidate.relationship_type} · ${candidate.verification_status} · ${candidate.origin || "origin unknown"}`,
+      "note",
+    ),
+  );
+  row.appendChild(element("p", candidate.explanation));
+  row.appendChild(element("blockquote", candidate.excerpt));
+  const actions = element("div", null, "review-actions");
+  actions.appendChild(actionButton("Open", () => showEvidence(candidate.evidence_id)));
+  if (claimId) {
+    actions.appendChild(
+      actionButton("Use", () =>
+        decide(investigationId, [
+          { type: "select", claim_id: claimId, evidence_id: candidate.evidence_id },
+        ]),
+      ),
+    );
+    actions.appendChild(
+      actionButton("Drop", () =>
+        decide(investigationId, [
+          { type: "drop", claim_id: claimId, evidence_id: candidate.evidence_id },
+        ]),
+      ),
+    );
+  }
+  row.appendChild(actions);
+  return row;
+}
+
+// Shows the decision the run waits for. Each button sends one action with the
+// session's access key; the server checks it against the pending request.
+async function showReview(investigationId) {
+  const panel = $("review");
+  panel.hidden = false;
+  let review;
+  try {
+    review = await call(`/v1/investigations/${investigationId}/review`, { sessionId: session });
+  } catch (error) {
+    panel.replaceChildren(element("p", error.message, "error"));
+    return;
+  }
+  panel.replaceChildren(
+    element("h3", `Review: ${REASONS[review.reason] || review.reason}`),
+  );
+  if (review.claim_text) {
+    panel.appendChild(element("p", review.claim_text, "review-claim"));
+    for (const candidate of review.candidates) {
+      panel.appendChild(candidateRow(investigationId, review.claim_id, candidate));
+    }
+    panel.appendChild(claimButtons(investigationId, review.claim_id));
+  } else {
+    for (const claim of review.claims) {
+      panel.appendChild(element("p", claim.text, "review-claim"));
+      panel.appendChild(claimButtons(investigationId, claim.id));
+    }
+  }
+}
+
+async function decide(investigationId, actions) {
+  setBusy(true);
+  try {
+    const body = { actions };
+    const keys = providerKeys();
+    if (Object.keys(keys).length) body.keys = keys;
+    await call(`/v1/investigations/${investigationId}/decisions`, {
+      method: "POST",
+      body,
+      sessionId: session,
+    });
+    $("review").hidden = true;
+    $("review").replaceChildren();
+    addMessage("system", "Decision sent. The run continues.");
+    await finish(investigationId);
+  } catch (error) {
+    addMessage("error", error.message);
+  } finally {
+    setBusy(false);
+  }
 }
 
 async function ask(event) {
