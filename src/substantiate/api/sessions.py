@@ -1,33 +1,54 @@
-"""Session routes. Closing a session purges its investigations, nothing else."""
+"""Session routes. Closing a session purges its investigations, nothing else.
+
+In replay mode (step 266) there is one fixed session. Opening it stores nothing, and
+closing it changes nothing: it purges no investigation, because there are none to purge.
+"""
 
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Request, status
+from sqlalchemy import Engine
+from sqlalchemy.orm import Session
 
-from substantiate.api.deps import DbSession, Now
+from substantiate.api.deps import Now
+from substantiate.api.replay import REPLAY_SESSION_ID
 from substantiate.api.schemas import SessionClosedOut, SessionOut
 from substantiate.storage.session_repository import SessionBusy, SessionRepository
 
 router = APIRouter(tags=["sessions"])
 
 
+def _engine_of(request: Request) -> Engine:
+    engine: Engine | None = request.app.state.engine
+    if engine is None:
+        raise HTTPException(status_code=503, detail="database is not configured")
+    return engine
+
+
 @router.post("/sessions", status_code=status.HTTP_201_CREATED)
-def create_session(db: DbSession, now: Now) -> SessionOut:
-    record = SessionRepository(db).open_session(uuid4(), now)
-    # Commit before returning: the client may ask about this session at once.
-    db.commit()
+def create_session(request: Request, now: Now) -> SessionOut:
+    replay = request.app.state.replay
+    if replay is not None:
+        return SessionOut.of(replay.open_session(now))
+    with Session(_engine_of(request)) as db:
+        record = SessionRepository(db).open_session(uuid4(), now)
+        # Commit before returning: the client may ask about this session at once.
+        db.commit()
     return SessionOut.of(record)
 
 
 @router.delete("/sessions/{session_id}")
 def close_session(
     session_id: UUID,
-    db: DbSession,
     now: Now,
     request: Request,
 ) -> SessionClosedOut:
-    repo = SessionRepository(db)
-    with request.app.state.admission:
+    if request.app.state.replay is not None:
+        if session_id != REPLAY_SESSION_ID:
+            raise HTTPException(status_code=404, detail="session not found")
+        return SessionClosedOut(id=session_id, status="closed", purged_investigations=0)
+    with request.app.state.admission, Session(_engine_of(request)) as db:
+        repo = SessionRepository(db)
         if repo.get_session(session_id) is None:
             raise HTTPException(status_code=404, detail="session not found")
         try:

@@ -34,6 +34,11 @@ api:
 ui:
     uv run uvicorn substantiate.api.composition:production_app --factory --port 8000
 
+# Read-only replay of recorded investigations (ADR 0019): no database, no model calls.
+# Reads recordings from REPLAY_DIR (default ./replay). Chat frontend at /app/.
+replay:
+    uv run uvicorn substantiate.api.composition:replay_app --factory --port 8001
+
 # Regenerate docs/openapi.json after changing the API. CI fails while it is stale.
 openapi:
     uv run python -m substantiate.api.openapi

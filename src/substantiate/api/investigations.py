@@ -8,10 +8,10 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from fastapi.sse import EventSourceResponse, ServerSentEvent
-from sqlalchemy import Engine
-from sqlalchemy.orm import Session
 
-from substantiate.api.deps import DbSession, Now
+from substantiate.api.deps import Now
+from substantiate.api.read_port import ReadPort, Reads, ReadStore, store_of
+from substantiate.api.replay import NotRecorded, ReplaySessionUnknown, ReplayStore
 from substantiate.api.schemas import (
     EXCERPT_CHARS,
     AnswerClaimOut,
@@ -34,13 +34,11 @@ from substantiate.api.service import (
     NotAwaitingReview,
     SessionClosed,
     SessionNotFound,
-    pending_state,
 )
 from substantiate.domain.investigation import InvestigationRecord
 from substantiate.orchestration.decisions import DecisionRefused
 from substantiate.orchestration.state import question_ids
-from substantiate.storage.session_repository import SessionRepository
-from substantiate.storage.views import EvidenceView, evidence_view
+from substantiate.storage.views import EvidenceView
 from substantiate.verification.citation import SUPPORTING
 
 router = APIRouter(tags=["investigations"])
@@ -59,16 +57,29 @@ def get_service(request: Request) -> InvestigationService:
     return service
 
 
-Service = Annotated[InvestigationService, Depends(get_service)]
+def _replay_ask(replay: ReplayStore, session_id: UUID, query: str) -> AskOut:
+    """Replay mode: the question must be a recorded one. Nothing runs."""
+    try:
+        investigation_id = replay.ask(session_id, query)
+    except ReplaySessionUnknown as error:
+        raise HTTPException(status_code=404, detail="session not found") from error
+    except NotRecorded as error:
+        raise HTTPException(
+            status_code=404, detail="this question is not in the replay set"
+        ) from error
+    return AskOut(
+        investigation_id=investigation_id, session_id=session_id, status="running"
+    )
 
 
 @router.post("/sessions/{session_id}/ask", status_code=status.HTTP_202_ACCEPTED)
-async def ask(
-    session_id: UUID, body: AskIn, now: Now, service: Service, request: Request
-) -> AskOut:
+async def ask(session_id: UUID, body: AskIn, now: Now, request: Request) -> AskOut:
     if request.app.state.kill_switch:
         # Checked first: while the switch is on, no question starts a run.
         raise HTTPException(status_code=503, detail="investigations are paused")
+    if request.app.state.replay is not None:
+        return _replay_ask(request.app.state.replay, session_id, body.query)
+    service = get_service(request)
     try:
         investigation_id = await asyncio.to_thread(
             service.accept, session_id, body.query, now
@@ -96,16 +107,9 @@ async def ask(
     )
 
 
-def _read(engine: Engine, investigation_id: UUID) -> InvestigationRecord | None:
-    with Session(engine) as db:
-        return SessionRepository(db).get_record(investigation_id)
-
-
-def _engine_of(request: Request) -> Engine:
-    engine: Engine | None = request.app.state.engine
-    if engine is None:
-        raise HTTPException(status_code=503, detail="database is not configured")
-    return engine
+def _read(store: ReadStore, investigation_id: UUID) -> InvestigationRecord | None:
+    with store.open() as port:
+        return port.record(investigation_id)
 
 
 def require_investigation(
@@ -118,7 +122,7 @@ def require_investigation(
     The caller must name the session the investigation belongs to. Any other session
     gets the same 404 as a missing investigation, so ids cannot be probed.
     """
-    record = _read(_engine_of(request), investigation_id)
+    record = _read(store_of(request), investigation_id)
     if record is None or record.investigation.session_id != session_id:
         raise HTTPException(status_code=404, detail="investigation not found")
     return record
@@ -129,11 +133,11 @@ Found = Annotated[InvestigationRecord, Depends(require_investigation)]
 
 @router.get("/investigations/{investigation_id}")
 def get_investigation(
-    record: Found, request: Request, db: DbSession
+    record: Found, request: Request, reads: Reads
 ) -> InvestigationDetailOut:
     cap: Decimal | None = request.app.state.cost_cap_usd
     base = InvestigationOut.of(record, cost_cap_usd=cap)
-    claims = _answer_claims(db, record)
+    claims = _answer_claims(reads, record)
     by_id = {claim.id: claim for claim in claims}
     sentences = [
         AnswerSentenceOut(claim_id=claim_id, text=by_id[claim_id].text)
@@ -144,9 +148,9 @@ def get_investigation(
     )
 
 
-def _answer_claims(db: Session, record: InvestigationRecord) -> list[AnswerClaimOut]:
+def _answer_claims(port: ReadPort, record: InvestigationRecord) -> list[AnswerClaimOut]:
     """Each claim with its supporting passages. Evidence is read once per passage."""
-    pairs = SessionRepository(db).list_claims(record.investigation.id)
+    pairs = port.claims(record.investigation.id)
     views: dict[UUID, EvidenceView] = {}
     for _, verdicts in pairs:
         for verdict in verdicts:
@@ -154,24 +158,24 @@ def _answer_claims(db: Session, record: InvestigationRecord) -> list[AnswerClaim
                 continue
             if verdict.evidence_id in views:
                 continue
-            view = evidence_view(db, verdict.evidence_id)
+            view = port.evidence(verdict.evidence_id)
             if view is not None:
                 views[verdict.evidence_id] = view
     return [AnswerClaimOut.of(claim, verdicts, views) for claim, verdicts in pairs]
 
 
 @router.get("/investigations/{investigation_id}/review")
-def get_review(record: Found, db: DbSession) -> ReviewOut:
+def get_review(record: Found, reads: Reads) -> ReviewOut:
     """The decision the run waits for: the claim, and each candidate passage with its
     verifier label. 404 when the run is not waiting."""
-    state = pending_state(SessionRepository(db), record.investigation.id)
+    state = reads.pending_state(record.investigation.id)
     request = state.get("review_request") if state is not None else None
     if state is None or request is None:
         raise HTTPException(status_code=404, detail="no review is pending")
     questions = question_ids(state)
     candidates = []
     for candidate in request.candidates:
-        view = evidence_view(db, candidate.evidence_id)
+        view = reads.evidence(candidate.evidence_id)
         candidates.append(
             CandidateOut(
                 evidence_id=candidate.evidence_id,
@@ -209,13 +213,15 @@ async def decide(
     record: Found,
     body: DecisionIn,
     now: Now,
-    service: Service,
     request: Request,
 ) -> DecisionOut:
     """Apply a person's decisions to a waiting run and resume it. Refused decisions
-    change nothing."""
+    change nothing. Replay holds finished runs only, so it refuses every decision."""
+    if request.app.state.replay is not None:
+        raise HTTPException(status_code=409, detail="replay is read-only")
     if request.app.state.kill_switch:
         raise HTTPException(status_code=503, detail="investigations are paused")
+    service = get_service(request)
     investigation_id = record.investigation.id
     session_id = record.investigation.session_id
     try:
@@ -260,7 +266,7 @@ def _progress(record: InvestigationRecord) -> dict[str, object]:
 async def follow(record: Found, request: Request) -> AsyncGenerator[ServerSentEvent]:
     """Server-sent progress: one event per change, then `done` at the end."""
     investigation_id = record.investigation.id
-    engine = _engine_of(request)
+    store = store_of(request)
     loop = asyncio.get_running_loop()
     deadline = loop.time() + MAX_STREAM_SECONDS
     last: dict[str, object] | None = None
@@ -277,7 +283,7 @@ async def follow(record: Found, request: Request) -> AsyncGenerator[ServerSentEv
             yield ServerSentEvent(data=current, event="timeout")
             return
         await asyncio.sleep(POLL_SECONDS)
-        fresh = await asyncio.to_thread(_read, engine, investigation_id)
+        fresh = await asyncio.to_thread(_read, store, investigation_id)
         if fresh is None:
             return
         record = fresh

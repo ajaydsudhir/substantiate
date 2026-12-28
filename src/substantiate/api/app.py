@@ -18,7 +18,9 @@ from sqlalchemy import Engine
 from substantiate.api.deps import utc_now
 from substantiate.api.export import router as export_router
 from substantiate.api.investigations import router as investigations_router
+from substantiate.api.read_port import ReadStore, SqlReadStore
 from substantiate.api.reading import router as reading_router
+from substantiate.api.replay import ReplayStore
 from substantiate.api.security import (
     AUTH_FAILURES_PER_MINUTE,
     BodySizeLimit,
@@ -78,8 +80,12 @@ def create_app(
     kill_switch: bool = False,
     review_search_limit: int = 2,
     api_docs: bool = False,
+    store: ReadStore | None = None,
+    replay: ReplayStore | None = None,
 ) -> FastAPI:
-    """Without an engine, routes that need the database answer 503.
+    """Without an engine, routes that need the database answer 503. `store` defaults to
+    the SQL store on `engine`. With `replay`, the app serves recorded investigations
+    only: asks, sessions and decisions follow the replay rules (step 266).
 
     Without a runner, asking a question answers 503. Without a page store, page
     images answer 404. With `kill_switch`, asking answers 503 and no run starts.
@@ -99,6 +105,10 @@ def create_app(
         openapi_url="/openapi.json" if docs_on else None,
     )
     app.state.engine = engine
+    app.state.replay = replay
+    if store is None and engine is not None:
+        store = SqlReadStore(engine)
+    app.state.store = store
     app.state.clock = utc_now
     app.state.page_store = page_store
     app.state.api_keys = frozenset(api_keys)

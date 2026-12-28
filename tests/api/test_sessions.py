@@ -90,17 +90,28 @@ def test_session_routes_need_a_database() -> None:
     assert response.status_code == 503
 
 
-def test_create_session_commits_before_it_returns() -> None:
+def test_create_session_commits_before_it_returns(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # The DB dependency commits after the response is sent, so a client can ask
     # about the new session before the row is visible. The route must commit itself.
+    from types import SimpleNamespace
+    from typing import cast
     from unittest.mock import MagicMock
 
+    from fastapi import Request
     from sqlalchemy.orm import Session as OrmSession
 
-    from substantiate.api.sessions import create_session
+    from substantiate.api import sessions
 
     db = MagicMock(spec=OrmSession)
-    create_session(db, NOW)
+    db.__enter__.return_value = db
+    monkeypatch.setattr(sessions, "Session", lambda engine: db)
+    request = SimpleNamespace(
+        app=SimpleNamespace(state=SimpleNamespace(engine=object(), replay=None))
+    )
+
+    sessions.create_session(cast(Request, request), NOW)
 
     db.commit.assert_called_once()
 

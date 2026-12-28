@@ -1513,7 +1513,7 @@
     },
     "/v1/investigations/{investigation_id}/decisions": {
       "post": {
-        "description": "Apply a person's decisions to a waiting run and resume it. Refused decisions\nchange nothing.",
+        "description": "Apply a person's decisions to a waiting run and resume it. Refused decisions\nchange nothing. Replay holds finished runs only, so it refuses every decision.",
         "operationId": "decide_v1_investigations__investigation_id__decisions_post",
         "parameters": [
           {

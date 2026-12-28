@@ -29,6 +29,7 @@ from substantiate.agents.web import web_worker
 from substantiate.agents.web_images import PNG_TYPE, WebImages, make_image_ingest
 from substantiate.agents.web_ingest import make_web_ingest
 from substantiate.api.app import create_app
+from substantiate.api.replay import ReplaySettings, ReplayStore
 from substantiate.api.service import RunInvestigation
 from substantiate.domain.budget import Limits
 from substantiate.domain.enums import Modality, SourceType
@@ -502,4 +503,18 @@ def production_app() -> FastAPI:
         kill_switch=settings.kill_switch,
         review_search_limit=settings.review_search_limit,
         api_docs=settings.api_docs,
+    )
+
+
+def replay_app() -> FastAPI:
+    """Factory for `uvicorn substantiate.api.composition:replay_app --factory`: the
+    read-only replay (step 266). Builds no database engine, no model client and no
+    search provider. Public: it holds no keys and spends nothing."""
+    settings = ReplaySettings()
+    store = ReplayStore.from_folder(settings.replay_dir / "investigations")
+    return create_app(
+        None,
+        page_store=PageStore(settings.replay_dir / "pages"),
+        store=store,
+        replay=store,
     )

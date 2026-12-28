@@ -11,10 +11,9 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
 
-from substantiate.api.deps import DbSession
 from substantiate.api.investigations import Found
+from substantiate.api.read_port import ReadPort, Reads
 from substantiate.api.schemas import (
     ClaimOut,
     EvidenceOut,
@@ -22,8 +21,7 @@ from substantiate.api.schemas import (
     TraceEventOut,
 )
 from substantiate.domain.investigation import InvestigationRecord
-from substantiate.storage.session_repository import SessionRepository
-from substantiate.storage.views import EvidenceView, evidence_view
+from substantiate.storage.views import EvidenceView
 
 router = APIRouter(tags=["export"])
 EXCERPT_CHARS = 240
@@ -37,22 +35,21 @@ class ExportOut(BaseModel):
 
 
 def build_export(
-    db: Session, record: InvestigationRecord, cost_cap_usd: Decimal | None
+    port: ReadPort, record: InvestigationRecord, cost_cap_usd: Decimal | None
 ) -> tuple[ExportOut, list[EvidenceView]]:
-    repo = SessionRepository(db)
-    claims = repo.list_claims(record.investigation.id)
+    claims = port.claims(record.investigation.id)
     views: dict[UUID, EvidenceView] = {}
     for _, verdicts in claims:
         for verdict in verdicts:
             if verdict.evidence_id not in views:
-                view = evidence_view(db, verdict.evidence_id)
+                view = port.evidence(verdict.evidence_id)
                 if view is not None:
                     views[verdict.evidence_id] = view
     ordered = list(views.values())
     export = ExportOut(
         investigation=InvestigationOut.of(record, cost_cap_usd=cost_cap_usd),
         claims=[ClaimOut.of(claim, verdicts) for claim, verdicts in claims],
-        trace=[TraceEventOut.of(e) for e in repo.list_trace(record.investigation.id)],
+        trace=[TraceEventOut.of(e) for e in port.trace(record.investigation.id)],
         evidence=[EvidenceOut.of(view, has_image=False) for view in ordered],
     )
     return export, ordered
@@ -103,12 +100,12 @@ def render_markdown(export: ExportOut, views: list[EvidenceView]) -> str:
 @router.get("/investigations/{investigation_id}/export", response_model=None)
 def export(
     record: Found,
-    db: DbSession,
+    reads: Reads,
     request: Request,
     format: Literal["json", "markdown"] = Query(default="json"),  # noqa: A002
 ) -> ExportOut | PlainTextResponse:
     cap: Decimal | None = request.app.state.cost_cap_usd
-    body, views = build_export(db, record, cap)
+    body, views = build_export(reads, record, cap)
     if format == "markdown":
         return PlainTextResponse(
             render_markdown(body, views), media_type="text/markdown"

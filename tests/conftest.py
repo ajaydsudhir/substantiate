@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
 from substantiate.api.composition import evidence_loader
+from substantiate.api.recording import RecordedInvestigation
 from substantiate.api.service import RunInvestigation
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.enums import Modality, SourceType
@@ -275,3 +276,35 @@ def stored(
         migrated_engine, "doi:10.1000/tool-x-docs", MANUAL, 7
     )
     return paper, manual
+
+
+@pytest.fixture
+def recorded(
+    migrated_engine: Engine, stored: tuple[UUID, UUID], stored_pipeline: SimpleNamespace
+) -> RecordedInvestigation:
+    """A real finished run of the tool X question, snapshotted through the read port
+    (step 266). The model is scripted and the evidence stored, so nothing is paid."""
+    from fastapi.testclient import TestClient
+
+    from substantiate.api import recording
+    from substantiate.api.app import create_app
+    from substantiate.api.investigations import SESSION_HEADER
+    from substantiate.api.read_port import SqlReadStore
+
+    question = "does tool X support JSON output"
+    app = create_app(
+        migrated_engine, runner=stored_pipeline.runner(migrated_engine, stored)
+    )
+    with TestClient(app) as client:
+        session_id = client.post("/v1/sessions").json()["id"]
+        asked = client.post(f"/v1/sessions/{session_id}/ask", json={"query": question})
+        assert asked.status_code == 202
+        investigation_id = asked.json()["investigation_id"]
+        with client.stream(
+            "GET",
+            f"/v1/investigations/{investigation_id}/events",
+            headers={SESSION_HEADER: session_id},
+        ) as stream:
+            assert "event: done" in stream.read().decode()
+    with SqlReadStore(migrated_engine).open() as port:
+        return recording.write_recording(port, UUID(investigation_id))

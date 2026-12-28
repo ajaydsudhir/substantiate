@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 from websockets.sync.client import connect
 
 from substantiate.api.app import create_app
+from substantiate.api.recording import RecordedInvestigation
 from substantiate.domain.enums import Modality, SourceType
 from substantiate.domain.evidence import (
     BoundingBox,
@@ -362,3 +363,65 @@ def test_review_panel_shows_a_pause_and_takes_a_selection_then_a_confirmation(
     panel_hidden = page.run("document.getElementById('review').hidden")
     assert panel_hidden is True
     assert trace >= 1
+
+
+@pytest.fixture
+def replay_served(
+    recorded: RecordedInvestigation, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[str]:
+    """The read-only replay app (step 266) serving one recording on a local port."""
+    from substantiate.api import composition, recording
+
+    folder = tmp_path / "replay"
+    recording.save(recorded, folder / "investigations" / "tool-x.json")
+    monkeypatch.setenv("REPLAY_DIR", str(folder))
+    port = _free_port()
+    server = uvicorn.Server(
+        uvicorn.Config(
+            composition.replay_app(), host="127.0.0.1", port=port, log_level="warning"
+        )
+    )
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    for _ in range(100):
+        if server.started:
+            break
+        time.sleep(0.05)
+    yield f"http://127.0.0.1:{port}"
+    server.should_exit = True
+    thread.join(timeout=10)
+
+
+def test_replay_page_shows_the_recorded_answer_and_its_evidence(
+    replay_served: str, page: Page
+) -> None:
+    """Step 266: no key, no database, no model. The page answers from the recording."""
+    page.call("Page.enable")
+    page.call("Runtime.enable")
+    page.call("Page.navigate", url=f"{replay_served}/app/")
+    page.wait_for(
+        "document.readyState === 'complete' && !!document.getElementById('ask')"
+    )
+    page.run(
+        "document.getElementById('question').value = 'does tool X support JSON output';"
+        "document.getElementById('ask').click();"
+    )
+    page.wait_for(
+        "['answered','failed'].includes(document.getElementById('status-value').textContent)"
+    )
+    status = page.run("document.getElementById('status-value').textContent")
+    answer = page.run(
+        "document.querySelector('#chat .message.answer')?.textContent || ''"
+    )
+    claims = page.run("document.querySelectorAll('#claims li.claim').length")
+    page.run("document.querySelector('button.icon').click();")
+    page.wait_for("document.querySelectorAll('#evidence .evidence-item').length > 0")
+    page.run("document.querySelector('#evidence .evidence-item').click();")
+    page.wait_for("!!document.querySelector('#evidence blockquote')")
+    evidence_text = page.run(
+        "document.querySelector('#evidence blockquote').textContent"
+    )
+    assert status == "answered"
+    assert "Tool X supports JSON output." in answer
+    assert claims >= 1
+    assert "JSON" in evidence_text
