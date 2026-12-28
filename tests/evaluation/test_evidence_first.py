@@ -9,7 +9,12 @@ from typing import cast
 from uuid import uuid4
 
 from substantiate.domain.budget import Budget, Limits
-from substantiate.domain.enums import RelationshipType, VerificationStatus
+from substantiate.domain.enums import (
+    Modality,
+    RelationshipType,
+    SourceType,
+    VerificationStatus,
+)
 from substantiate.domain.investigation import Stage
 from substantiate.evaluation import evidence_first as ef
 from substantiate.evaluation.dataset import Question
@@ -300,3 +305,68 @@ def test_malformed_reply_is_recorded_as_error_and_the_run_continues(
     assert record["status"] == "error"
     assert record["gold_status"] == "limited"
     assert "schema" in record["error"]
+
+
+def test_token_f1_ignores_case_punctuation_and_articles() -> None:
+    assert ef.token_f1("The Eiffel Tower!", "eiffel tower") == 1.0
+
+
+def test_token_f1_partial_overlap_and_no_overlap() -> None:
+    # prediction 3 tokens, gold 2 tokens, 2 common: P=2/3, R=1, F1=0.8
+    assert round(ef.token_f1("paris is big", "paris big"), 3) == 0.8
+    assert ef.token_f1("london", "paris") == 0.0
+
+
+def test_token_f1_empty_prediction_scores_zero() -> None:
+    assert ef.token_f1("", "paris") == 0.0
+
+
+def test_hotpotqa_corpus_keeps_gold_and_distractor_paragraphs_once(tmp_path) -> None:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    context_type = pa.struct(
+        [
+            ("title", pa.list_(pa.string())),
+            ("sentences", pa.list_(pa.list_(pa.string()))),
+        ]
+    )
+    rows = [
+        {
+            "id": "q1",
+            "context": {
+                "title": ["Paris", "Lyon"],
+                "sentences": [["Paris is in France."], ["Lyon is a city."]],
+            },
+        },
+        {
+            "id": "q2",
+            "context": {
+                "title": ["Paris", "Nice"],
+                "sentences": [["Paris is in France."], ["Nice is on the coast."]],
+            },
+        },
+        {  # not selected: must not enter the corpus
+            "id": "q3",
+            "context": {"title": ["Rome"], "sentences": [["Rome is old."]]},
+        },
+    ]
+    folder = tmp_path / "distractor" / "validation"
+    folder.mkdir(parents=True)
+    pq.write_table(
+        pa.Table.from_pylist(
+            rows, schema=pa.schema([("id", pa.string()), ("context", context_type)])
+        ),
+        folder / "0000.parquet",
+    )
+    questions = [
+        Question(id="q1", dataset="hotpotqa", text="Where is Paris?"),
+        Question(id="q2", dataset="hotpotqa", text="Is Nice coastal?"),
+    ]
+
+    items = ef.build_corpus_hotpotqa(questions, root=tmp_path)
+
+    origins = sorted(item.facts.origin for item in items)
+    assert origins == ["hotpotqa:Lyon", "hotpotqa:Nice", "hotpotqa:Paris"]
+    assert all(item.facts.source_type == SourceType.WIKI_ARTICLE for item in items)
+    assert all(item.evidence.modality == Modality.TEXT for item in items)

@@ -1,0 +1,348 @@
+{
+  "format_version": 1,
+  "record": {
+    "investigation": {
+      "id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "session_id": "8d38e112-c921-44e5-bc91-770d56470e92",
+      "query": "Do dense retrievers beat BM25 zero-shot on new, out-of-domain retrieval datasets without tuning?",
+      "query_type": null,
+      "status": "answered",
+      "created_at": "2026-12-28T12:23:48.399033Z"
+    },
+    "stage": "answer",
+    "steps": 15,
+    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nOn the BEIR benchmark of diverse retrieval datasets, dense retrieval models often underperform other approaches, while BM25 is a robust baseline, so dense retrievers do not generally beat BM25 zero-shot on new out-of-domain datasets without tuning.\n\nGaps:\n- 43e43ef6-4b6f-4464-8262-4b36cfce08e3: needs 2 independent sources, has 1",
+    "answer_status": "outdated",
+    "gaps": [],
+    "answer_claim_ids": [
+      "43e43ef6-4b6f-4464-8262-4b36cfce08e3"
+    ],
+    "answer_confidence": "medium",
+    "spent_usd": "0.001391",
+    "failure": null,
+    "review_pending": false
+  },
+  "claims": [
+    {
+      "claim": {
+        "id": "43e43ef6-4b6f-4464-8262-4b36cfce08e3",
+        "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+        "text": "On BEIR’s diverse retrieval datasets, dense retrieval models often underperform other approaches, while BM25 is a robust baseline.",
+        "claim_type": "comparison",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text"
+          ],
+          "min_independent_sources": 2
+        },
+        "verification_status": "supported"
+      },
+      "relationships": [
+        {
+          "claim_id": "43e43ef6-4b6f-4464-8262-4b36cfce08e3",
+          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
+          "relationship_type": "contextualizes",
+          "explanation": "The evidence gives background on retrieval-augmented generation, saying “Retrieval-Augmented Generation (RAG) ... augments LMs with retrieval of relevant knowledge.” It does not discuss BEIR, dense retrieval models, or BM25.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "43e43ef6-4b6f-4464-8262-4b36cfce08e3",
+          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses language models’ use of long input contexts, stating that “performance can degrade significantly when changing the position of relevant information.” It does not address BEIR datasets, dense retrieval, or BM25.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "43e43ef6-4b6f-4464-8262-4b36cfce08e3",
+          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses RAG on knowledge-intensive NLP tasks, stating it “set[s] the state-of-the-art on three open domain QA tasks.” It does not compare retrieval approaches on BEIR or discuss BM25.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "43e43ef6-4b6f-4464-8262-4b36cfce08e3",
+          "evidence_id": "75813df2-e553-51e5-b602-6268f3e9a37d",
+          "relationship_type": "supports",
+          "explanation": "The evidence directly states that “BM25 is a robust baseline” and that “dense and sparse-retrieval models…often underperform other approaches” on the BEIR benchmark.",
+          "verification_method": "model",
+          "verification_status": "supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "43e43ef6-4b6f-4464-8262-4b36cfce08e3",
+          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses whether LLMs use sufficient context in RAG, stating that “larger models ... excel at answering queries when the context is sufficient.” It does not discuss BEIR datasets, dense retrieval performance, or BM25.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        }
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "id": "341055aa-6da5-4e0d-af2c-424bcb76aaf1",
+      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "sequence": 0,
+      "stage": "interpret",
+      "decision": {
+        "query_type": "comparison"
+      },
+      "cost_usd": "0.000060"
+    },
+    {
+      "id": "64f17e58-1054-457d-ae9c-cfff932c3e11",
+      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "sequence": 1,
+      "stage": "decompose",
+      "decision": {
+        "claims": 1
+      },
+      "cost_usd": "0.000219"
+    },
+    {
+      "id": "81db9c2f-8689-4228-9c95-837b1c78bd21",
+      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "sequence": 2,
+      "stage": "plan",
+      "decision": {
+        "round": 1,
+        "open_claims": [
+          "59bc05a8-3358-4617-8fd4-7e67d8c7010b"
+        ]
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "7a805c00-3b08-4828-bdb0-16a4d7492efd",
+      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "sequence": 3,
+      "stage": "verify",
+      "decision": {
+        "gaps": 0,
+        "verified": 0
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "7d1aef24-c154-453d-adfb-1e1750bfb2a5",
+      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "sequence": 4,
+      "stage": "extract",
+      "decision": {
+        "gaps": 0,
+        "claims": 1,
+        "questions": 1
+      },
+      "cost_usd": "0.000960"
+    },
+    {
+      "id": "8b5543e5-6fce-4d43-a9cf-d48d2c9a4c84",
+      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "sequence": 5,
+      "stage": "assess",
+      "decision": {
+        "gaps": 1,
+        "outcome": "continue"
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "7bbcc2ba-a933-45b5-b0b2-d44aa9898a7a",
+      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "sequence": 6,
+      "stage": "refresh",
+      "decision": {
+        "claims": [
+          "43e43ef6-4b6f-4464-8262-4b36cfce08e3"
+        ],
+        "searched": true
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "13266752-85aa-43d1-bf2a-6aada2aa967d",
+      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "sequence": 7,
+      "stage": "verify",
+      "decision": {
+        "gaps": 0,
+        "verified": 0
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "7a31f928-4d1b-4037-9ba7-edd110472ddf",
+      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "sequence": 8,
+      "stage": "assess",
+      "decision": {
+        "gaps": 1,
+        "outcome": "stalled"
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "20422398-35de-4645-a53a-7097a7eb4db0",
+      "investigation_id": "33cdc3ff-4183-44d2-8681-55d8c3f7b1e9",
+      "sequence": 9,
+      "stage": "answer",
+      "decision": {
+        "gaps": 1,
+        "status": "outdated",
+        "drafted": true,
+        "sentences": 1,
+        "citations_ok": true
+      },
+      "cost_usd": "0.000000"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence": {
+        "id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
+        "source_id": "b2ebad44-cda5-548c-98c6-084d317748ee",
+        "parent_element_id": null,
+        "content": "Despite their remarkable capabilities, large language models (LLMs) often produce responses containing factual inaccuracies due to their sole reliance on the parametric knowledge they encapsulate. Retrieval-Augmented Generation (RAG), an ad hoc approach that augments LMs with retrieval of relevant knowledge, decreases such issues. However, indiscriminately retrieving and incorporating a fixed number of retrieved passages, regardless of whether retrieval is necessary, or passages are relevant, diminishes LM versatility or can lead to unhelpful response generation. We introduce a new framework called Self-Reflective Retrieval-Augmented Generation (Self-RAG) that enhances an LM's quality and factuality through retrieval and self-reflection. Our framework trains a single arbitrary LM that adaptively retrieves passages on-demand, and generates and reflects on retrieved passages and its own generations using special tokens, called reflection tokens. Generating reflection tokens makes the LM controllable during the inference phase, enabling it to tailor its behavior to diverse task requirements. Experiments show that Self-RAG (7B and 13B parameters) significantly outperforms state-of-the-art LLMs and retrieval-augmented models on a diverse set of tasks. Specifically, Self-RAG outperforms ChatGPT and retrieval-augmented Llama2-chat on Open-domain QA, reasoning and fact verification tasks, and it shows significant gains in improving factuality and citation accuracy for long-form generations relative to these models.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "814a0385136a61001126f1bf731b56ffa68fd09e048d30a5d9272706cfdc64c4"
+      },
+      "source": {
+        "id": "b2ebad44-cda5-548c-98c6-084d317748ee",
+        "origin": "https://arxiv.org/abs/2310.11511",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-10-17",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "0ff12d21-9a70-5337-b924-b044772372ee",
+        "source_id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
+        "parent_element_id": null,
+        "content": "While recent language models have the ability to take long contexts as input, relatively little is known about how well they use longer context. We analyze the performance of language models on two tasks that require identifying relevant information in their input contexts: multi-document question answering and key-value retrieval. We find that performance can degrade significantly when changing the position of relevant information, indicating that current language models do not robustly make use of information in long input contexts. In particular, we observe that performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts, even for explicitly long-context models. Our analysis provides a better understanding of how language models use their input context and provides new evaluation protocols for future long-context language models.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "9597f645fa2ed241ae31cd867771e71ea15ede9d498117e1d1b409403c10aa88"
+      },
+      "source": {
+        "id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
+        "origin": "https://arxiv.org/abs/2307.03172",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-07-06",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "299d7068-9277-587f-abc0-3403f7f769a6",
+        "source_id": "cf1b9aef-c083-5553-97ea-9992e371f531",
+        "parent_element_id": null,
+        "content": "Large pre-trained language models have been shown to store factual knowledge in their parameters, and achieve state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures. Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems. Pre-trained models with a differentiable access mechanism to explicit non-parametric memory can overcome this issue, but have so far been only investigated for extractive downstream tasks. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) -- models which combine pre-trained parametric and non-parametric memory for language generation. We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever. We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, the other can use different passages per token. We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures. For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "766b22c091b5e3c8cdd736cd8c8d1529a5abe2f4895f6bd8f01df31f93851d55"
+      },
+      "source": {
+        "id": "cf1b9aef-c083-5553-97ea-9992e371f531",
+        "origin": "https://arxiv.org/abs/2005.11401",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2020-05-22",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "75813df2-e553-51e5-b602-6268f3e9a37d",
+        "source_id": "10298f8f-ab98-5267-b9fb-ced467ef1d7f",
+        "parent_element_id": null,
+        "content": "Existing neural information retrieval (IR) models have often been studied in homogeneous and narrow settings, which has considerably limited insights into their out-of-distribution (OOD) generalization capabilities. To address this, and to facilitate researchers to broadly evaluate the effectiveness of their models, we introduce Benchmarking-IR (BEIR), a robust and heterogeneous evaluation benchmark for information retrieval. We leverage a careful selection of 18 publicly available datasets from diverse text retrieval tasks and domains and evaluate 10 state-of-the-art retrieval systems including lexical, sparse, dense, late-interaction and re-ranking architectures on the BEIR benchmark. Our results show BM25 is a robust baseline and re-ranking and late-interaction-based models on average achieve the best zero-shot performances, however, at high computational costs. In contrast, dense and sparse-retrieval models are computationally more efficient but often underperform other approaches, highlighting the considerable room for improvement in their generalization capabilities. We hope this framework allows us to better evaluate and understand existing retrieval systems, and contributes to accelerating progress towards better robust and generalizable systems in the future. BEIR is publicly available at this https URL.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "42042f9170192744434569d6330ad1641fad51e3ce96957b2e5617922ef44115"
+      },
+      "source": {
+        "id": "10298f8f-ab98-5267-b9fb-ced467ef1d7f",
+        "origin": "https://arxiv.org/abs/2104.08663",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2021-04-17",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
+        "source_id": "1146b611-c23b-5202-8064-3a29eea62ffc",
+        "parent_element_id": null,
+        "content": "Augmenting LLMs with context leads to improved performance across many applications. Despite much research on Retrieval Augmented Generation (RAG) systems, an open question is whether errors arise because LLMs fail to utilize the context from retrieval or the context itself is insufficient to answer the query. To shed light on this, we develop a new notion of sufficient context, along with a method to classify instances that have enough information to answer the query. We then use sufficient context to analyze several models and datasets. By stratifying errors based on context sufficiency, we find that larger models with higher baseline performance (Gemini 1.5 Pro, GPT 4o, Claude 3.5) excel at answering queries when the context is sufficient, but often output incorrect answers instead of abstaining when the context is not. On the other hand, smaller models with lower baseline performance (Mistral 3, Gemma 2) hallucinate or abstain often, even with sufficient context. We further categorize cases when the context is useful, and improves accuracy, even though it does not fully answer the query and the model errs without the context. Building on our findings, we explore ways to reduce hallucinations in RAG systems, including a new selective generation method that leverages sufficient context information for guided abstention. Our method improves the fraction of correct answers among times where the model responds by 2--10\\% for Gemini, GPT, and Gemma. Key findings and the prompts used in our autorater analysis are available on our github.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "df4838b44c54a0d396e412e6b1a87509a9162c402f295808fb92992c640669de"
+      },
+      "source": {
+        "id": "1146b611-c23b-5202-8064-3a29eea62ffc",
+        "origin": "https://arxiv.org/abs/2411.06037",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2024-11-09",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    }
+  ]
+}

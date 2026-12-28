@@ -1,0 +1,814 @@
+{
+  "format_version": 1,
+  "record": {
+    "investigation": {
+      "id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "session_id": "486c0ab2-920f-4607-96e2-bd5450f24119",
+      "query": "Do large language models gain abilities suddenly at a threshold scale, or is that apparent emergence an artifact of metric choice?",
+      "query_type": null,
+      "status": "answered",
+      "created_at": "2026-12-28T12:22:02.431630Z"
+    },
+    "stage": "answer",
+    "steps": 22,
+    "answer": "Sources disagree on at least one claim. Only supporting sources are cited.\n\nThe supported evidence suggests that abilities do not fundamentally improve abruptly at particular scales, and that apparent emergence can result from nonlinear or discontinuous metrics.\nWhen linear or continuous metrics are used, abilities that seem to emerge abruptly instead show smooth, continuous, and predictable changes in performance as model scale increases.\nThe reported emergent abilities can disappear when researchers use different metrics or better statistical methods, so the apparent abruptness is likely an artifact of metric choice.\n\nGaps:\n- 7a2a3afa-1c0f-4c58-af76-e08f45c03be7: needs 2 independent sources, has 1\n- 3a2861f5-0bcd-4ff0-b001-af4bbce75ea2: needs 2 independent sources, has 1\n- 3786566e-dd08-45fc-abca-82fd5f833c31: needs 2 independent sources, has 1\n- 625e47a8-1dfc-4053-8069-6d9bf609ffd7: needs 2 independent sources, has 1",
+    "answer_status": "contradictory",
+    "gaps": [],
+    "answer_claim_ids": [
+      "7a2a3afa-1c0f-4c58-af76-e08f45c03be7",
+      "3a2861f5-0bcd-4ff0-b001-af4bbce75ea2",
+      "3786566e-dd08-45fc-abca-82fd5f833c31",
+      "625e47a8-1dfc-4053-8069-6d9bf609ffd7"
+    ],
+    "answer_confidence": "low",
+    "spent_usd": "0.005733",
+    "failure": null,
+    "review_pending": false
+  },
+  "claims": [
+    {
+      "claim": {
+        "id": "3786566e-dd08-45fc-abca-82fd5f833c31",
+        "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+        "text": "When evaluated with linear or continuous metrics, abilities that seem to emerge abruptly instead show smooth, continuous, predictable changes in performance as model scale increases.",
+        "claim_type": "comparison",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text"
+          ],
+          "min_independent_sources": 2
+        },
+        "verification_status": "contradicted"
+      },
+      "relationships": [
+        {
+          "claim_id": "3786566e-dd08-45fc-abca-82fd5f833c31",
+          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence concerns language models’ use of information in long contexts, stating that performance “can degrade significantly when changing the position of relevant information.” It does not address whether abilities change smoothly as model scale increases or how they behave under linear or continuous metrics.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "3786566e-dd08-45fc-abca-82fd5f833c31",
+          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses whether accumulating synthetic training data avoids “model collapse,” not whether apparently abrupt abilities change smoothly with model scale under linear or continuous metrics.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "3786566e-dd08-45fc-abca-82fd5f833c31",
+          "evidence_id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses evaluating chat assistants with LLM judges and human preferences, stating that GPT-4 judges can achieve “over 80% agreement.” It does not address whether abilities change smoothly with model scale when measured using linear or continuous metrics.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "3786566e-dd08-45fc-abca-82fd5f833c31",
+          "evidence_id": "96ae7f34-dcc1-5e1d-960b-e0b95b11b320",
+          "relationship_type": "supports",
+          "explanation": "The evidence directly states that “linear or continuous metrics produce smooth, continuous predictable changes in model performance,” matching the claim.",
+          "verification_method": "model",
+          "verification_status": "supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "3786566e-dd08-45fc-abca-82fd5f833c31",
+          "evidence_id": "b5b93d34-3c68-5075-b238-6422653b2767",
+          "relationship_type": "contradicts",
+          "explanation": "The evidence describes emergent abilities as “unpredictable” and says they “cannot be predicted simply by extrapolating the performance of smaller models,” which conflicts with the claim that performance changes smoothly and predictably as scale increases.",
+          "verification_method": "model",
+          "verification_status": "contradicted",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "3786566e-dd08-45fc-abca-82fd5f833c31",
+          "evidence_id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence says reasoning abilities “emerge naturally in sufficiently large language models,” but it does not describe linear or continuous metrics or how performance changes across model scales.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        }
+      ]
+    },
+    {
+      "claim": {
+        "id": "3a2861f5-0bcd-4ff0-b001-af4bbce75ea2",
+        "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+        "text": "The reported emergent abilities can disappear when researchers use different metrics or better statistical methods.",
+        "claim_type": "empirical",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text"
+          ],
+          "min_independent_sources": 2
+        },
+        "verification_status": "supported"
+      },
+      "relationships": [
+        {
+          "claim_id": "3a2861f5-0bcd-4ff0-b001-af4bbce75ea2",
+          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
+          "relationship_type": "contextualizes",
+          "explanation": "The evidence gives related background on evaluation sensitivity, noting that performance can “degrade significantly when changing the position of relevant information.” It does not address whether reported emergent abilities disappear with different metrics or improved statistical methods.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "3a2861f5-0bcd-4ff0-b001-af4bbce75ea2",
+          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses retrieval-augmented generation and performance on knowledge-intensive NLP tasks, stating that RAG models “set the state-of-the-art on three open domain QA tasks.” It does not address emergent abilities disappearing under different metrics or statistical methods.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "3a2861f5-0bcd-4ff0-b001-af4bbce75ea2",
+          "evidence_id": "2b4c262a-5d6c-5e1d-8c44-2a962184735b",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses compute-optimal model size and training data, stating that “Chinchilla uniformly and significantly outperforms” several models. It does not address emergent abilities disappearing under different metrics or statistical methods.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "3a2861f5-0bcd-4ff0-b001-af4bbce75ea2",
+          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses “model collapse” from training on synthetic data and whether accumulating data avoids it. It does not address reported emergent abilities or whether they disappear under different metrics or statistical methods.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "3a2861f5-0bcd-4ff0-b001-af4bbce75ea2",
+          "evidence_id": "96ae7f34-dcc1-5e1d-960b-e0b95b11b320",
+          "relationship_type": "supports",
+          "explanation": "The evidence directly states that “alleged emergent abilities evaporate with different metrics or with better statistics,” supporting the claim.",
+          "verification_method": "model",
+          "verification_status": "supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "3a2861f5-0bcd-4ff0-b001-af4bbce75ea2",
+          "evidence_id": "a48774e5-2e3c-5ab3-b0b6-dc31613e3b09",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence concerns estimates of a compute-optimal scaling law, stating that the reported estimates are “inconsistent with their first two estimation methods.” It does not address whether reported emergent abilities disappear under different metrics or statistical methods.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "3a2861f5-0bcd-4ff0-b001-af4bbce75ea2",
+          "evidence_id": "b5b93d34-3c68-5075-b238-6422653b2767",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence defines emergent abilities as capabilities absent in smaller models but present in larger ones and argues they cannot be predicted by extrapolation; it says nothing about whether such abilities disappear under different metrics or better statistical methods.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "anthropic/claude-haiku-5-5",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "3a2861f5-0bcd-4ff0-b001-af4bbce75ea2",
+          "evidence_id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence says reasoning abilities “emerge naturally” with chain-of-thought prompting, but it does not address whether emergent abilities disappear under different metrics or statistical methods.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        }
+      ]
+    },
+    {
+      "claim": {
+        "id": "625e47a8-1dfc-4053-8069-6d9bf609ffd7",
+        "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+        "text": "The apparent abruptness of emergent abilities can disappear when different metrics or better statistical methods are used.",
+        "claim_type": "comparison",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text"
+          ],
+          "min_independent_sources": 2
+        },
+        "verification_status": "supported"
+      },
+      "relationships": [
+        {
+          "claim_id": "625e47a8-1dfc-4053-8069-6d9bf609ffd7",
+          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses how language models use long input contexts, noting that performance degrades when relevant information is in the middle. It does not address whether the apparent abruptness of emergent abilities changes with different metrics or statistical methods.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "625e47a8-1dfc-4053-8069-6d9bf609ffd7",
+          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses retrieval-augmented generation and performance on knowledge-intensive NLP tasks, stating that RAG models “set the state-of-the-art on three open domain QA tasks.” It does not address emergent abilities or whether their apparent abruptness changes with different metrics or statistical methods.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "625e47a8-1dfc-4053-8069-6d9bf609ffd7",
+          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses whether accumulating synthetic data avoids “model collapse,” not whether apparent abruptness of emergent abilities disappears with different metrics or statistical methods.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "625e47a8-1dfc-4053-8069-6d9bf609ffd7",
+          "evidence_id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses evaluating chat assistants with LLM judges and benchmarks, stating that GPT-4 judges achieve “over 80% agreement” with human preferences. It does not address emergent abilities or whether their apparent abruptness changes with different metrics or statistical methods.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "625e47a8-1dfc-4053-8069-6d9bf609ffd7",
+          "evidence_id": "96ae7f34-dcc1-5e1d-960b-e0b95b11b320",
+          "relationship_type": "supports",
+          "explanation": "The evidence states that “alleged emergent abilities evaporate with different metrics or with better statistics,” directly supporting the claim that their apparent abruptness can disappear.",
+          "verification_method": "model",
+          "verification_status": "supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "625e47a8-1dfc-4053-8069-6d9bf609ffd7",
+          "evidence_id": "b5b93d34-3c68-5075-b238-6422653b2767",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence says emergent abilities are “not present in smaller models but [are] present in larger models” and “cannot be predicted simply by extrapolating” smaller-model performance. It does not address whether different metrics or statistical methods make their apparent abruptness disappear.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "625e47a8-1dfc-4053-8069-6d9bf609ffd7",
+          "evidence_id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
+          "relationship_type": "contextualizes",
+          "explanation": "The evidence provides background on emergence, saying reasoning abilities “emerge naturally in sufficiently large language models,” but it does not address whether apparent abruptness disappears with different metrics or statistical methods.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        }
+      ]
+    },
+    {
+      "claim": {
+        "id": "7a2a3afa-1c0f-4c58-af76-e08f45c03be7",
+        "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+        "text": "Evaluation evidence suggests that abilities do not fundamentally improve abruptly at particular scales: apparent emergence can result from using nonlinear or discontinuous metrics, while linear or continuous metrics show smooth, predictable performance changes.",
+        "claim_type": "empirical",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text"
+          ],
+          "min_independent_sources": 2
+        },
+        "verification_status": "contradicted"
+      },
+      "relationships": [
+        {
+          "claim_id": "7a2a3afa-1c0f-4c58-af76-e08f45c03be7",
+          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence evaluates language-model performance on long-context tasks, reporting that it “can degrade significantly when changing the position of relevant information.” It does not address whether abilities change abruptly at particular scales or whether nonlinear versus continuous metrics explain apparent emergence.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "7a2a3afa-1c0f-4c58-af76-e08f45c03be7",
+          "evidence_id": "2b4c262a-5d6c-5e1d-8c44-2a962184735b",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence discusses model scaling and benchmark results, stating that Chinchilla “uniformly and significantly outperforms” several models. It does not say whether abilities improve abruptly at particular scales or whether the apparent emergence depends on the metric used.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "7a2a3afa-1c0f-4c58-af76-e08f45c03be7",
+          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence focuses on model collapse from synthetic-data feedback loops, stating that “accumulating the successive generations of synthetic data alongside the original real data avoids model collapse.” It does not discuss abrupt ability changes at particular scales or linear versus nonlinear evaluation metrics.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "7a2a3afa-1c0f-4c58-af76-e08f45c03be7",
+          "evidence_id": "85a4c1de-73b4-53ec-ae63-46d8f6948d38",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence says “current chatbot benchmarks are not trustworthy to accurately evaluate the performance levels of chatbots,” but it does not address whether abilities improve abruptly or whether nonlinear versus continuous metrics explain apparent emergence.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "7a2a3afa-1c0f-4c58-af76-e08f45c03be7",
+          "evidence_id": "96ae7f34-dcc1-5e1d-960b-e0b95b11b320",
+          "relationship_type": "supports",
+          "explanation": "The evidence directly states that “nonlinear or discontinuous metrics produce apparent emergent abilities, whereas linear or continuous metrics produce smooth, continuous predictable changes in model performance.” It also says alleged emergent abilities “may not be a fundamental property” of scaling models.",
+          "verification_method": "model",
+          "verification_status": "supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "7a2a3afa-1c0f-4c58-af76-e08f45c03be7",
+          "evidence_id": "b5b93d34-3c68-5075-b238-6422653b2767",
+          "relationship_type": "contradicts",
+          "explanation": "The evidence describes emergent abilities as “not present in smaller models but ... present in larger models” and says they “cannot be predicted simply by extrapolating” smaller-model performance. This conflicts with the claim that apparent emergence reflects metric choice while performance changes smoothly and predictably.",
+          "verification_method": "model",
+          "verification_status": "contradicted",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "7a2a3afa-1c0f-4c58-af76-e08f45c03be7",
+          "evidence_id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence is on topic because it says reasoning abilities “emerge naturally in sufficiently large language models,” but it does not compare nonlinear or discontinuous metrics with linear or continuous metrics, or establish whether performance changes abruptly or smoothly.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        }
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "id": "ea9b82f1-8e13-4f52-a66e-db6842c1ef3a",
+      "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "sequence": 0,
+      "stage": "interpret",
+      "decision": {
+        "query_type": "verification"
+      },
+      "cost_usd": "0.000098"
+    },
+    {
+      "id": "e00c6538-8950-4e12-9110-05275b63cd6f",
+      "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "sequence": 1,
+      "stage": "decompose",
+      "decision": {
+        "claims": 2
+      },
+      "cost_usd": "0.000163"
+    },
+    {
+      "id": "e3284e0a-4dd0-49db-aaee-1e6c88c227a8",
+      "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "sequence": 2,
+      "stage": "plan",
+      "decision": {
+        "round": 1,
+        "open_claims": [
+          "e398bf04-2fb0-4053-bbf2-99c7312e9019",
+          "baff34d5-8ea8-4ec7-9d06-a772a105d208"
+        ]
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "59f62fac-8183-474c-9691-f32c62a0ab82",
+      "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "sequence": 3,
+      "stage": "verify",
+      "decision": {
+        "gaps": 0,
+        "verified": 0
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "5b45435f-ef70-422f-838b-6baeecb553e0",
+      "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "sequence": 4,
+      "stage": "extract",
+      "decision": {
+        "gaps": 0,
+        "claims": 4,
+        "questions": 2
+      },
+      "cost_usd": "0.002952"
+    },
+    {
+      "id": "08bdbfc6-0cbd-4f3a-9006-3b29ab6e563d",
+      "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "sequence": 5,
+      "stage": "assess",
+      "decision": {
+        "gaps": 4,
+        "outcome": "continue"
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "15013d05-061c-4ee5-8909-3b9bf9764a5b",
+      "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "sequence": 6,
+      "stage": "refresh",
+      "decision": {
+        "claims": [
+          "7a2a3afa-1c0f-4c58-af76-e08f45c03be7",
+          "3a2861f5-0bcd-4ff0-b001-af4bbce75ea2",
+          "3786566e-dd08-45fc-abca-82fd5f833c31",
+          "625e47a8-1dfc-4053-8069-6d9bf609ffd7"
+        ],
+        "searched": true
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "dba3bb3a-6fba-42e3-bc0a-64b754bfefa0",
+      "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "sequence": 7,
+      "stage": "verify",
+      "decision": {
+        "gaps": 0,
+        "verified": 8
+      },
+      "cost_usd": "0.002233"
+    },
+    {
+      "id": "faa5ba31-f104-4366-9849-86c123b070ea",
+      "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "sequence": 8,
+      "stage": "assess",
+      "decision": {
+        "gaps": 6,
+        "outcome": "continue"
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "06993988-8441-4467-a2ba-bac724ad2ef4",
+      "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "sequence": 9,
+      "stage": "investigate",
+      "decision": {
+        "claims": [
+          "7a2a3afa-1c0f-4c58-af76-e08f45c03be7",
+          "3786566e-dd08-45fc-abca-82fd5f833c31"
+        ],
+        "searched": true
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "24aca709-b0c9-465e-a388-119f696f7d98",
+      "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "sequence": 10,
+      "stage": "verify",
+      "decision": {
+        "gaps": 0,
+        "verified": 0
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "ac3016bb-fca2-4d78-88b2-a56db9c71eac",
+      "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "sequence": 11,
+      "stage": "assess",
+      "decision": {
+        "gaps": 4,
+        "outcome": "stalled"
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "73b83a36-0c46-49b9-b640-0f8b43299b5d",
+      "investigation_id": "bf5b71bb-4a74-4944-897e-4f8841f6050d",
+      "sequence": 12,
+      "stage": "answer",
+      "decision": {
+        "gaps": 4,
+        "status": "contradictory",
+        "drafted": true,
+        "sentences": 4,
+        "citations_ok": true
+      },
+      "cost_usd": "0.000000"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence": {
+        "id": "0ff12d21-9a70-5337-b924-b044772372ee",
+        "source_id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
+        "parent_element_id": null,
+        "content": "While recent language models have the ability to take long contexts as input, relatively little is known about how well they use longer context. We analyze the performance of language models on two tasks that require identifying relevant information in their input contexts: multi-document question answering and key-value retrieval. We find that performance can degrade significantly when changing the position of relevant information, indicating that current language models do not robustly make use of information in long input contexts. In particular, we observe that performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts, even for explicitly long-context models. Our analysis provides a better understanding of how language models use their input context and provides new evaluation protocols for future long-context language models.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "9597f645fa2ed241ae31cd867771e71ea15ede9d498117e1d1b409403c10aa88"
+      },
+      "source": {
+        "id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
+        "origin": "https://arxiv.org/abs/2307.03172",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-07-06",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
+        "source_id": "62509aae-fc61-5189-83f6-f609acbaee8c",
+        "parent_element_id": null,
+        "content": "The proliferation of generative models, combined with pretraining on web-scale data, raises a timely question: what happens when these models are trained on their own generated outputs? Recent investigations into model-data feedback loops proposed that such loops would lead to a phenomenon termed model collapse, under which performance progressively degrades with each model-data feedback iteration until fitted models become useless. However, those studies largely assumed that new data replace old data over time, where an arguably more realistic assumption is that data accumulate over time. In this paper, we ask: what effect does accumulating data have on model collapse? We empirically study this question by pretraining sequences of language models on text corpora. We confirm that replacing the original real data by each generation's synthetic data does indeed tend towards model collapse, then demonstrate that accumulating the successive generations of synthetic data alongside the original real data avoids model collapse; these results hold across a range of model sizes, architectures, and hyperparameters. We obtain similar results for deep generative models on other types of real data: diffusion models for molecule conformation generation and variational autoencoders for image generation. To understand why accumulating data can avoid model collapse, we use an analytically tractable framework introduced by prior work in which a sequence of linear models are fit to the previous models' outputs. Previous work used this framework to show that if data are replaced, the test error increases with the number of model-fitting iterations; we extend this argument to prove that if data instead accumulate, the test error has a finite upper bound independent of the number of iterations, meaning model collapse no longer occurs.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "7ea8122c582e1d4d1071c55f233d4b3f3dc4fe4403d4a4efc871f3fcb0513a54"
+      },
+      "source": {
+        "id": "62509aae-fc61-5189-83f6-f609acbaee8c",
+        "origin": "https://arxiv.org/abs/2404.01413",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2024-04-01",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
+        "source_id": "35869e82-706b-5be8-939d-4f623e14bbc6",
+        "parent_element_id": null,
+        "content": "Evaluating large language model (LLM) based chat assistants is challenging due to their broad capabilities and the inadequacy of existing benchmarks in measuring human preferences. To address this, we explore using strong LLMs as judges to evaluate these models on more open-ended questions. We examine the usage and limitations of LLM-as-a-judge, including position, verbosity, and self-enhancement biases, as well as limited reasoning ability, and propose solutions to mitigate some of them. We then verify the agreement between LLM judges and human preferences by introducing two benchmarks: MT-bench, a multi-turn question set; and Chatbot Arena, a crowdsourced battle platform. Our results reveal that strong LLM judges like GPT-4 can match both controlled and crowdsourced human preferences well, achieving over 80% agreement, the same level of agreement between humans. Hence, LLM-as-a-judge is a scalable and explainable way to approximate human preferences, which are otherwise very expensive to obtain. Additionally, we show our benchmark and traditional benchmarks complement each other by evaluating several variants of LLaMA and Vicuna. The MT-bench questions, 3K expert votes, and 30K conversations with human preferences are publicly available at this https URL.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "5ec2151abf1579bea4704555ece13f2d1be3015c6857a6c2f5b64c9c431d852e"
+      },
+      "source": {
+        "id": "35869e82-706b-5be8-939d-4f623e14bbc6",
+        "origin": "https://arxiv.org/abs/2306.05685",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-06-09",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "96ae7f34-dcc1-5e1d-960b-e0b95b11b320",
+        "source_id": "7a66d2d2-20db-5d5a-bfb3-95b99208bdf4",
+        "parent_element_id": null,
+        "content": "Recent work claims that large language models display emergent abilities, abilities not present in smaller-scale models that are present in larger-scale models. What makes emergent abilities intriguing is two-fold: their sharpness, transitioning seemingly instantaneously from not present to present, and their unpredictability, appearing at seemingly unforeseeable model scales. Here, we present an alternative explanation for emergent abilities: that for a particular task and model family, when analyzing fixed model outputs, emergent abilities appear due to the researcher's choice of metric rather than due to fundamental changes in model behavior with scale. Specifically, nonlinear or discontinuous metrics produce apparent emergent abilities, whereas linear or continuous metrics produce smooth, continuous predictable changes in model performance. We present our alternative explanation in a simple mathematical model, then test it in three complementary ways: we (1) make, test and confirm three predictions on the effect of metric choice using the InstructGPT/GPT-3 family on tasks with claimed emergent abilities; (2) make, test and confirm two predictions about metric choices in a meta-analysis of emergent abilities on BIG-Bench; and (3) show to choose metrics to produce never-before-seen seemingly emergent abilities in multiple vision tasks across diverse deep networks. Via all three analyses, we provide evidence that alleged emergent abilities evaporate with different metrics or with better statistics, and may not be a fundamental property of scaling AI models.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "65c0f7edc151905e68f365c6d27b8aba96708ce28677c0f60f85e2ba9471b346"
+      },
+      "source": {
+        "id": "7a66d2d2-20db-5d5a-bfb3-95b99208bdf4",
+        "origin": "https://arxiv.org/abs/2304.15004",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-04-28",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "b5b93d34-3c68-5075-b238-6422653b2767",
+        "source_id": "3e78f1e2-c8d2-5313-b147-138c623e14ce",
+        "parent_element_id": null,
+        "content": "Scaling up language models has been shown to predictably improve performance and sample efficiency on a wide range of downstream tasks. This paper instead discusses an unpredictable phenomenon that we refer to as emergent abilities of large language models. We consider an ability to be emergent if it is not present in smaller models but is present in larger models. Thus, emergent abilities cannot be predicted simply by extrapolating the performance of smaller models. The existence of such emergence implies that additional scaling could further expand the range of capabilities of language models.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "6533a183a645bb44a6a1d1ef3e12f9864d5c452da460a08bb92a06c437832dc5"
+      },
+      "source": {
+        "id": "3e78f1e2-c8d2-5313-b147-138c623e14ce",
+        "origin": "https://arxiv.org/abs/2206.07682",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2022-06-15",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
+        "source_id": "ffa3897a-1959-5122-8870-899b94c9d92b",
+        "parent_element_id": null,
+        "content": "We explore how generating a chain of thought -- a series of intermediate reasoning steps -- significantly improves the ability of large language models to perform complex reasoning. In particular, we show how such reasoning abilities emerge naturally in sufficiently large language models via a simple method called chain of thought prompting, where a few chain of thought demonstrations are provided as exemplars in prompting. Experiments on three large language models show that chain of thought prompting improves performance on a range of arithmetic, commonsense, and symbolic reasoning tasks. The empirical gains can be striking. For instance, prompting a 540B-parameter language model with just eight chain of thought exemplars achieves state of the art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "c2356d45a7feeb60cb94d409fdf4bd215c45dbdefa97f1c75d58748b4202bb3e"
+      },
+      "source": {
+        "id": "ffa3897a-1959-5122-8870-899b94c9d92b",
+        "origin": "https://arxiv.org/abs/2201.11903",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2022-01-28",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "299d7068-9277-587f-abc0-3403f7f769a6",
+        "source_id": "cf1b9aef-c083-5553-97ea-9992e371f531",
+        "parent_element_id": null,
+        "content": "Large pre-trained language models have been shown to store factual knowledge in their parameters, and achieve state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures. Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems. Pre-trained models with a differentiable access mechanism to explicit non-parametric memory can overcome this issue, but have so far been only investigated for extractive downstream tasks. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) -- models which combine pre-trained parametric and non-parametric memory for language generation. We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever. We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, the other can use different passages per token. We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures. For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "766b22c091b5e3c8cdd736cd8c8d1529a5abe2f4895f6bd8f01df31f93851d55"
+      },
+      "source": {
+        "id": "cf1b9aef-c083-5553-97ea-9992e371f531",
+        "origin": "https://arxiv.org/abs/2005.11401",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2020-05-22",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "2b4c262a-5d6c-5e1d-8c44-2a962184735b",
+        "source_id": "58e20471-9cbc-5c12-ab34-8ff062e016e5",
+        "parent_element_id": null,
+        "content": "We investigate the optimal model size and number of tokens for training a transformer language model under a given compute budget. We find that current large language models are significantly undertrained, a consequence of the recent focus on scaling language models whilst keeping the amount of training data constant. By training over 400 language models ranging from 70 million to over 16 billion parameters on 5 to 500 billion tokens, we find that for compute-optimal training, the model size and the number of training tokens should be scaled equally: for every doubling of model size the number of training tokens should also be doubled. We test this hypothesis by training a predicted compute-optimal model, Chinchilla, that uses the same compute budget as Gopher but with 70B parameters and 4$\\times$ more more data. Chinchilla uniformly and significantly outperforms Gopher (280B), GPT-3 (175B), Jurassic-1 (178B), and Megatron-Turing NLG (530B) on a large range of downstream evaluation tasks. This also means that Chinchilla uses substantially less compute for fine-tuning and inference, greatly facilitating downstream usage. As a highlight, Chinchilla reaches a state-of-the-art average accuracy of 67.5% on the MMLU benchmark, greater than a 7% improvement over Gopher.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "e9335359a068826206fa425da51874148b8b43ffbe3e0a3ec1ca114918815f0a"
+      },
+      "source": {
+        "id": "58e20471-9cbc-5c12-ab34-8ff062e016e5",
+        "origin": "https://arxiv.org/abs/2203.15556",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2022-03-29",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "a48774e5-2e3c-5ab3-b0b6-dc31613e3b09",
+        "source_id": "b7b35f37-fe00-50ed-a16c-9d2dc4159be6",
+        "parent_element_id": null,
+        "content": "Hoffmann et al. (2022) propose three methods for estimating a compute-optimal scaling law. We attempt to replicate their third estimation procedure, which involves fitting a parametric loss function to a reconstruction of data from their plots. We find that the reported estimates are inconsistent with their first two estimation methods, fail at fitting the extracted data, and report implausibly narrow confidence intervals--intervals this narrow would require over 600,000 experiments, while they likely only ran fewer than 500. In contrast, our rederivation of the scaling law using the third approach yields results that are compatible with the findings from the first two estimation procedures described by Hoffmann et al.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "8a9be7fede72b0011f8bb6dea4e9d782d57c178c2ef16d114b7ed872866c7044"
+      },
+      "source": {
+        "id": "b7b35f37-fe00-50ed-a16c-9d2dc4159be6",
+        "origin": "https://arxiv.org/abs/2404.10102",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2024-04-15",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "85a4c1de-73b4-53ec-ae63-46d8f6948d38",
+        "source_id": "90a6e03b-2d09-5ece-a00c-d54f20e2dcb4",
+        "parent_element_id": null,
+        "content": "We present QLoRA, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit finetuning task performance. QLoRA backpropagates gradients through a frozen, 4-bit quantized pretrained language model into Low Rank Adapters~(LoRA). Our best model family, which we name Guanaco, outperforms all previous openly released models on the Vicuna benchmark, reaching 99.3% of the performance level of ChatGPT while only requiring 24 hours of finetuning on a single GPU. QLoRA introduces a number of innovations to save memory without sacrificing performance: (a) 4-bit NormalFloat (NF4), a new data type that is information theoretically optimal for normally distributed weights (b) double quantization to reduce the average memory footprint by quantizing the quantization constants, and (c) paged optimziers to manage memory spikes. We use QLoRA to finetune more than 1,000 models, providing a detailed analysis of instruction following and chatbot performance across 8 instruction datasets, multiple model types (LLaMA, T5), and model scales that would be infeasible to run with regular finetuning (e.g. 33B and 65B parameter models). Our results show that QLoRA finetuning on a small high-quality dataset leads to state-of-the-art results, even when using smaller models than the previous SoTA. We provide a detailed analysis of chatbot performance based on both human and GPT-4 evaluations showing that GPT-4 evaluations are a cheap and reasonable alternative to human evaluation. Furthermore, we find that current chatbot benchmarks are not trustworthy to accurately evaluate the performance levels of chatbots. A lemon-picked analysis demonstrates where Guanaco fails compared to ChatGPT. We release all of our models and code, including CUDA kernels for 4-bit training.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "6272079be29d11ca8f943e1c3e9ebb29ac5113ef009a0e85a6fb8b4fc88723ce"
+      },
+      "source": {
+        "id": "90a6e03b-2d09-5ece-a00c-d54f20e2dcb4",
+        "origin": "https://arxiv.org/abs/2305.14314",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-05-23",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    }
+  ]
+}

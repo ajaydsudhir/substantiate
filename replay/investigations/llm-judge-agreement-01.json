@@ -1,0 +1,506 @@
+{
+  "format_version": 1,
+  "record": {
+    "investigation": {
+      "id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "session_id": "a93e848f-f9bb-4d5c-8c89-974f68f72c0c",
+      "query": "Does GPT-4 agree with human preferences well enough to serve as a judge of chat assistant answers?",
+      "query_type": null,
+      "status": "answered",
+      "created_at": "2026-12-28T12:26:16.890992Z"
+    },
+    "stage": "answer",
+    "steps": 18,
+    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nYes, according to the supported claims, GPT-4 achieved over 80% agreement with controlled and crowdsourced human preferences in evaluations using MT-bench and Chatbot Arena.\nThis level of agreement matches the agreement observed between humans, which supports using strong LLMs such as GPT-4 as judges of chat assistant answers.\nThe excerpts also note limitations of LLM-as-a-judge, including position, verbosity, and self-enhancement biases, as well as limited reasoning ability.",
+    "answer_status": "outdated",
+    "gaps": [],
+    "answer_claim_ids": [
+      "bda597a3-26ec-42af-bccf-4565bb6e488e",
+      "befb7612-1338-4dc3-8537-669f8641368e"
+    ],
+    "answer_confidence": "high",
+    "spent_usd": "0.003376",
+    "failure": null,
+    "review_pending": false
+  },
+  "claims": [
+    {
+      "claim": {
+        "id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
+        "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+        "text": "In evaluations using MT-bench and Chatbot Arena, GPT-4 achieved over 80% agreement with controlled and crowdsourced human preferences, matching the level of agreement between humans.",
+        "claim_type": "numeric",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text",
+            "code"
+          ],
+          "min_independent_sources": 1
+        },
+        "verification_status": "supported"
+      },
+      "relationships": [
+        {
+          "claim_id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
+          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses language models’ use of long input contexts, stating that “performance can degrade significantly when changing the position of relevant information.” It does not address GPT-4’s agreement with human preferences on MT-bench or Chatbot Arena.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
+          "evidence_id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
+          "relationship_type": "supports",
+          "explanation": "The evidence states that GPT-4 judges can match controlled and crowdsourced human preferences, “achieving over 80% agreement, the same level of agreement between humans.”",
+          "verification_method": "model",
+          "verification_status": "supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
+          "evidence_id": "3473c218-2dc9-59af-a735-c9beb8c3635c",
+          "relationship_type": "contextualizes",
+          "explanation": "The evidence discusses human preference judgments, stating that “both humans and preference models (PMs) prefer convincingly-written sycophantic responses over correct ones.” It does not report GPT-4’s agreement with human preferences on MT-bench or Chatbot Arena.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
+          "evidence_id": "37820163-ea8a-503d-a853-4afb061a5d38",
+          "relationship_type": "contextualizes",
+          "explanation": "The evidence discusses benchmark contamination and reports that GPT-4 had a 57% exact-match rate when guessing missing options in MMLU. It does not address agreement with human preferences in MT-bench or Chatbot Arena.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
+          "evidence_id": "85a4c1de-73b4-53ec-ae63-46d8f6948d38",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence discusses human and GPT-4 evaluations generally, stating that “GPT-4 evaluations are a cheap and reasonable alternative to human evaluation,” but gives no MT-bench or Chatbot Arena agreement rates or comparison with human-to-human agreement.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "bda597a3-26ec-42af-bccf-4565bb6e488e",
+          "evidence_id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses LLMs in planning and reasoning, stating that they “cannot, by themselves, do planning or self-verification.” It does not mention MT-bench, Chatbot Arena, or agreement with human preferences.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        }
+      ]
+    },
+    {
+      "claim": {
+        "id": "befb7612-1338-4dc3-8537-669f8641368e",
+        "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+        "text": "Strong LLM judges such as GPT-4 achieved over 80% agreement with human preferences, matching the level of agreement between humans.",
+        "claim_type": "definition",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text",
+            "code"
+          ],
+          "min_independent_sources": 1
+        },
+        "verification_status": "supported"
+      },
+      "relationships": [
+        {
+          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
+          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses language models’ performance on long-context tasks, noting that it “can degrade significantly” depending on information position. It does not address agreement between LLM judges and human preferences.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
+          "evidence_id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
+          "relationship_type": "supports",
+          "explanation": "The evidence states that “strong LLM judges like GPT-4” achieve “over 80% agreement, the same level of agreement between humans,” directly supporting the claim.",
+          "verification_method": "model",
+          "verification_status": "supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
+          "evidence_id": "3473c218-2dc9-59af-a735-c9beb8c3635c",
+          "relationship_type": "insufficient_information",
+          "explanation": "The evidence discusses human preferences and preference models, noting that “both humans and preference models (PMs) prefer convincingly-written sycophantic responses over correct ones a non-negligible fraction of the time.” It does not report GPT-4 agreement with human preferences or compare that agreement with agreement between humans.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
+          "evidence_id": "37820163-ea8a-503d-a853-4afb061a5d38",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence concerns data contamination in LLM benchmarks and TS-Guessing protocols, reporting exact match rates of 52% and 57% for ChatGPT and GPT-4 on MMLU. It says nothing about GPT-4 judges reaching over 80% agreement with human preferences.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "anthropic/claude-haiku-5-5",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
+          "evidence_id": "85a4c1de-73b4-53ec-ae63-46d8f6948d38",
+          "relationship_type": "partially_supports",
+          "explanation": "The evidence says “GPT-4 evaluations are a cheap and reasonable alternative to human evaluation,” which supports the general idea that GPT-4 evaluations align usefully with human evaluation. It does not state over 80% agreement or that this matches agreement between humans.",
+          "verification_method": "model",
+          "verification_status": "partially_supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
+          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses how models answer queries with sufficient or insufficient retrieval context, not their agreement with human preferences. It reports improvements in RAG answering, but does not address the claim that GPT-4 judges achieved over 80% agreement.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "befb7612-1338-4dc3-8537-669f8641368e",
+          "evidence_id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses LLMs in planning and reasoning, including the claim that they \"cannot, by themselves, do planning or self-verification.\" It does not address agreement between LLM judges and human preferences.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        }
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "id": "cde7612e-c5ba-41bd-926b-b69791d5b766",
+      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "sequence": 0,
+      "stage": "interpret",
+      "decision": {
+        "query_type": "capability_check"
+      },
+      "cost_usd": "0.000071"
+    },
+    {
+      "id": "e527cee6-8cab-4744-a35b-d0462639a308",
+      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "sequence": 1,
+      "stage": "decompose",
+      "decision": {
+        "claims": 2
+      },
+      "cost_usd": "0.000248"
+    },
+    {
+      "id": "983a9cb4-e42b-4885-b838-1fedc879bdde",
+      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "sequence": 2,
+      "stage": "plan",
+      "decision": {
+        "round": 1,
+        "open_claims": [
+          "a9220c94-5fb9-4d90-ad10-557c531e42e4",
+          "a5b03a38-f01d-4961-bf9d-97efa67e3044"
+        ]
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "0fdbb4fc-5f74-439a-8aee-2ff93d2956ea",
+      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "sequence": 3,
+      "stage": "verify",
+      "decision": {
+        "gaps": 0,
+        "verified": 0
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "5a24bc9d-b010-4b41-a5cc-33a2fcea3ee8",
+      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "sequence": 4,
+      "stage": "extract",
+      "decision": {
+        "gaps": 0,
+        "claims": 2,
+        "questions": 2
+      },
+      "cost_usd": "0.001674"
+    },
+    {
+      "id": "a631c333-76ab-4035-9041-2d66829a4732",
+      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "sequence": 5,
+      "stage": "assess",
+      "decision": {
+        "gaps": 0,
+        "outcome": "sufficient"
+      },
+      "cost_usd": "0.000079"
+    },
+    {
+      "id": "f60282d4-08c5-4298-94e3-2c7bf933e84b",
+      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "sequence": 6,
+      "stage": "refresh",
+      "decision": {
+        "claims": [
+          "bda597a3-26ec-42af-bccf-4565bb6e488e",
+          "befb7612-1338-4dc3-8537-669f8641368e"
+        ],
+        "searched": true
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "8ca19adb-eaae-4271-b95c-08beda440e39",
+      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "sequence": 7,
+      "stage": "verify",
+      "decision": {
+        "gaps": 0,
+        "verified": 3
+      },
+      "cost_usd": "0.000963"
+    },
+    {
+      "id": "bde3dcf9-4ae2-4b06-8c5a-00a8d825ec94",
+      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "sequence": 8,
+      "stage": "assess",
+      "decision": {
+        "gaps": 0,
+        "outcome": "sufficient"
+      },
+      "cost_usd": "0.000082"
+    },
+    {
+      "id": "27a77ae7-c87d-42bb-bb24-a26bc6025ec8",
+      "investigation_id": "972dbf51-7c07-4621-adfe-ca276087646f",
+      "sequence": 9,
+      "stage": "answer",
+      "decision": {
+        "gaps": 0,
+        "status": "outdated",
+        "drafted": true,
+        "sentences": 2,
+        "citations_ok": true
+      },
+      "cost_usd": "0.000000"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence": {
+        "id": "0ff12d21-9a70-5337-b924-b044772372ee",
+        "source_id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
+        "parent_element_id": null,
+        "content": "While recent language models have the ability to take long contexts as input, relatively little is known about how well they use longer context. We analyze the performance of language models on two tasks that require identifying relevant information in their input contexts: multi-document question answering and key-value retrieval. We find that performance can degrade significantly when changing the position of relevant information, indicating that current language models do not robustly make use of information in long input contexts. In particular, we observe that performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts, even for explicitly long-context models. Our analysis provides a better understanding of how language models use their input context and provides new evaluation protocols for future long-context language models.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "9597f645fa2ed241ae31cd867771e71ea15ede9d498117e1d1b409403c10aa88"
+      },
+      "source": {
+        "id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
+        "origin": "https://arxiv.org/abs/2307.03172",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-07-06",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
+        "source_id": "35869e82-706b-5be8-939d-4f623e14bbc6",
+        "parent_element_id": null,
+        "content": "Evaluating large language model (LLM) based chat assistants is challenging due to their broad capabilities and the inadequacy of existing benchmarks in measuring human preferences. To address this, we explore using strong LLMs as judges to evaluate these models on more open-ended questions. We examine the usage and limitations of LLM-as-a-judge, including position, verbosity, and self-enhancement biases, as well as limited reasoning ability, and propose solutions to mitigate some of them. We then verify the agreement between LLM judges and human preferences by introducing two benchmarks: MT-bench, a multi-turn question set; and Chatbot Arena, a crowdsourced battle platform. Our results reveal that strong LLM judges like GPT-4 can match both controlled and crowdsourced human preferences well, achieving over 80% agreement, the same level of agreement between humans. Hence, LLM-as-a-judge is a scalable and explainable way to approximate human preferences, which are otherwise very expensive to obtain. Additionally, we show our benchmark and traditional benchmarks complement each other by evaluating several variants of LLaMA and Vicuna. The MT-bench questions, 3K expert votes, and 30K conversations with human preferences are publicly available at this https URL.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "5ec2151abf1579bea4704555ece13f2d1be3015c6857a6c2f5b64c9c431d852e"
+      },
+      "source": {
+        "id": "35869e82-706b-5be8-939d-4f623e14bbc6",
+        "origin": "https://arxiv.org/abs/2306.05685",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-06-09",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "3473c218-2dc9-59af-a735-c9beb8c3635c",
+        "source_id": "0aaf40f5-9973-51fe-b890-3b03b42bca84",
+        "parent_element_id": null,
+        "content": "Human feedback is commonly utilized to finetune AI assistants. But human feedback may also encourage model responses that match user beliefs over truthful ones, a behaviour known as sycophancy. We investigate the prevalence of sycophancy in models whose finetuning procedure made use of human feedback, and the potential role of human preference judgments in such behavior. We first demonstrate that five state-of-the-art AI assistants consistently exhibit sycophancy across four varied free-form text-generation tasks. To understand if human preferences drive this broadly observed behavior, we analyze existing human preference data. We find that when a response matches a user's views, it is more likely to be preferred. Moreover, both humans and preference models (PMs) prefer convincingly-written sycophantic responses over correct ones a non-negligible fraction of the time. Optimizing model outputs against PMs also sometimes sacrifices truthfulness in favor of sycophancy. Overall, our results indicate that sycophancy is a general behavior of state-of-the-art AI assistants, likely driven in part by human preference judgments favoring sycophantic responses.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "8fa005c83752082f9db603eb34f69678a92cd8b10924ad1cb372bdc6a95e4ecb"
+      },
+      "source": {
+        "id": "0aaf40f5-9973-51fe-b890-3b03b42bca84",
+        "origin": "https://arxiv.org/abs/2310.13548",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-10-20",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "37820163-ea8a-503d-a853-4afb061a5d38",
+        "source_id": "42dbc2e8-c111-5337-a22a-0a26aef22098",
+        "parent_element_id": null,
+        "content": "Recent observations have underscored a disparity between the inflated benchmark scores and the actual performance of LLMs, raising concerns about potential contamination of evaluation benchmarks. This issue is especially critical for closed-source models and certain open-source models where training data transparency is lacking. In this paper we study data contamination by proposing two methods tailored for both open-source and proprietary LLMs. We first introduce a retrieval-based system to explore potential overlaps between evaluation benchmarks and pretraining corpora. We further present a novel investigation protocol named \\textbf{T}estset \\textbf{S}lot Guessing (\\textit{TS-Guessing}), applicable to both open and proprietary models. This approach entails masking a wrong answer in a multiple-choice question and prompting the model to fill in the gap. Additionally, it involves obscuring an unlikely word in an evaluation example and asking the model to produce it. We find that certain commercial LLMs could surprisingly guess the missing option in various test sets. Specifically, in the TruthfulQA benchmark, we find that LLMs exhibit notable performance improvement when provided with additional metadata in the benchmark. Further, in the MMLU benchmark, ChatGPT and GPT-4 demonstrated an exact match rate of 52\\% and 57\\%, respectively, in guessing the missing options in benchmark test data. We hope these results underscore the need for more robust evaluation methodologies and benchmarks in the field.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "34781f8be2175578216d0f40797545ff12d268184abccd912d64fac1b9ad5d87"
+      },
+      "source": {
+        "id": "42dbc2e8-c111-5337-a22a-0a26aef22098",
+        "origin": "https://arxiv.org/abs/2311.09783",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-11-16",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "85a4c1de-73b4-53ec-ae63-46d8f6948d38",
+        "source_id": "90a6e03b-2d09-5ece-a00c-d54f20e2dcb4",
+        "parent_element_id": null,
+        "content": "We present QLoRA, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit finetuning task performance. QLoRA backpropagates gradients through a frozen, 4-bit quantized pretrained language model into Low Rank Adapters~(LoRA). Our best model family, which we name Guanaco, outperforms all previous openly released models on the Vicuna benchmark, reaching 99.3% of the performance level of ChatGPT while only requiring 24 hours of finetuning on a single GPU. QLoRA introduces a number of innovations to save memory without sacrificing performance: (a) 4-bit NormalFloat (NF4), a new data type that is information theoretically optimal for normally distributed weights (b) double quantization to reduce the average memory footprint by quantizing the quantization constants, and (c) paged optimziers to manage memory spikes. We use QLoRA to finetune more than 1,000 models, providing a detailed analysis of instruction following and chatbot performance across 8 instruction datasets, multiple model types (LLaMA, T5), and model scales that would be infeasible to run with regular finetuning (e.g. 33B and 65B parameter models). Our results show that QLoRA finetuning on a small high-quality dataset leads to state-of-the-art results, even when using smaller models than the previous SoTA. We provide a detailed analysis of chatbot performance based on both human and GPT-4 evaluations showing that GPT-4 evaluations are a cheap and reasonable alternative to human evaluation. Furthermore, we find that current chatbot benchmarks are not trustworthy to accurately evaluate the performance levels of chatbots. A lemon-picked analysis demonstrates where Guanaco fails compared to ChatGPT. We release all of our models and code, including CUDA kernels for 4-bit training.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "6272079be29d11ca8f943e1c3e9ebb29ac5113ef009a0e85a6fb8b4fc88723ce"
+      },
+      "source": {
+        "id": "90a6e03b-2d09-5ece-a00c-d54f20e2dcb4",
+        "origin": "https://arxiv.org/abs/2305.14314",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-05-23",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
+        "source_id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
+        "parent_element_id": null,
+        "content": "There is considerable confusion about the role of Large Language Models (LLMs) in planning and reasoning tasks. On one side are over-optimistic claims that LLMs can indeed do these tasks with just the right prompting or self-verification strategies. On the other side are perhaps over-pessimistic claims that all that LLMs are good for in planning/reasoning tasks are as mere translators of the problem specification from one syntactic format to another, and ship the problem off to external symbolic solvers. In this position paper, we take the view that both these extremes are misguided. We argue that auto-regressive LLMs cannot, by themselves, do planning or self-verification (which is after all a form of reasoning), and shed some light on the reasons for misunderstandings in the literature. We will also argue that LLMs should be viewed as universal approximate knowledge sources that have much more meaningful roles to play in planning/reasoning tasks beyond simple front-end/back-end format translators. We present a vision of {\\bf LLM-Modulo Frameworks} that combine the strengths of LLMs with external model-based verifiers in a tighter bi-directional interaction regime. We will show how the models driving the external verifiers themselves can be acquired with the help of LLMs. We will also argue that rather than simply pipelining LLMs and symbolic components, this LLM-Modulo Framework provides a better neuro-symbolic approach that offers tighter integration between LLMs and symbolic components, and allows extending the scope of model-based planning/reasoning regimes towards more flexible knowledge, problem and preference specifications.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "490fe8a04a6fb791f7010f7cb589c19629baf5c3aae1b2036941e505b6c5121c"
+      },
+      "source": {
+        "id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
+        "origin": "https://arxiv.org/abs/2402.01817",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2024-02-02",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
+        "source_id": "1146b611-c23b-5202-8064-3a29eea62ffc",
+        "parent_element_id": null,
+        "content": "Augmenting LLMs with context leads to improved performance across many applications. Despite much research on Retrieval Augmented Generation (RAG) systems, an open question is whether errors arise because LLMs fail to utilize the context from retrieval or the context itself is insufficient to answer the query. To shed light on this, we develop a new notion of sufficient context, along with a method to classify instances that have enough information to answer the query. We then use sufficient context to analyze several models and datasets. By stratifying errors based on context sufficiency, we find that larger models with higher baseline performance (Gemini 1.5 Pro, GPT 4o, Claude 3.5) excel at answering queries when the context is sufficient, but often output incorrect answers instead of abstaining when the context is not. On the other hand, smaller models with lower baseline performance (Mistral 3, Gemma 2) hallucinate or abstain often, even with sufficient context. We further categorize cases when the context is useful, and improves accuracy, even though it does not fully answer the query and the model errs without the context. Building on our findings, we explore ways to reduce hallucinations in RAG systems, including a new selective generation method that leverages sufficient context information for guided abstention. Our method improves the fraction of correct answers among times where the model responds by 2--10\\% for Gemini, GPT, and Gemma. Key findings and the prompts used in our autorater analysis are available on our github.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "df4838b44c54a0d396e412e6b1a87509a9162c402f295808fb92992c640669de"
+      },
+      "source": {
+        "id": "1146b611-c23b-5202-8064-3a29eea62ffc",
+        "origin": "https://arxiv.org/abs/2411.06037",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2024-11-09",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    }
+  ]
+}

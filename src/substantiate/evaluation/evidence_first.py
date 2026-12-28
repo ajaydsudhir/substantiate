@@ -24,6 +24,7 @@ import itertools
 import json
 import re
 import time
+from collections import Counter
 from collections.abc import Sequence
 from contextlib import nullcontext
 from dataclasses import dataclass
@@ -33,6 +34,8 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 from uuid import NAMESPACE_URL, uuid5
+
+import pyarrow.parquet as pq
 
 from substantiate.agents.interfaces import Worker, WorkerRun, WorkerTask
 from substantiate.agents.retriever_worker import RetrieverWorker
@@ -48,6 +51,7 @@ from substantiate.evaluation.bootstrap import bootstrap_mean_ci
 from substantiate.evaluation.dataset import Question
 from substantiate.evaluation.full_run import GAPSET_ITEMS, run_full
 from substantiate.evaluation.gapset_adapter import GapSetAdapter
+from substantiate.evaluation.hotpotqa import HotpotQAAdapter
 from substantiate.evaluation.runner import VariantAnswer
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.litellm_completer import LiteLLMCompleter
@@ -64,6 +68,10 @@ SNAPSHOTS = Path("data/raw/gapset/snapshots")
 MANIFEST = Path("data/gapset/snapshots.manifest.json")
 OUT_DIR = Path("data/runs/evidence-first")
 OUT_SCIFACT = Path("data/runs/evidence-first-scifact")
+OUT_HOTPOT = Path("data/runs/evidence-first-hotpotqa")
+HOTPOT_ROOT = Path("data/raw/hotpotqa")
+HOTPOT_SIZE = 20
+OUT_OF_DOMAIN = "out-of-domain"
 SCIFACT_ROOT = Path("data/raw/scifact")
 SCIFACT_SIZE = 20
 DETAILS = "evidence-first.details.jsonl"
@@ -174,6 +182,79 @@ def build_corpus_scifact(root: Path = SCIFACT_ROOT) -> list[CorpusItem]:
         )
         items.append(CorpusItem(evidence, facts, indexed))
     return items
+
+
+def hotpotqa_gold(root: Path = HOTPOT_ROOT, size: int = HOTPOT_SIZE) -> list[Question]:
+    """The first `size` validation questions with resolvable gold facts. Out of domain:
+    general Wikipedia questions. Fixed order, so the subset is reproducible."""
+    return list(itertools.islice(HotpotQAAdapter(root).load("validation"), size))
+
+
+def build_corpus_hotpotqa(
+    questions: Sequence[Question], root: Path = HOTPOT_ROOT
+) -> list[CorpusItem]:
+    """Every context paragraph of the given questions (gold and distractors), one item
+    per distinct paragraph. Wikipedia articles, undated. The paragraphs form the
+    knowledge base, so retrieval must find the gold paragraph among the distractors."""
+    wanted = {q.id for q in questions}
+    seen: set[tuple[str, str]] = set()
+    items: list[CorpusItem] = []
+    for path in sorted((root / "distractor" / "validation").glob("*.parquet")):
+        for row in pq.read_table(path).to_pylist():
+            if str(row["id"]) not in wanted:
+                continue
+            paragraphs = zip(
+                row["context"]["title"], row["context"]["sentences"], strict=True
+            )
+            for title, sentences in paragraphs:
+                text = re.sub(r"\s+", " ", f"{title}. {' '.join(sentences)}").strip()
+                if (title, text) in seen:
+                    continue
+                seen.add((title, text))
+                origin = f"hotpotqa:{title}"
+                evidence = Evidence(
+                    id=uuid5(NAMESPACE_URL, f"{origin}#{content_hash(text)}"),
+                    source_id=uuid5(NAMESPACE_URL, origin),
+                    content=text,
+                    modality=Modality.TEXT,
+                    extraction_method="hotpotqa-context",
+                    content_hash=content_hash(text),
+                )
+                facts = SourceFacts(
+                    origin=origin,
+                    source_type=SourceType.WIKI_ARTICLE,
+                    modality=Modality.TEXT,
+                    published_on=None,
+                )
+                indexed = IndexedEvidence(
+                    evidence_id=evidence.id,
+                    content=text,
+                    source_type=SourceType.WIKI_ARTICLE,
+                    published_on=None,
+                    modality=Modality.TEXT,
+                )
+                items.append(CorpusItem(evidence, facts, indexed))
+    return items
+
+
+_ARTICLES = frozenset({"a", "an", "the"})
+
+
+def _tokens(text: str) -> list[str]:
+    words = re.sub(r"[^\w\s]", " ", text.lower()).split()
+    return [t for t in words if t not in _ARTICLES]
+
+
+def token_f1(prediction: str, gold: str) -> float:
+    """SQuAD-style token overlap F1 after lowercasing, punctuation and article removal.
+    A coarse measure: a long correct sentence scores low against a short gold span."""
+    pred, ref = Counter(_tokens(prediction)), Counter(_tokens(gold))
+    common = sum((pred & ref).values())
+    if common == 0:
+        return 0.0
+    precision = common / sum(pred.values())
+    recall = common / sum(ref.values())
+    return 2 * precision * recall / (precision + recall)
 
 
 def scifact_gold(root: Path = SCIFACT_ROOT, size: int = SCIFACT_SIZE) -> list[Question]:
@@ -350,10 +431,17 @@ def _group(question: Question) -> str:
     return str(question.metadata.get("answer_status", "all"))
 
 
-def summarise(out_dir: Path, gold: Sequence[Question], dataset: str) -> dict[str, Any]:
+def summarise(
+    out_dir: Path,
+    gold: Sequence[Question],
+    dataset: str,
+    *,
+    score_answers: bool = False,
+) -> dict[str, Any]:
     """Per group (gold status, or "all"): the pipeline's and B0's measures, and a
     bootstrap interval on status agreement. Agreement counts only questions with a
-    gold status."""
+    gold status. With `score_answers`, token F1 against the gold answer (with interval)
+    is added per variant."""
     pipeline = {r["question_id"]: r for r in _rows(out_dir / DETAILS)}
     b0 = {r["question_id"]: r for r in _rows(out_dir / B0_DETAILS)}
     answers_ef = {
@@ -361,7 +449,7 @@ def summarise(out_dir: Path, gold: Sequence[Question], dataset: str) -> dict[str
     }
     answers_b0 = {r["question_id"]: r for r in _rows(out_dir / f"{dataset}.B0.jsonl")}
     statuses = sorted({_group(q) for q in gold})
-    per_status: dict[str, object] = {}
+    per_status: dict[str, Any] = {}
     agreement: list[float] = []
     for status in statuses:
         ids = [q.id for q in gold if _group(q) == status and q.id in pipeline]
@@ -412,6 +500,8 @@ def summarise(out_dir: Path, gold: Sequence[Question], dataset: str) -> dict[str
                 "citation_and_abstention": "not defined: no citations, no abstention",
             },
         }
+    if score_answers:
+        _add_answer_scores(per_status, out_dir, gold, dataset)
     interval = bootstrap_mean_ci(agreement, seed=SEED) if agreement else None
     return {
         "per_gold_status": per_status,
@@ -422,6 +512,37 @@ def summarise(out_dir: Path, gold: Sequence[Question], dataset: str) -> dict[str
     }
 
 
+def _add_answer_scores(
+    per_status: dict[str, Any],
+    out_dir: Path,
+    gold: Sequence[Question],
+    dataset: str,
+) -> None:
+    answers = {
+        "evidence_first": {
+            r["question_id"]: r["answer"]
+            for r in _rows(out_dir / f"{dataset}.evidence-first.jsonl")
+        },
+        "b0": {
+            r["question_id"]: r["answer"]
+            for r in _rows(out_dir / f"{dataset}.B0.jsonl")
+        },
+    }
+    for group, measures in per_status.items():
+        for name, by_id in answers.items():
+            values = [
+                token_f1(by_id[q.id], q.gold_answer or "")
+                for q in gold
+                if _group(q) == group and q.id in by_id
+            ]
+            interval = bootstrap_mean_ci(values, seed=SEED) if values else None
+            measures[name]["answer_f1"] = {
+                "n": len(values),
+                "mean": interval.mean if interval else None,
+                "ci": [interval.low, interval.high] if interval else None,
+            }
+
+
 def _share(flags: Sequence[bool]) -> float | None:
     return sum(1 for f in flags if f) / len(flags) if flags else None
 
@@ -430,7 +551,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Step 257: evidence-first vs B0 on the gap set."
     )
-    parser.add_argument("--dataset", choices=["gapset", "scifact"], default="gapset")
+    parser.add_argument(
+        "--dataset", choices=["gapset", "scifact", "hotpotqa"], default="gapset"
+    )
     parser.add_argument("--pilot", type=int, default=None, help="first N items only")
     parser.add_argument("--cap-usd", type=Decimal, required=True)
     parser.add_argument("--out", type=Path, default=None)
@@ -445,10 +568,16 @@ def main(argv: list[str] | None = None) -> int:
         gold = list(GapSetAdapter(GAPSET_ITEMS).load("verified"))
         corpus = build_corpus()
         out = args.out or OUT_DIR
-    else:
+    elif args.dataset == "scifact":
         gold = scifact_gold()
         corpus = build_corpus_scifact()
         out = args.out or OUT_SCIFACT
+    else:
+        # The corpus is built from all 20 questions, also in a pilot, so every run
+        # searches the same knowledge base.
+        gold = hotpotqa_gold()
+        corpus = build_corpus_hotpotqa(gold)
+        out = args.out or OUT_HOTPOT
     if args.pilot is not None:
         gold = gold[: args.pilot]
     print(f"knowledge base: {len(corpus)} sources; questions: {len(gold)}")
@@ -486,7 +615,11 @@ def main(argv: list[str] | None = None) -> int:
             f"skipped {result.skipped}, spent ${result.spent_usd}, "
             f"stopped {result.stopped or 'no'}"
         )
-    summary = summarise(out, gold, args.dataset)
+    summary = summarise(
+        out, gold, args.dataset, score_answers=args.dataset == "hotpotqa"
+    )
+    if args.dataset == "hotpotqa":
+        summary["domain"] = OUT_OF_DOMAIN
     summary["dataset"] = args.dataset
     summary["evidence_age_rule_days"] = (
         None if args.no_freshness else assess.MAX_EVIDENCE_AGE_DAYS

@@ -1,0 +1,696 @@
+{
+  "format_version": 1,
+  "record": {
+    "investigation": {
+      "id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "session_id": "de0cc9a2-65dd-451a-af17-9207f247589b",
+      "query": "Does training a language model to retrieve, generate, and critique its own output through self-reflection make its generated answers factually reliable?",
+      "query_type": null,
+      "status": "answered",
+      "created_at": "2026-12-28T12:27:43.110837Z"
+    },
+    "stage": "answer",
+    "steps": 17,
+    "answer": "Outdated: the evidence is older than the period the claim covers.\n\nSelf-RAG is trained to retrieve passages on demand and reflect on both the retrieved passages and its own generations, and it significantly outperformed state-of-the-art LLMs and retrieval-augmented models across a diverse set of tasks.\nIt outperformed ChatGPT and retrieval-augmented Llama2-chat on open-domain question answering, reasoning, and fact verification tasks.\nFor long-form generations, it showed significant gains in factuality and citation accuracy relative to ChatGPT and retrieval-augmented Llama2-chat.\nSo the supported answer is that self-reflective retrieval measurably improves factuality over these baselines, but the claims do not establish that its generated answers are fully factually reliable.\n\nGaps:\n- c702d4b7-7d35-47b4-8105-528f36399d2b: needs 2 independent sources, has 1\n- b4e69f37-0056-4931-8254-829818e4eec9: needs 2 independent sources, has 1",
+    "answer_status": "outdated",
+    "gaps": [],
+    "answer_claim_ids": [
+      "2d0becb1-27fb-44bf-afb2-3cab6808385e",
+      "c702d4b7-7d35-47b4-8105-528f36399d2b",
+      "b4e69f37-0056-4931-8254-829818e4eec9"
+    ],
+    "answer_confidence": "medium",
+    "spent_usd": "0.004916",
+    "failure": null,
+    "review_pending": false
+  },
+  "claims": [
+    {
+      "claim": {
+        "id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
+        "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+        "text": "Self-RAG, which is trained to retrieve passages on demand and reflect on both retrieved passages and its own generations, significantly outperformed state-of-the-art LLMs and retrieval-augmented models across a diverse set of tasks.",
+        "claim_type": "comparison",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text"
+          ],
+          "min_independent_sources": 2
+        },
+        "verification_status": "supported"
+      },
+      "relationships": [
+        {
+          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
+          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
+          "relationship_type": "supports",
+          "explanation": "The evidence says Self-RAG \"adaptively retrieves passages on-demand, and generates and reflects on retrieved passages and its own generations\" and \"significantly outperforms state-of-the-art LLMs and retrieval-augmented models on a diverse set of tasks,\" matching the claim.",
+          "verification_method": "model",
+          "verification_status": "supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
+          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
+          "relationship_type": "partially_supports",
+          "explanation": "The evidence says RAG models “set the state-of-the-art on three open domain QA tasks” and outperform certain parametric and task-specific systems. It does not establish this for Self-RAG or say it outperformed other retrieval-augmented models across a diverse set of tasks.",
+          "verification_method": "model",
+          "verification_status": "partially_supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
+          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence focuses on model collapse, stating that “accumulating the successive generations of synthetic data alongside the original real data avoids model collapse.” It does not address Self-RAG or its performance against other models.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
+          "evidence_id": "37820163-ea8a-503d-a853-4afb061a5d38",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses benchmark contamination and methods for detecting it, stating that it studies “data contamination” and reports results for ChatGPT and GPT-4. It does not mention Self-RAG or compare its performance with other models.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
+          "evidence_id": "75813df2-e553-51e5-b602-6268f3e9a37d",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence describes the BEIR benchmark for evaluating neural information retrieval models and reports results for BM25 and other retrievers. It says nothing about Self-RAG, its training, or its performance against state-of-the-art LLMs.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "anthropic/claude-haiku-5-5",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
+          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
+          "relationship_type": "contextualizes",
+          "explanation": "The evidence provides background on RAG systems, stating that it explores “ways to reduce hallucinations in RAG systems” and that its method improves correct-answer rates by 2–10%. It does not mention Self-RAG or compare it with state-of-the-art models across tasks.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "2d0becb1-27fb-44bf-afb2-3cab6808385e",
+          "evidence_id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses “chain of thought prompting” and its effects on reasoning tasks, not Self-RAG or its performance compared with other models.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        }
+      ]
+    },
+    {
+      "claim": {
+        "id": "b4e69f37-0056-4931-8254-829818e4eec9",
+        "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+        "text": "For long-form generations, Self-RAG showed significant gains in factuality and citation accuracy relative to ChatGPT and retrieval-augmented Llama2-chat.",
+        "claim_type": "comparison",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text"
+          ],
+          "min_independent_sources": 2
+        },
+        "verification_status": "supported"
+      },
+      "relationships": [
+        {
+          "claim_id": "b4e69f37-0056-4931-8254-829818e4eec9",
+          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
+          "relationship_type": "supports",
+          "explanation": "The evidence explicitly states that Self-RAG “shows significant gains in improving factuality and citation accuracy for long-form generations relative to” ChatGPT and retrieval-augmented Llama2-chat.",
+          "verification_method": "model",
+          "verification_status": "supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "b4e69f37-0056-4931-8254-829818e4eec9",
+          "evidence_id": "0ff12d21-9a70-5337-b924-b044772372ee",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses how language models use long input contexts, including that performance can degrade when relevant information is in the middle. It does not address Self-RAG’s factuality or citation accuracy relative to ChatGPT or retrieval-augmented Llama2-chat.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "b4e69f37-0056-4931-8254-829818e4eec9",
+          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
+          "relationship_type": "contextualizes",
+          "explanation": "The evidence provides related background, stating that “RAG models generate more specific, diverse and factual language” than a parametric-only baseline. It does not address Self-RAG, long-form generations, citation accuracy, or the comparisons named in the claim.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "b4e69f37-0056-4931-8254-829818e4eec9",
+          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses model collapse and accumulating synthetic data, stating that “accumulating the successive generations of synthetic data alongside the original real data avoids model collapse.” It does not address Self-RAG, factuality, citation accuracy, or comparisons with ChatGPT and retrieval-augmented Llama2-chat.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "b4e69f37-0056-4931-8254-829818e4eec9",
+          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses context sufficiency in RAG and a selective generation method, stating it “improves the fraction of correct answers” for Gemini, GPT, and Gemma. It does not address Self-RAG’s long-form factuality or citation accuracy relative to ChatGPT and retrieval-augmented Llama2-chat.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "b4e69f37-0056-4931-8254-829818e4eec9",
+          "evidence_id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses chain-of-thought prompting and reasoning tasks, stating that it “improves performance on a range of arithmetic, commonsense, and symbolic reasoning tasks.” It does not address Self-RAG, factuality, citation accuracy, or comparisons with ChatGPT or retrieval-augmented Llama2-chat.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        }
+      ]
+    },
+    {
+      "claim": {
+        "id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
+        "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+        "text": "Self-RAG outperformed ChatGPT and retrieval-augmented Llama2-chat on open-domain question answering, reasoning, and fact verification tasks.",
+        "claim_type": "comparison",
+        "temporal_scope": {
+          "start": null,
+          "end": null
+        },
+        "required_evidence": {
+          "modalities": [
+            "text"
+          ],
+          "min_independent_sources": 2
+        },
+        "verification_status": "supported"
+      },
+      "relationships": [
+        {
+          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
+          "evidence_id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
+          "relationship_type": "supports",
+          "explanation": "The evidence explicitly states that “Self-RAG outperforms ChatGPT and retrieval-augmented Llama2-chat on Open-domain QA, reasoning and fact verification tasks,” which matches the claim.",
+          "verification_method": "model",
+          "verification_status": "supported",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
+          "evidence_id": "299d7068-9277-587f-abc0-3403f7f769a6",
+          "relationship_type": "contextualizes",
+          "explanation": "The evidence describes a different RAG approach, stating it “set[s] the state-of-the-art on three open domain QA tasks,” but it does not evaluate Self-RAG or compare it with ChatGPT and retrieval-augmented Llama2-chat across the claimed tasks.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
+          "evidence_id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses “model collapse” from training on accumulated or replaced synthetic data, not Self-RAG’s performance on question answering, reasoning, or fact verification.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
+          "evidence_id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses evaluating chat assistants using LLM judges and benchmarks such as MT-bench and Chatbot Arena, and says it evaluates variants of LLaMA and Vicuna. It does not mention Self-RAG or compare it with ChatGPT and retrieval-augmented Llama2-chat on the stated tasks.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
+          "evidence_id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
+          "relationship_type": "contextualizes",
+          "explanation": "The evidence provides background on RAG, stating that it analyzes “several models and datasets” based on context sufficiency and that a selective generation method improves answer accuracy. It does not mention Self-RAG or compare it with ChatGPT or retrieval-augmented Llama2-chat on the listed tasks.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
+          "evidence_id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence is a position paper on LLM-Modulo frameworks for planning and reasoning and says nothing about Self-RAG, its comparisons with ChatGPT or Llama2-chat, or its performance on QA, reasoning, and fact verification benchmarks.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "anthropic/claude-haiku-5-5",
+          "prompt_version": "verify-v1"
+        },
+        {
+          "claim_id": "c702d4b7-7d35-47b4-8105-528f36399d2b",
+          "evidence_id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
+          "relationship_type": "does_not_address",
+          "explanation": "The evidence discusses chain-of-thought prompting and says it improves reasoning tasks, including that a model achieved state-of-the-art accuracy on GSM8K. It does not address Self-RAG or compare it with ChatGPT or retrieval-augmented Llama2-chat.",
+          "verification_method": "model",
+          "verification_status": "insufficient",
+          "verifier_model": "openai/gpt-6-luna",
+          "prompt_version": "verify-v1"
+        }
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "id": "7f86c88b-0405-46fc-b36b-7398339bc7d9",
+      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "sequence": 0,
+      "stage": "interpret",
+      "decision": {
+        "query_type": "verification"
+      },
+      "cost_usd": "0.000068"
+    },
+    {
+      "id": "e370802f-b1c6-4990-83e7-60829a6c57fa",
+      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "sequence": 1,
+      "stage": "decompose",
+      "decision": {
+        "claims": 1
+      },
+      "cost_usd": "0.000257"
+    },
+    {
+      "id": "2c192f8f-eab3-4d7a-89ba-d5063e4f4c89",
+      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "sequence": 2,
+      "stage": "plan",
+      "decision": {
+        "round": 1,
+        "open_claims": [
+          "5bb3f311-6474-4a23-ad26-b3405cc06a2e"
+        ]
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "e29af8aa-7496-40a4-af29-a57dd98a85f3",
+      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "sequence": 3,
+      "stage": "verify",
+      "decision": {
+        "gaps": 0,
+        "verified": 0
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "6bc32b74-e20b-4335-8981-c8182f0e5d68",
+      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "sequence": 4,
+      "stage": "extract",
+      "decision": {
+        "gaps": 0,
+        "claims": 3,
+        "questions": 1
+      },
+      "cost_usd": "0.002327"
+    },
+    {
+      "id": "a77ec611-cd37-43ff-bb6c-84950e8f8a86",
+      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "sequence": 5,
+      "stage": "assess",
+      "decision": {
+        "gaps": 2,
+        "outcome": "continue"
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "65d625de-440c-4307-ac58-2f41f0581447",
+      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "sequence": 6,
+      "stage": "refresh",
+      "decision": {
+        "claims": [
+          "2d0becb1-27fb-44bf-afb2-3cab6808385e",
+          "c702d4b7-7d35-47b4-8105-528f36399d2b",
+          "b4e69f37-0056-4931-8254-829818e4eec9"
+        ],
+        "searched": true
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "c50477cc-7d2b-4690-af09-c6e0863f9938",
+      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "sequence": 7,
+      "stage": "verify",
+      "decision": {
+        "gaps": 0,
+        "verified": 5
+      },
+      "cost_usd": "0.001647"
+    },
+    {
+      "id": "323fab1f-ce1e-4c3a-9c5a-019722390ae7",
+      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "sequence": 8,
+      "stage": "assess",
+      "decision": {
+        "gaps": 2,
+        "outcome": "continue"
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "4696943b-dd00-4112-93c3-879ed2cca399",
+      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "sequence": 9,
+      "stage": "plan",
+      "decision": {
+        "round": 2,
+        "open_claims": []
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "a70049c6-f6cb-4ae8-aa23-f80157d30d72",
+      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "sequence": 10,
+      "stage": "assess",
+      "decision": {
+        "gaps": 2,
+        "outcome": "stalled"
+      },
+      "cost_usd": "0.000000"
+    },
+    {
+      "id": "d490b100-f977-4783-ae14-e7a17ea5331b",
+      "investigation_id": "c73f20c2-2a39-483e-97f2-d406bb5d786d",
+      "sequence": 11,
+      "stage": "answer",
+      "decision": {
+        "gaps": 2,
+        "status": "outdated",
+        "drafted": true,
+        "sentences": 3,
+        "citations_ok": true
+      },
+      "cost_usd": "0.000000"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence": {
+        "id": "0b815b70-5d2b-5e48-b685-33c12e676e3c",
+        "source_id": "b2ebad44-cda5-548c-98c6-084d317748ee",
+        "parent_element_id": null,
+        "content": "Despite their remarkable capabilities, large language models (LLMs) often produce responses containing factual inaccuracies due to their sole reliance on the parametric knowledge they encapsulate. Retrieval-Augmented Generation (RAG), an ad hoc approach that augments LMs with retrieval of relevant knowledge, decreases such issues. However, indiscriminately retrieving and incorporating a fixed number of retrieved passages, regardless of whether retrieval is necessary, or passages are relevant, diminishes LM versatility or can lead to unhelpful response generation. We introduce a new framework called Self-Reflective Retrieval-Augmented Generation (Self-RAG) that enhances an LM's quality and factuality through retrieval and self-reflection. Our framework trains a single arbitrary LM that adaptively retrieves passages on-demand, and generates and reflects on retrieved passages and its own generations using special tokens, called reflection tokens. Generating reflection tokens makes the LM controllable during the inference phase, enabling it to tailor its behavior to diverse task requirements. Experiments show that Self-RAG (7B and 13B parameters) significantly outperforms state-of-the-art LLMs and retrieval-augmented models on a diverse set of tasks. Specifically, Self-RAG outperforms ChatGPT and retrieval-augmented Llama2-chat on Open-domain QA, reasoning and fact verification tasks, and it shows significant gains in improving factuality and citation accuracy for long-form generations relative to these models.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "814a0385136a61001126f1bf731b56ffa68fd09e048d30a5d9272706cfdc64c4"
+      },
+      "source": {
+        "id": "b2ebad44-cda5-548c-98c6-084d317748ee",
+        "origin": "https://arxiv.org/abs/2310.11511",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-10-17",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "299d7068-9277-587f-abc0-3403f7f769a6",
+        "source_id": "cf1b9aef-c083-5553-97ea-9992e371f531",
+        "parent_element_id": null,
+        "content": "Large pre-trained language models have been shown to store factual knowledge in their parameters, and achieve state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures. Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems. Pre-trained models with a differentiable access mechanism to explicit non-parametric memory can overcome this issue, but have so far been only investigated for extractive downstream tasks. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) -- models which combine pre-trained parametric and non-parametric memory for language generation. We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever. We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, the other can use different passages per token. We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures. For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "766b22c091b5e3c8cdd736cd8c8d1529a5abe2f4895f6bd8f01df31f93851d55"
+      },
+      "source": {
+        "id": "cf1b9aef-c083-5553-97ea-9992e371f531",
+        "origin": "https://arxiv.org/abs/2005.11401",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2020-05-22",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "30e778c8-1a5c-5808-8c0a-ffa1df513d2b",
+        "source_id": "62509aae-fc61-5189-83f6-f609acbaee8c",
+        "parent_element_id": null,
+        "content": "The proliferation of generative models, combined with pretraining on web-scale data, raises a timely question: what happens when these models are trained on their own generated outputs? Recent investigations into model-data feedback loops proposed that such loops would lead to a phenomenon termed model collapse, under which performance progressively degrades with each model-data feedback iteration until fitted models become useless. However, those studies largely assumed that new data replace old data over time, where an arguably more realistic assumption is that data accumulate over time. In this paper, we ask: what effect does accumulating data have on model collapse? We empirically study this question by pretraining sequences of language models on text corpora. We confirm that replacing the original real data by each generation's synthetic data does indeed tend towards model collapse, then demonstrate that accumulating the successive generations of synthetic data alongside the original real data avoids model collapse; these results hold across a range of model sizes, architectures, and hyperparameters. We obtain similar results for deep generative models on other types of real data: diffusion models for molecule conformation generation and variational autoencoders for image generation. To understand why accumulating data can avoid model collapse, we use an analytically tractable framework introduced by prior work in which a sequence of linear models are fit to the previous models' outputs. Previous work used this framework to show that if data are replaced, the test error increases with the number of model-fitting iterations; we extend this argument to prove that if data instead accumulate, the test error has a finite upper bound independent of the number of iterations, meaning model collapse no longer occurs.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "7ea8122c582e1d4d1071c55f233d4b3f3dc4fe4403d4a4efc871f3fcb0513a54"
+      },
+      "source": {
+        "id": "62509aae-fc61-5189-83f6-f609acbaee8c",
+        "origin": "https://arxiv.org/abs/2404.01413",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2024-04-01",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "37820163-ea8a-503d-a853-4afb061a5d38",
+        "source_id": "42dbc2e8-c111-5337-a22a-0a26aef22098",
+        "parent_element_id": null,
+        "content": "Recent observations have underscored a disparity between the inflated benchmark scores and the actual performance of LLMs, raising concerns about potential contamination of evaluation benchmarks. This issue is especially critical for closed-source models and certain open-source models where training data transparency is lacking. In this paper we study data contamination by proposing two methods tailored for both open-source and proprietary LLMs. We first introduce a retrieval-based system to explore potential overlaps between evaluation benchmarks and pretraining corpora. We further present a novel investigation protocol named \\textbf{T}estset \\textbf{S}lot Guessing (\\textit{TS-Guessing}), applicable to both open and proprietary models. This approach entails masking a wrong answer in a multiple-choice question and prompting the model to fill in the gap. Additionally, it involves obscuring an unlikely word in an evaluation example and asking the model to produce it. We find that certain commercial LLMs could surprisingly guess the missing option in various test sets. Specifically, in the TruthfulQA benchmark, we find that LLMs exhibit notable performance improvement when provided with additional metadata in the benchmark. Further, in the MMLU benchmark, ChatGPT and GPT-4 demonstrated an exact match rate of 52\\% and 57\\%, respectively, in guessing the missing options in benchmark test data. We hope these results underscore the need for more robust evaluation methodologies and benchmarks in the field.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "34781f8be2175578216d0f40797545ff12d268184abccd912d64fac1b9ad5d87"
+      },
+      "source": {
+        "id": "42dbc2e8-c111-5337-a22a-0a26aef22098",
+        "origin": "https://arxiv.org/abs/2311.09783",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-11-16",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "75813df2-e553-51e5-b602-6268f3e9a37d",
+        "source_id": "10298f8f-ab98-5267-b9fb-ced467ef1d7f",
+        "parent_element_id": null,
+        "content": "Existing neural information retrieval (IR) models have often been studied in homogeneous and narrow settings, which has considerably limited insights into their out-of-distribution (OOD) generalization capabilities. To address this, and to facilitate researchers to broadly evaluate the effectiveness of their models, we introduce Benchmarking-IR (BEIR), a robust and heterogeneous evaluation benchmark for information retrieval. We leverage a careful selection of 18 publicly available datasets from diverse text retrieval tasks and domains and evaluate 10 state-of-the-art retrieval systems including lexical, sparse, dense, late-interaction and re-ranking architectures on the BEIR benchmark. Our results show BM25 is a robust baseline and re-ranking and late-interaction-based models on average achieve the best zero-shot performances, however, at high computational costs. In contrast, dense and sparse-retrieval models are computationally more efficient but often underperform other approaches, highlighting the considerable room for improvement in their generalization capabilities. We hope this framework allows us to better evaluate and understand existing retrieval systems, and contributes to accelerating progress towards better robust and generalizable systems in the future. BEIR is publicly available at this https URL.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "42042f9170192744434569d6330ad1641fad51e3ce96957b2e5617922ef44115"
+      },
+      "source": {
+        "id": "10298f8f-ab98-5267-b9fb-ced467ef1d7f",
+        "origin": "https://arxiv.org/abs/2104.08663",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2021-04-17",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "8ae9eb6c-e4f5-57d8-9908-ed71110d4e14",
+        "source_id": "1146b611-c23b-5202-8064-3a29eea62ffc",
+        "parent_element_id": null,
+        "content": "Augmenting LLMs with context leads to improved performance across many applications. Despite much research on Retrieval Augmented Generation (RAG) systems, an open question is whether errors arise because LLMs fail to utilize the context from retrieval or the context itself is insufficient to answer the query. To shed light on this, we develop a new notion of sufficient context, along with a method to classify instances that have enough information to answer the query. We then use sufficient context to analyze several models and datasets. By stratifying errors based on context sufficiency, we find that larger models with higher baseline performance (Gemini 1.5 Pro, GPT 4o, Claude 3.5) excel at answering queries when the context is sufficient, but often output incorrect answers instead of abstaining when the context is not. On the other hand, smaller models with lower baseline performance (Mistral 3, Gemma 2) hallucinate or abstain often, even with sufficient context. We further categorize cases when the context is useful, and improves accuracy, even though it does not fully answer the query and the model errs without the context. Building on our findings, we explore ways to reduce hallucinations in RAG systems, including a new selective generation method that leverages sufficient context information for guided abstention. Our method improves the fraction of correct answers among times where the model responds by 2--10\\% for Gemini, GPT, and Gemma. Key findings and the prompts used in our autorater analysis are available on our github.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "df4838b44c54a0d396e412e6b1a87509a9162c402f295808fb92992c640669de"
+      },
+      "source": {
+        "id": "1146b611-c23b-5202-8064-3a29eea62ffc",
+        "origin": "https://arxiv.org/abs/2411.06037",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2024-11-09",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "fb64e160-f5d1-531a-98f4-5c2d89843380",
+        "source_id": "ffa3897a-1959-5122-8870-899b94c9d92b",
+        "parent_element_id": null,
+        "content": "We explore how generating a chain of thought -- a series of intermediate reasoning steps -- significantly improves the ability of large language models to perform complex reasoning. In particular, we show how such reasoning abilities emerge naturally in sufficiently large language models via a simple method called chain of thought prompting, where a few chain of thought demonstrations are provided as exemplars in prompting. Experiments on three large language models show that chain of thought prompting improves performance on a range of arithmetic, commonsense, and symbolic reasoning tasks. The empirical gains can be striking. For instance, prompting a 540B-parameter language model with just eight chain of thought exemplars achieves state of the art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "c2356d45a7feeb60cb94d409fdf4bd215c45dbdefa97f1c75d58748b4202bb3e"
+      },
+      "source": {
+        "id": "ffa3897a-1959-5122-8870-899b94c9d92b",
+        "origin": "https://arxiv.org/abs/2201.11903",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2022-01-28",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "0ff12d21-9a70-5337-b924-b044772372ee",
+        "source_id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
+        "parent_element_id": null,
+        "content": "While recent language models have the ability to take long contexts as input, relatively little is known about how well they use longer context. We analyze the performance of language models on two tasks that require identifying relevant information in their input contexts: multi-document question answering and key-value retrieval. We find that performance can degrade significantly when changing the position of relevant information, indicating that current language models do not robustly make use of information in long input contexts. In particular, we observe that performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts, even for explicitly long-context models. Our analysis provides a better understanding of how language models use their input context and provides new evaluation protocols for future long-context language models.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "9597f645fa2ed241ae31cd867771e71ea15ede9d498117e1d1b409403c10aa88"
+      },
+      "source": {
+        "id": "140b77de-3697-5bae-b5ba-13c0e041f4c9",
+        "origin": "https://arxiv.org/abs/2307.03172",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-07-06",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "336565ad-1146-58c9-a2d1-3da1f7a5965f",
+        "source_id": "35869e82-706b-5be8-939d-4f623e14bbc6",
+        "parent_element_id": null,
+        "content": "Evaluating large language model (LLM) based chat assistants is challenging due to their broad capabilities and the inadequacy of existing benchmarks in measuring human preferences. To address this, we explore using strong LLMs as judges to evaluate these models on more open-ended questions. We examine the usage and limitations of LLM-as-a-judge, including position, verbosity, and self-enhancement biases, as well as limited reasoning ability, and propose solutions to mitigate some of them. We then verify the agreement between LLM judges and human preferences by introducing two benchmarks: MT-bench, a multi-turn question set; and Chatbot Arena, a crowdsourced battle platform. Our results reveal that strong LLM judges like GPT-4 can match both controlled and crowdsourced human preferences well, achieving over 80% agreement, the same level of agreement between humans. Hence, LLM-as-a-judge is a scalable and explainable way to approximate human preferences, which are otherwise very expensive to obtain. Additionally, we show our benchmark and traditional benchmarks complement each other by evaluating several variants of LLaMA and Vicuna. The MT-bench questions, 3K expert votes, and 30K conversations with human preferences are publicly available at this https URL.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "5ec2151abf1579bea4704555ece13f2d1be3015c6857a6c2f5b64c9c431d852e"
+      },
+      "source": {
+        "id": "35869e82-706b-5be8-939d-4f623e14bbc6",
+        "origin": "https://arxiv.org/abs/2306.05685",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2023-06-09",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    },
+    {
+      "evidence": {
+        "id": "9ad9ea56-9b0d-54fe-a20d-ee7ccddb1072",
+        "source_id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
+        "parent_element_id": null,
+        "content": "There is considerable confusion about the role of Large Language Models (LLMs) in planning and reasoning tasks. On one side are over-optimistic claims that LLMs can indeed do these tasks with just the right prompting or self-verification strategies. On the other side are perhaps over-pessimistic claims that all that LLMs are good for in planning/reasoning tasks are as mere translators of the problem specification from one syntactic format to another, and ship the problem off to external symbolic solvers. In this position paper, we take the view that both these extremes are misguided. We argue that auto-regressive LLMs cannot, by themselves, do planning or self-verification (which is after all a form of reasoning), and shed some light on the reasons for misunderstandings in the literature. We will also argue that LLMs should be viewed as universal approximate knowledge sources that have much more meaningful roles to play in planning/reasoning tasks beyond simple front-end/back-end format translators. We present a vision of {\\bf LLM-Modulo Frameworks} that combine the strengths of LLMs with external model-based verifiers in a tighter bi-directional interaction regime. We will show how the models driving the external verifiers themselves can be acquired with the help of LLMs. We will also argue that rather than simply pipelining LLMs and symbolic components, this LLM-Modulo Framework provides a better neuro-symbolic approach that offers tighter integration between LLMs and symbolic components, and allows extending the scope of model-based planning/reasoning regimes towards more flexible knowledge, problem and preference specifications.",
+        "modality": "text",
+        "location": {
+          "page": null,
+          "section": null,
+          "image_path": null
+        },
+        "bbox": null,
+        "extraction_method": "gapset-snapshot-abstract",
+        "content_hash": "490fe8a04a6fb791f7010f7cb589c19629baf5c3aae1b2036941e505b6c5121c"
+      },
+      "source": {
+        "id": "5561daf0-c5cf-5e8b-8ee0-15a2f4974593",
+        "origin": "https://arxiv.org/abs/2402.01817",
+        "source_type": "preprint",
+        "publisher": null,
+        "published_on": "2024-02-02",
+        "credibility_tier": "primary",
+        "credibility_rationale": "original research, not peer reviewed"
+      }
+    }
+  ]
+}
