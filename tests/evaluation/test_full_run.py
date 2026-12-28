@@ -146,8 +146,9 @@ def test_dry_run_calls_no_model(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_unavailable_dataset_is_reported_not_fatal(
-    capsys: pytest.CaptureFixture[str],
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    monkeypatch.setattr(full_run, "GAPSET_ITEMS", tmp_path / "missing.jsonl")
     assert full_run.main(["--dry-run", "--datasets", "gapset"]) == 0
     assert "gapset: not available" in capsys.readouterr().out
 
