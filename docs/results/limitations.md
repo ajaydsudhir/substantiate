@@ -85,3 +85,11 @@ UniDoc-Bench is CC BY-NC with GPT-4.1 terms. OmniDocBench is research-only.
 MuSciClaims has no licence tag. PAT-Questions has no licence and is not used
 (ADR 0007). Results here are scored on these sets only where the ADR allows, and
 no data is redistributed.
+
+## 13. Public label check: three benchmarks, one loaded (step 269)
+
+Checked on 2026-12-28 against the Hugging Face and GitHub pages.
+
+* **DeepFact-Bench (loaded).** Released (v1.0.0, MIT). Test split only: 621 sentences from deep research reports, with `human_verdict` labels from domain specialists (381 supported, 157 contradictory, 83 inconclusive). Out of domain: control theory, environment, education, health and construction. The release has no gold evidence, so it scores the verdict only, not retrieval. Loader: `src/substantiate/evaluation/deepfact.py`.
+* **SourceBench (not loaded).** The GitHub snapshot has 100 queries, 16 configurations of evaluator scores and stored pages. It has no human source-tier labels. The scores are machine judgements and are not used as labels here.
+* **MMDeepResearch-Bench (not loaded).** Released: `MMDR-2025/MMdeepresearch` (MIT) and `anomyousMMDR/MMdeepresearch` (cc-by-4.0), 140 multimodal task prompts. The release has no gold answers or factuality labels, so no output can be scored against it. Using it would need a rubric or a judge, which is a separate step.
