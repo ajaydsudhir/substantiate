@@ -31,4 +31,21 @@ Not covered here:
 - Several claims in one run, and a claim whose evidence has no page image.
 - Mobile layout and screen readers.
 - Live provider calls: none made.
-- Review panel (step 263) and replay mode (step 266).
+- Replay mode (step 266).
+
+## Review panel browser check (step 263)
+
+Date: 2026-12-28. Automated, same setup as above: real API, scripted models, test database.
+The test `test_review_panel_shows_a_pause_and_takes_a_selection_then_a_confirmation` ticks
+"Ask me to review conflicts", asks, and the manual's passage is labelled `contradicts`
+(`ConflictReplies` in `tests/conftest.py`), so the run pauses.
+
+| Check | Result |
+|---|---|
+| One pause: panel shows "conflicting evidence" with at least two candidates | Pass |
+| One selection: "Use" on the supporting candidate sends one `select` action | Pass. Run resumed and paused again for sufficiency (`stalled`) |
+| One confirmation: "Confirm sufficient" on the claim sends one `confirm` action | Pass. Run answered; panel hidden |
+| Request log for the run | `ask` 202, pause `conflict`, decisions 202, pause `stalled`, decisions 202, answered. No 409 |
+
+Not covered: a human reviewer looking at the panel, the "Drop" and "Ask for more" buttons in a
+browser, and the review panel on mobile widths. The review test writes no screenshot; `chat_ui.png` is from the first test.

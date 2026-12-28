@@ -142,9 +142,32 @@ class Page:
 def served(
     migrated_engine: Engine, stored_pipeline, stored, tmp_path: Path
 ) -> Iterator[str]:
+    yield from _serve(
+        migrated_engine, stored_pipeline, stored, tmp_path, conflict=False
+    )
+
+
+@pytest.fixture
+def served_conflict(
+    migrated_engine: Engine, stored_pipeline, stored, tmp_path: Path
+) -> Iterator[str]:
+    """The manual contradicts the claim, so a review-mode run pauses (step 263)."""
+    yield from _serve(migrated_engine, stored_pipeline, stored, tmp_path, conflict=True)
+
+
+def _serve(
+    migrated_engine: Engine,
+    stored_pipeline,
+    stored,
+    tmp_path: Path,
+    *,
+    conflict: bool,
+) -> Iterator[str]:
     store = PageStore(tmp_path / "pages")
     image_id = _seed_table_with_page(migrated_engine, store)
-    runner = stored_pipeline.runner(migrated_engine, (image_id, stored[1]))
+    runner = stored_pipeline.runner(
+        migrated_engine, (image_id, stored[1]), conflict=conflict
+    )
     app = create_app(
         migrated_engine,
         runner=runner,
@@ -287,3 +310,55 @@ def test_chat_page_answers_with_evidence_escaping_and_key_handling(
     assert boxes == 1
     assert icons == claims  # one evidence icon per claim
     assert items >= 1
+
+
+def test_review_panel_shows_a_pause_and_takes_a_selection_then_a_confirmation(
+    served_conflict: str, page: Page
+) -> None:
+    page.call("Page.enable")
+    page.call("Runtime.enable")
+    page.call("Page.navigate", url=f"{served_conflict}/app/")
+    page.wait_for(
+        "document.readyState === 'complete' && !!document.getElementById('ask')"
+    )
+    page.run(
+        f"document.getElementById('access-key').value = '{KEY}';"
+        "document.getElementById('save-keys').click();"
+        "document.getElementById('review-mode').checked = true;"
+        "document.getElementById('question').value = 'does tool X support JSON output';"
+        "document.getElementById('ask').click();"
+    )
+
+    # One pause: the panel opens with the claim and its candidate evidence.
+    page.wait_for("!document.getElementById('review').hidden")
+    heading = page.run("document.querySelector('#review h3').textContent")
+    candidates = page.run("document.querySelectorAll('#review .candidate').length")
+    assert "conflicting evidence" in heading
+    assert candidates >= 2
+
+    # One selection: use the supporting candidate.
+    page.run(
+        "[...document.querySelectorAll('#review .candidate')]"
+        ".find(c => c.textContent.includes('supports'))"
+        ".querySelectorAll('button')[1].click();"
+    )
+    # The page clears the panel once the decision is accepted (the old pause is gone).
+    page.wait_for("document.getElementById('review').hidden")
+    # The resumed run may pause again (sufficiency): confirm the claim then.
+    page.wait_for(
+        "document.getElementById('status-value').textContent === 'answered' || "
+        "(!document.getElementById('review').hidden && "
+        "[...document.querySelectorAll('#review button')]"
+        ".some(b => b.textContent === 'Confirm sufficient'))"
+    )
+    if page.run("document.getElementById('status-value').textContent !== 'answered'"):
+        page.run(
+            "[...document.querySelectorAll('#review button')]"
+            ".find(b => b.textContent === 'Confirm sufficient').click();"
+        )
+    page.wait_for("document.getElementById('status-value').textContent === 'answered'")
+
+    trace = page.run("document.querySelectorAll('#trace li').length")
+    panel_hidden = page.run("document.getElementById('review').hidden")
+    assert panel_hidden is True
+    assert trace >= 1

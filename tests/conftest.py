@@ -95,6 +95,7 @@ DECOMPOSE = (
     '"claim_type": "capability"}]}'
 )
 SUPPORTS = '{"relationship_type": "supports", "explanation": "quoted part"}'
+CONTRADICTS = '{"relationship_type": "contradicts", "explanation": "manual disagrees"}'
 ADVISORY_YES = '{"answers_query": true, "reason": "the claim answers the query"}'
 CANDIDATES = (
     '{"candidates": [{"text": "Tool X supports JSON output.", '
@@ -176,7 +177,32 @@ class SchemaReplies:
         return RawCompletion(text=self._replies[name], usage=Usage(tokens=10))
 
 
-def _runner(engine: Engine, ids: Sequence[UUID]) -> RunInvestigation:
+class ConflictReplies(SchemaReplies):
+    """As SchemaReplies, but the manual's passage contradicts the claim (a conflict)."""
+
+    def complete(
+        self,
+        *,
+        model: str,
+        prompt: str,
+        schema: type[BaseModel],
+        max_output_tokens: int,
+        images: Sequence[bytes] = (),
+    ) -> RawCompletion:
+        if schema.__name__ == "RelationshipVerdict" and MANUAL in prompt:
+            return RawCompletion(text=CONTRADICTS, usage=Usage(tokens=10))
+        return super().complete(
+            model=model,
+            prompt=prompt,
+            schema=schema,
+            max_output_tokens=max_output_tokens,
+            images=images,
+        )
+
+
+def _runner(
+    engine: Engine, ids: Sequence[UUID], *, conflict: bool = False
+) -> RunInvestigation:
     def run(
         investigation_id: UUID,
         session_id: UUID,
@@ -188,8 +214,9 @@ def _runner(engine: Engine, ids: Sequence[UUID]) -> RunInvestigation:
         review_before_answer: bool = False,
         resume: InvestigationState | None = None,
     ) -> RunOutcome:
+        replies = ConflictReplies if conflict else SchemaReplies
         client = StructuredClient(
-            completer=SchemaReplies(
+            completer=replies(
                 {
                     "QueryInterpretation": INTERPRET,
                     "Decomposition": DECOMPOSE,

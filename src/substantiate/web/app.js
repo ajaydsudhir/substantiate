@@ -346,7 +346,12 @@ async function ask(event) {
   event.preventDefault();
   const text = $("question").value.trim();
   if (!text) return;
-  const body = { query: text, source: $("source").value, low_cost: $("low-cost").checked };
+  const body = {
+    query: text,
+    source: $("source").value,
+    low_cost: $("low-cost").checked,
+    review: $("review-mode").checked,
+  };
   const keys = providerKeys();
   if (Object.keys(keys).length) body.keys = keys;
   addMessage("question", text);
