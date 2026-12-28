@@ -1,7 +1,8 @@
-# Production stack for one host: Postgres, API, UI and Caddy with automatic HTTPS.
-# Only Caddy publishes ports. Start with (see docs/development.md):
+# Production stack for one host: Postgres, API and Caddy with automatic HTTPS. The chat
+# frontend is served by the API at /app. Only Caddy publishes ports. Start with:
 #   docker compose -f compose.prod.yaml up -d --build
-# Set API_KEYS, SUBSTANTIATE_API_KEY, DEMO_DOMAIN and the POSTGRES_* values in .env.
+# Set API_KEYS, DEMO_DOMAIN and the POSTGRES_* values in .env. Provider keys go in .env
+# too, or users give them per request in the chat frontend (step 261).
 services:
   postgres:
     image: pgvector/pgvector:0.8.7-pg18-trixie
@@ -41,21 +42,9 @@ services:
         condition: service_healthy
     volumes:
       - app-data:/app/data
-
-  ui:
-    image: substantiate:cpu
-    restart: unless-stopped
-    command: ["python", "-m", "substantiate.ui.app"]
-    environment:
-      SUBSTANTIATE_API_URL: http://app:8000
-      SUBSTANTIATE_API_KEY: ${SUBSTANTIATE_API_KEY:?set SUBSTANTIATE_API_KEY in .env}
-      SUBSTANTIATE_UI_HOST: 0.0.0.0
-      SUBSTANTIATE_UI_PORT: "7860"
-      LOW_COST_MODE: "true"
-    expose:
-      - "7860"
-    depends_on:
-      - app
+      # The embedding model (about 1.2 GB) is cached here, so a container rebuild does
+      # not download it again.
+      - hf-cache:/home/app/.cache/huggingface
 
   caddy:
     image: caddy:2
@@ -70,10 +59,11 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      - ui
+      - app
 
 volumes:
   postgres-data:
   app-data:
+  hf-cache:
   caddy-data:
   caddy-config:

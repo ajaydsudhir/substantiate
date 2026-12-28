@@ -93,3 +93,13 @@ Checked on 2026-12-28 against the Hugging Face and GitHub pages.
 * **DeepFact-Bench (loaded).** Released (v1.0.0, MIT). Test split only: 621 sentences from deep research reports, with `human_verdict` labels from domain specialists (381 supported, 157 contradictory, 83 inconclusive). Out of domain: control theory, environment, education, health and construction. The release has no gold evidence, so it scores the verdict only, not retrieval. Loader: `src/substantiate/evaluation/deepfact.py`.
 * **SourceBench (not loaded).** The GitHub snapshot has 100 queries, 16 configurations of evaluator scores and stored pages. It has no human source-tier labels. The scores are machine judgements and are not used as labels here.
 * **MMDeepResearch-Bench (not loaded).** Released: `MMDR-2025/MMdeepresearch` (MIT) and `anomyousMMDR/MMdeepresearch` (cc-by-4.0), 140 multimodal task prompts. The release has no gold answers or factuality labels, so no output can be scored against it. Using it would need a rubric or a judge, which is a separate step.
+
+## 14. Self-hosted stack: memory and first start (step 272)
+
+Measured on the dev machine (RTX 4050 6 GB, 14 GB RAM) with `docker compose -f compose.prod.yaml up -d --build`:
+
+* Services: Postgres (pgvector), the API image (`substantiate:cpu`, 4.5 GB), and Caddy. The Gradio UI service is gone; the chat frontend is served by the API at `/app`.
+* Idle memory after start, embedder loaded: API 931 MB, Postgres 22 MB, Caddy 18 MB. Total about 0.97 GB. Not measured under an investigation load, so peak use is higher.
+* First start downloads the embedding model (`Qwen/Qwen3-Embedding-0.6B`, about 1.2 GB) into the `hf-cache` volume. The API answers `/v1/health` only after that download. Later restarts take about 18 s.
+* The stack runs on CPU. The embedder is CPU-bound in the image; GPU use needs the separate CUDA build.
+* Caddy issues a certificate for `DEMO_DOMAIN`. With the default `localhost`, the certificate is from Caddy's internal CA, so browsers show a warning until the user trusts it.

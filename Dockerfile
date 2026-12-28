@@ -35,7 +35,8 @@ RUN VIRTUAL_ENV=/opt/venv uv pip install --no-deps .
 
 FROM python:3.14-slim-trixie AS runtime
 RUN useradd --create-home --uid 10001 app \
- && mkdir -p /app/data && chown app:app /app/data
+ && mkdir -p /app/data /home/app/.cache/huggingface \
+ && chown app:app /app/data /home/app/.cache/huggingface
 COPY --from=build /opt/venv /opt/venv
 WORKDIR /app
 COPY alembic.ini ./
