@@ -1,10 +1,17 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Mic, Paperclip } from "lucide-react";
 import { useAsk, useCreateSession } from "../../api/queries";
 import { errorMessage } from "../../api/errors";
 import { Button } from "../../components/ui/Button";
 import { Chip } from "../../components/ui/Chip";
+import { UnavailableControl } from "../../components/ui/UnavailableControl";
 import { Textarea } from "../../components/ui/Input";
-import { COMPOSER_PLACEHOLDER, KEYS_NOTE } from "../../copy/strings";
+import {
+  COMPOSER_PLACEHOLDER,
+  KEYS_NOTE,
+  LOW_COST_BANNER,
+  UNAVAILABLE_REASON,
+} from "../../copy/strings";
 import { buildAskBody, DEFAULT_OPTIONS, type AskOptions } from "../../lib/ask-body";
 import { formatUsd } from "../../lib/money";
 import { setQueryParams } from "../../lib/query-params";
@@ -144,8 +151,23 @@ export function Composer({ sessionId, disabledReason, costCapUsd }: ComposerProp
           ))}
         </div>
       ) : null}
+      {options.lowCost ? (
+        <p role="note" className="text-dense text-warning-text">
+          {LOW_COST_BANNER}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <OptionsPopover options={options} onChange={setOptions} />
+        <UnavailableControl
+          icon={<Paperclip className="size-4" aria-hidden="true" />}
+          label="Attach"
+          reason={UNAVAILABLE_REASON.attachment}
+        />
+        <UnavailableControl
+          icon={<Mic className="size-4" aria-hidden="true" />}
+          label="Voice"
+          reason={UNAVAILABLE_REASON.voice}
+        />
         <span className="text-dense text-fg-muted">
           {formatUsd(costCapUsd) ? `Up to ${formatUsd(costCapUsd)}` : "No cap recorded"}
         </span>

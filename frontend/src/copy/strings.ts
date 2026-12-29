@@ -102,3 +102,12 @@ export const SOURCE_TYPE_LABEL: Record<string, string> = {
   social_post: "social post",
   other: "other",
 };
+
+/** Shown beside the toolbar when low-cost mode is on (backend step 259). */
+export const LOW_COST_BANNER = "Low-cost mode: cheap models, lower limits";
+
+/** Reasons for controls the v1.0 API cannot serve (frontend plan 7.4). */
+export const UNAVAILABLE_REASON = {
+  attachment: "Not available in v1.0: the API has no upload route.",
+  voice: "Not available in v1.0: the API has no voice route.",
+} as const;

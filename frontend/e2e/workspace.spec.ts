@@ -62,6 +62,31 @@ test("an open passage shows its source, page image and a back action", async ({ 
   await expect(page.getByRole("region", { name: "Claim evidence" })).toBeVisible();
 });
 
+test("low-cost mode sends only its field and shows its banner", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "Question options" }).click();
+  await page.getByLabel("Low-cost mode").check();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("note")).toContainText(
+    "Low-cost mode: cheap models, lower limits",
+  );
+
+  const request = page.waitForRequest(
+    (req) => req.method() === "POST" && req.url().includes("/ask"),
+  );
+  await ask(page, QUESTION);
+  expect((await request).postDataJSON()).toEqual({ query: QUESTION, low_cost: true });
+});
+
+test("attachment and voice are unavailable and say why", async ({ page }) => {
+  await signIn(page);
+  for (const name of ["Attach", "Voice"]) {
+    const control = page.getByRole("button", { name });
+    await expect(control).toHaveAttribute("aria-disabled", "true");
+    await expect(control).toHaveAccessibleDescription(/Not available in v1\.0/);
+  }
+});
+
 test("a claim marker opens its passage in the evidence panel", async ({ page }) => {
   await signIn(page);
   await ask(page, QUESTION);
