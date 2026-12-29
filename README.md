@@ -27,6 +27,18 @@ just ui                      # chat frontend at http://127.0.0.1:8000/app/ (serv
 
 If a needed provider key is missing, the run stops before any model call and names the variable.
 
+### Screenshots
+
+Replay mode of the chat frontend, showing a recorded answer. It needs no keys and makes no model calls.
+
+![Answer, claims and trace, with the status bar and cost](assets/screenshots/replay-answer.png)
+
+The status bar gives the answer status, confidence and spend. Each claim shows its verification status. The trace lists each step with its cost.
+
+![Evidence view with the source page image](assets/screenshots/replay-evidence.png)
+
+The evidence view shows each item's type, the source with its date and credibility tier, the excerpt, and the page of the source.
+
 To serve the project over HTTPS on your own machine or server with Docker Compose, see [docs/self-hosting.md](docs/self-hosting.md).
 
 ### Set up your keys
