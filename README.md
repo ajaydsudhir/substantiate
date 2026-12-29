@@ -261,6 +261,37 @@ This reproduces the SciFact check: the evidence-first pipeline and the closed-bo
 
 To rebuild every results table from the recorded run folders, run `uv run python -m substantiate.evaluation.report_tables`. It rewrites `docs/results/tables`.
 
+## Experiments
+
+Models are set in `src/substantiate/llm/tiers.yaml`. The runs below used these:
+
+| Role | Model |
+|---|---|
+| Cheap tier (extraction, routine verification) | `openai/gpt-6-luna` |
+| Strong tier (drafting, disputed verifications) | `anthropic/claude-haiku-5-5`, fallback `openai/gpt-6-luna` |
+| Vision tier (tables and figures) | `gemini/gemini-3.5-flash-lite` (provisional) |
+| Verifier and generator in the ViDoRe baselines | `anthropic/claude-haiku-5-5` |
+| Judge (grading only) | `openai/gpt-6-luna` |
+
+Datasets with results in the final run (`data/runs/final-274`, summarised in `docs/results/summary.md`):
+
+| Dataset | Questions | Used for |
+|---|---|---|
+| ViDoRe V3, finance (dev) | 100 (baselines), 10 (agent variants) | B0 to B6 |
+| Gap set (verified) | 30 | Evidence-first status and abstention |
+| SciFact (dev) | 20 | Evidence-first grounding (no gold status) |
+| HotpotQA | 20 | Out-of-domain check, labelled |
+
+Variants and metrics are described in [Evaluation](#evaluation). Results are bootstrap intervals from the runner (seed 1).
+
+- **ViDoRe, 100 questions.** Accuracy: B0 0.11 (0.06 to 0.17), B2 hybrid RAG 0.36 (0.27 to 0.45), B3 hybrid with verification 0.27 (0.18 to 0.36). B3 minus B2 is −0.09 (−0.15 to −0.03). B3 abstains on 28 questions and has higher citation precision (0.60 against 0.34). Verification lowers accuracy on this set and raises citation precision.
+- **ViDoRe, agent variants.** B4 to B6 each stopped after 5 of 10 answers at their per-variant budget. Their numbers are not comparable with B3 and are not reported as results.
+- **Gap set, 30 items.** Evidence-first answered 28 and abstained on 2. Citation pass 1.00 and no unsupported sentences. With the freshness rule on, status agreement with gold is 0.00. With the rule off (step 257 run), agreement is 0.50 (0.33 to 0.67), below 0.60 for always answering `limited`.
+- **SciFact, 20 claims.** Evidence-first answer rate 0.90, citation pass 1.00. The B0 answer rate is 0.95.
+- **HotpotQA, 20 questions (out-of-domain).** Answer F1: evidence-first 0.046 (0.03 to 0.07), B0 0.095 (0.06 to 0.13). B0 scores higher here, and the cause is not checked.
+
+Cost per question, from the same runs: evidence-first about USD 0.002 to 0.007, B3 about USD 0.001, and the agent variants about USD 0.017. The full cost table is in `docs/results/cost.md`.
+
 ## Positioning
 
 Claim-level verification, sufficiency checks, source-independence rules and multimodal agentic retrieval each exist in prior work, including PaperQA2, sufficient-context autoraters, SURE-RAG and TechRAG. This project does not claim a new algorithm. It tests whether combining them under one inspectable evidence record improves verifiable answers, and at what cost, against baselines and a published reference system. Prior art is listed in [docs/architecture.md](docs/architecture.md), section 12.
