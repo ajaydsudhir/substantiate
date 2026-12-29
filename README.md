@@ -215,6 +215,30 @@ Supplementary benchmarks (HotpotQA, FEVEROUS, AVeriTeC, LAB-Bench, ChartQAPro) a
 
 No public benchmark covers source credibility, sufficiency decisions or AI/ML-specific questions, so a small hand-verified set of about 30 questions fills that gap. Runs are reproducible: pinned models and prompts, recorded search and model responses, tracked configurations, repeated runs with confidence intervals. Limitations such as judge bias, small sample sizes and domain mismatch will be reported with the results.
 
+### Reproduce one experiment
+
+This reproduces the SciFact check: the evidence-first pipeline and the closed-book baseline B0 on 20 SciFact dev claims. It needs `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` in `.env`, and costs about USD 0.06 at the models in `src/substantiate/llm/tiers.yaml`. Set a monthly spend limit on those accounts first.
+
+1. Download the data. This needs no key, and files already present are skipped:
+
+   ```bash
+   just data scifact
+   ```
+
+2. Ingestion is not needed for this experiment. SciFact is read from `data/raw/scifact` and its corpus is built in memory. The ingestion job (`uv run --group ml python -m substantiate.ingestion.job --dataset vidore-finance`, after `just up` and `just migrate`) builds the ViDoRe and knowledge-base stores, which this experiment does not use.
+
+3. Run the experiment with a spend cap:
+
+   ```bash
+   uv run python -m substantiate.evaluation.evidence_first --dataset scifact --cap-usd 0.10 --out data/runs/reproduce-scifact
+   ```
+
+   The run stops at the cap. A run that is interrupted resumes from the files it has written when you run the same command again.
+
+4. Read the result in `data/runs/reproduce-scifact/summary.json`. The recorded result is the SciFact table in `docs/results/tables/evidence_first.md`. `--out` keeps the recorded run in `data/runs/evidence-first-scifact` unchanged. Model outputs can differ between runs, so expect the rates to move by a few questions out of 20.
+
+To rebuild every results table from the recorded run folders, run `uv run python -m substantiate.evaluation.report_tables`. It rewrites `docs/results/tables`.
+
 ## Positioning
 
 Claim-level verification, sufficiency checks, source-independence rules and multimodal agentic retrieval each exist in prior work, including PaperQA2, sufficient-context autoraters, SURE-RAG and TechRAG. This project does not claim a new algorithm. It tests whether combining them under one inspectable evidence record improves verifiable answers, and at what cost, against baselines and a published reference system. Prior art is listed in [docs/architecture.md](docs/architecture.md), section 12.
