@@ -17,6 +17,18 @@ just api                     # API on http://127.0.0.1:8000 (needs API_KEYS; see
 just ui                      # chat frontend at http://127.0.0.1:8000/app/ (served by the API)
 ```
 
+### Ask a question and read the evidence
+
+1. Open `http://127.0.0.1:8000/app/`.
+2. Enter your `API_KEYS` value in **Access key**.
+3. Enter a provider key in its field only if it is not in `.env`. **Save for this tab** keeps the keys in the browser session only; the server does not store them.
+4. Type a question and press **Ask**. The answer appears with its status, a trace and a cost bar. **Low-cost mode** uses the cheap model only and lower limits.
+5. Each claim has an evidence icon. Click it to open the source excerpt. Tables and figures open the page image with the evidence box drawn on it.
+
+If a needed provider key is missing, the run stops before any model call and names the variable.
+
+To serve the project over HTTPS on your own machine or server with Docker Compose, see [docs/self-hosting.md](docs/self-hosting.md).
+
 ### Set up your keys
 
 Every key below is yours. The project uses only the keys you put in your own `.env`, and it makes paid calls with them. Keep `.env` on your machine: it is git-ignored, and you must never commit it.

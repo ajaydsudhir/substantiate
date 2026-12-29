@@ -21,6 +21,8 @@ uv sync
 
 `uv sync` creates `.venv/` and installs every dependency group the project uses by default (`app` and `dev`).
 
+The `ml` group (Docling, sentence-transformers, PyTorch) is not installed by default. Tests that need it skip with `needs the ml dependency group`. Install it with `uv sync --group ml` when you work on ingestion or the embedding and reranking models. The download is large.
+
 ## Run the tests
 
 ```bash
@@ -28,6 +30,34 @@ just test
 ```
 
 A passing run ends with `passed` and no failures. The `live` tests need real API keys, so they are skipped by default.
+
+## Run the database tests
+
+Some tests write to a real database. They are skipped unless `SUBSTANTIATE_TEST_DATABASE_URL` is set, so `just test` passes without a database (the skipped count is shown at the end of the run).
+
+1. Create a separate database in the local Postgres container. Use the `POSTGRES_USER` from your `.env`:
+
+   ```bash
+   docker compose exec postgres psql -U <POSTGRES_USER> -d postgres -c "CREATE DATABASE substantiate_test;"
+   ```
+
+   The init script in `docker/01-init.sql` runs only when the volume is first created, so it does not apply to this database. The tests create the schemas and the `vector` extension themselves.
+
+2. Point the tests at it. The name must contain `test`:
+
+   ```bash
+   export SUBSTANTIATE_TEST_DATABASE_URL=postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@127.0.0.1:5432/substantiate_test
+   ```
+
+3. Run the tests:
+
+   ```bash
+   just test
+   ```
+
+**Warning:** the database fixture drops and recreates the `persistent` and `session` schemas and the `alembic_version` table in the database it is given. It refuses any name without `test`, but never point `SUBSTANTIATE_TEST_DATABASE_URL` at your development database.
+
+CI runs the same tests against a throwaway Postgres service with the database `substantiate_test`.
 
 ## Configure the environment
 
