@@ -339,16 +339,55 @@ Each milestone has acceptance criteria defined in the architecture document.
 
 ## Known limitations
 
-Recorded from the review of phases 0 to 11. Items marked phase 12 are planned for version 1.0.0 in the build plan.
+**Evidence and answers**
 
-- **Re-search.** A claim gets at most one follow-up search: when its evidence is outdated, or when it is supported by fewer independent sources than it requires. Pending and insufficient claims keep their own retry.
-- **Citation check.** An answer sentence with no supporting evidence is flagged as uncited. The unverified list stays empty: the body cites only verified evidence, so a citation that fails its sentence cannot occur until the body is drafted by a model.
-- **Version check not built.** A claim that names a software version is not checked against the version of its source. Planned after v1.0.0.
-- **Numeric check is a note only.** A supporting table that lacks a number the claim states adds a gap note to the answer; the verdict does not change.
-- **Spend accounting.** A failed run counts at its full per-run cap. Spend made before a non-LLM error inside a worker is lost. The pre-call cost check uses tokens and calls; cost is checked after each call.
-- **One process.** The rate limits, the failed-key throttle, the admission lock and the daily cap hold for one API process.
-- **Ingestion.** Parser boxes are not used to identify a repeated passage's place; the unit's position in its source is used (boxes differ slightly between parses).
-- **Evaluation results.** Results on dev subsets are not the full runs. See [docs/results](docs/results/).
+- The answer is only as complete as the retrieved evidence. Thin retrieval gives more abstentions and qualified answers, not invented claims.
+- The citation check is automatic. It flags sentences with no supporting citation and citations that do not support their sentence. No person reviews it.
+- The numeric check adds a gap note to the answer when a supporting table lacks a number the claim states. The verdict does not change.
+- A claim gets at most one follow-up search, for outdated evidence or for too few independent sources.
+- Source credibility is rule-based. A model rationale is stored only for unrated sources.
+- The version check is not built. A claim that names a software version is not compared with the source's version.
+- Live search results change. A recorded investigation replays exactly, but it is one moment of the web.
+
+**Evaluation**
+
+- Judge agreement with human labels is 48 of 50 (kappa 0.92), measured on a public labelled set. It is not measured on the variants' own answers, so every accuracy figure depends on that unmeasured agreement.
+- Accuracy rewards coverage of the gold answer. A correct but less complete answer counts as wrong.
+- The verifier and the judge are both `openai/gpt-6-luna` in the main configuration. Their agreement may partly reflect the shared model.
+- Verifier strictness moves the results. The strict and lenient readings of "supported" differ, so every rate names its reading.
+- The results use dev subsets: 100 questions for B0, B2 and B3, 10 for the agents, 20 to 30 for the other checks. Dev runs use one seed. Run-to-run variation is not measured.
+- The main results come from one domain, AI/ML and ViDoRe V3 finance. The HotpotQA result is out-of-domain, and on F1 the closed-book baseline scores higher.
+- The gap set has 30 items, checked by hand in one pass. The second pass on 10 items was not run, so agreement is not measured.
+- The final run did not complete the agent variants: B4 to B6 stopped after 5 of 10 answers at their budget. The contradiction and temporal results and the open-web recording with live search are not in the final run.
+- Some costs are under-recorded: entailment checks have no per-item cost, and a paid call that returns no reply is not added to the budget. Recorded spend is a floor.
+- Not run: the paid vision-model comparison (plan D1), the PaperQA2 external baseline (plan D2 and D3), and the DocLayNet layout check (plan D6). No live completion test exists for OpenAI or Gemini; the OpenAI live test only submits a batch. The Semantic Scholar live test was skipped: no key, and the shared pool refused the call.
+- Licences limit use. UniDoc-Bench is CC BY-NC with terms on GPT-4.1 outputs, and OmniDocBench is research-only. Scripts download these sets, and nothing is redistributed. QAMPARI and AVerImaTeC are not built because no primary licence was found.
+
+**Human review**
+
+- Review needs a person. A run waits at each decision point until someone decides, so it can be slow.
+- A person can choose among evidence the system found, ask for more search (at most two requests per run by default) and confirm sufficiency. A person cannot add evidence, change a verifier label or raise the answer status.
+- A confirmed claim is marked as confirmed in the answer. The reviewer's confirmation is not verified evidence.
+- A paused run needs its provider keys sent again when it resumes.
+
+**Deployment and security**
+
+- No hosted service is provided (ADR 0016). Users run the project locally or on their own server, with their own keys and spend limits.
+- Keys sent in a request must travel over HTTPS. The API does not refuse plain HTTP; the self-hosted stack serves HTTPS through Caddy.
+- With the default `localhost`, Caddy's certificate is internal, so browsers warn until the user trusts it. A public domain's HTTPS path has not been checked on a live domain.
+- The rate limits, the failed-key throttle, the admission lock and the daily cap hold within one API process.
+- The OpenAPI schema does not declare the `X-API-Key` scheme, so generated clients do not send the header.
+- Spend caps apply per investigation and per UTC day. Provider accounts need their own monthly limits.
+
+**Future work (after v1.0.0)**
+
+- ConflictBank adapter. Not built: the licence is unclear.
+- QAMPARI adapter. Not built: no primary licence was found.
+- Table-structure metrics (GriTS, TEDS) on SciTSR or PubTabNet, once table quality is shown to limit the answers.
+- The visual late-interaction retriever on a capped cloud GPU over a larger corpus. The local measurement stands, and text fusion remains the ranking path.
+- Uptime monitoring and log access, only if a hosted instance is run.
+- Version check for software claims.
+- Evaluation sets and gap-set topics outside AI/ML.
 
 ## Success criteria
 
