@@ -111,3 +111,10 @@ export const UNAVAILABLE_REASON = {
   attachment: "Not available in v1.0: the API has no upload route.",
   voice: "Not available in v1.0: the API has no voice route.",
 } as const;
+
+export const STEP_STATUS_LABEL: Record<string, string> = {
+  completed: "Completed",
+  running: "Running",
+  failed: "Failed",
+  paused: "Waiting for your decision",
+};

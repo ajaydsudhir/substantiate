@@ -1,12 +1,29 @@
+import { lazy, Suspense } from "react";
+import { ActivityTimeline } from "./ActivityTimeline";
 import { ClaimEvidenceCard } from "./ClaimEvidenceCard";
+import { ReviewPanel } from "./ReviewPanel";
+import { runStateOf } from "../../lib/run-state";
 import { EvidenceView } from "./EvidenceView";
 import { useInvestigation } from "../../api/queries";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "../../components/ui/Tabs";
 import { setQueryParams, useQueryParams } from "../../lib/query-params";
 import { deriveSources } from "../../lib/sources";
+import { Skeleton } from "../../components/ui/Skeleton";
+import { useWorkspace, type SessionEntry } from "../../state/workspace";
 
-const TABS = ["evidence", "sources", "activity", "review"] as const;
+// The knowledge view is a separate chunk, loaded only when its tab opens (frontend plan 9.1).
+const KnowledgeView = lazy(() => import("../knowledge/KnowledgeView"));
+const NO_INVESTIGATIONS: string[] = [];
+
+function investigationsOf(sessions: SessionEntry[], sessionId: string | null): string[] {
+  return (
+    sessions.find((session) => session.id === sessionId)?.investigationIds ??
+    NO_INVESTIGATIONS
+  );
+}
+
+const TABS = ["evidence", "sources", "knowledge", "activity", "review"] as const;
 type PanelTab = (typeof TABS)[number];
 
 function asTab(value: string | null): PanelTab {
@@ -29,6 +46,9 @@ export function RightPanel({
   const { data: detail } = useInvestigation(investigationId, sessionId);
   const claim = detail?.claims.find((item) => item.id === params.get("c")) ?? null;
   const evidenceId = params.get("e");
+  const investigationIds = useWorkspace((state) =>
+    investigationsOf(state.sessions, sessionId),
+  );
   const sources = detail ? deriveSources(detail.claims) : [];
 
   return (
@@ -40,6 +60,7 @@ export function RightPanel({
         <TabsList label="Evidence panel">
           <TabsTrigger value="evidence">Evidence</TabsTrigger>
           <TabsTrigger value="sources">Sources</TabsTrigger>
+          <TabsTrigger value="knowledge">Knowledge</TabsTrigger>
           <TabsTrigger value="activity">Activity</TabsTrigger>
           <TabsTrigger value="review">Review</TabsTrigger>
         </TabsList>
@@ -82,15 +103,38 @@ export function RightPanel({
           )}
         </TabsContent>
 
+        <TabsContent value="knowledge">
+          {sessionId ? (
+            <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+              <KnowledgeView sessionId={sessionId} investigationIds={investigationIds} />
+            </Suspense>
+          ) : (
+            <EmptyState message="Knowledge is shown for a session." />
+          )}
+        </TabsContent>
+
         <TabsContent value="activity">
-          <EmptyState message="Step-by-step details are not available yet." />
+          {investigationId && sessionId ? (
+            <ActivityTimeline
+              investigationId={investigationId}
+              sessionId={sessionId}
+              state={runStateOf(detail)}
+              failure={detail?.failure ?? null}
+            />
+          ) : (
+            <EmptyState message="Select an answer to see its steps." />
+          )}
         </TabsContent>
 
         <TabsContent value="review">
-          {detail?.status === "awaiting_review" ? (
-            <EmptyState message="This run is waiting for your decision. Review is not available yet." />
+          {investigationId && sessionId ? (
+            <ReviewPanel
+              investigationId={investigationId}
+              sessionId={sessionId}
+              waiting={detail?.status === "awaiting_review"}
+            />
           ) : (
-            <EmptyState message="Nothing is waiting for a decision." />
+            <EmptyState message="Select an answer to see its decisions." />
           )}
         </TabsContent>
       </TabsRoot>

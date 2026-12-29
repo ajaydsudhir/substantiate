@@ -28,11 +28,17 @@ export function buildAskBody(
   if (options.reviewBeforeAnswer) body.review_before_answer = true;
   if (options.lowCost) body.low_cost = true;
   if (options.source !== "all") body.source = options.source;
+  const setKeys = keysIfSet(keys);
+  if (setKeys) body.keys = setKeys;
+  return body;
+}
+
+/** Only the keys that hold a value, or null when none does. Shared by asks and decisions. */
+export function keysIfSet(keys: ProviderKeysIn): ProviderKeysIn | null {
   const setKeys = Object.fromEntries(
     Object.entries(keys).filter(
       ([, value]) => typeof value === "string" && value.trim() !== "",
     ),
   ) as ProviderKeysIn;
-  if (Object.keys(setKeys).length > 0) body.keys = setKeys;
-  return body;
+  return Object.keys(setKeys).length > 0 ? setKeys : null;
 }

@@ -1,7 +1,17 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch, apiFetchBlob } from "./client";
-import type { AskIn, AskOut, EvidenceOut, InvestigationDetail, SessionOut } from "./types";
+import type {
+  AskIn,
+  AskOut,
+  DecisionIn,
+  DecisionOut,
+  EvidenceOut,
+  InvestigationDetail,
+  ReviewOut,
+  SessionOut,
+  TraceEvent,
+} from "./types";
 
 export function useHealth() {
   return useQuery({
@@ -86,4 +96,64 @@ export function useEvidenceImageUrl(evidenceId: string | null): {
     };
   }, [evidenceId]);
   return evidenceId === null ? { url: null, error: false } : state;
+}
+
+/** Trace of one run. Loads only when enabled; `live` polls while the run is active. */
+export function useTrace(
+  id: string | null,
+  sessionId: string | null,
+  { enabled, live }: { enabled: boolean; live: boolean },
+) {
+  return useQuery({
+    queryKey: ["trace", id],
+    queryFn: () =>
+      apiFetch<TraceEvent[]>(`/v1/investigations/${id}/trace`, {
+        sessionId: sessionId ?? undefined,
+      }),
+    enabled: enabled && id !== null && sessionId !== null,
+    refetchInterval: live ? 2_000 : false,
+    retry: false,
+  });
+}
+
+/** The decision a waiting run asks for. Loads only while the run is waiting. */
+export function useReview(id: string | null, sessionId: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ["review", id],
+    queryFn: () =>
+      apiFetch<ReviewOut>(`/v1/investigations/${id}/review`, {
+        sessionId: sessionId ?? undefined,
+      }),
+    enabled: enabled && id !== null && sessionId !== null,
+    retry: false,
+  });
+}
+
+/** Sends the person's decisions. The run resumes; its detail and review are refreshed. */
+export function useDecide() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      investigationId,
+      sessionId,
+      body,
+    }: {
+      investigationId: string;
+      sessionId: string;
+      body: DecisionIn;
+    }) =>
+      apiFetch<DecisionOut>(`/v1/investigations/${investigationId}/decisions`, {
+        method: "POST",
+        body,
+        sessionId,
+      }),
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: ["investigation", variables.investigationId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["review", variables.investigationId],
+      });
+    },
+  });
 }

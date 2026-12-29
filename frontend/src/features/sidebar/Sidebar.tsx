@@ -1,6 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import { useState } from "react";
-import { Plus, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { BookOpen, Plus, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { apiFetch } from "../../api/client";
 import type { InvestigationDetail } from "../../api/types";
 import { Button } from "../../components/ui/Button";
@@ -10,6 +10,7 @@ import { KEYS_NOTE } from "../../copy/strings";
 import { setQueryParams, useQueryParams } from "../../lib/query-params";
 import { runStateOf, type RunState } from "../../lib/run-state";
 import { useCredentials } from "../../state/credentials";
+import { useLayout } from "../../state/layout";
 import { useWorkspace } from "../../state/workspace";
 import { cx } from "../../components/ui/cx";
 
@@ -70,6 +71,15 @@ export function Sidebar({ onCollapse, onAction }: SidebarProps) {
 
   function newChat() {
     setQueryParams({ s: null, i: null, c: null, panel: null });
+    onAction?.();
+  }
+
+  // Opens this session's knowledge view in the right panel, on every width.
+  function openKnowledge() {
+    setQueryParams({ panel: "knowledge", e: null });
+    const layout = useLayout.getState();
+    layout.setPanelOpen(true);
+    layout.setDrawerPanelOpen(true);
     onAction?.();
   }
 
@@ -138,6 +148,12 @@ export function Sidebar({ onCollapse, onAction }: SidebarProps) {
           );
         })}
       </ul>
+      {activeSession ? (
+        <Button variant="ghost" onClick={openKnowledge} className="justify-start">
+          <BookOpen className="size-4" aria-hidden="true" />
+          Knowledge
+        </Button>
+      ) : null}
       {hasKeys ? <p className="text-meta text-fg-subtle">{KEYS_NOTE}</p> : null}
     </nav>
   );

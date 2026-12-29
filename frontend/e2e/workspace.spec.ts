@@ -87,6 +87,100 @@ test("attachment and voice are unavailable and say why", async ({ page }) => {
   }
 });
 
+test("the knowledge view lists sources, opens one, and shows the run steps", async ({
+  page,
+}) => {
+  await signIn(page);
+  await ask(page, QUESTION);
+  await page.getByRole("button", { name: "Knowledge", exact: true }).click();
+
+  await expect(page.getByRole("searchbox", { name: "Search sources" })).toBeVisible();
+  await page
+    .getByRole("button", { name: /^Open source / })
+    .first()
+    .click();
+  await expect(page.getByRole("region", { name: "Source inspector" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to sources" }).click();
+
+  await page.locator("details").first().locator("summary").click();
+  await expect(page.getByText(/^\d+\. interpret/).first()).toBeVisible();
+});
+
+test("the activity tab lists the run's steps in order", async ({ page }) => {
+  await signIn(page);
+  await ask(page, QUESTION);
+  await page.getByRole("tab", { name: "Activity" }).click();
+
+  const steps = page.getByRole("list", { name: "Run steps" }).getByRole("listitem");
+  await expect(steps.first()).toContainText("0. Reading the question");
+  await expect(steps.last()).toContainText("Completed");
+});
+
+test("a waiting run shows its decision, and a chosen passage is sent as a select action", async ({
+  page,
+}) => {
+  // Replay holds finished runs only, so the waiting state and the decision route are served
+  // here. The detail and passages come from the recorded answer.
+  const sent: unknown[] = [];
+  const ids = { claim: "", evidence: "" };
+  await page.route(/\/v1\/investigations\/[0-9a-f-]{36}$/, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const body = await (await route.fetch()).json();
+    body.status = "awaiting_review";
+    await route.fulfill({ json: body });
+  });
+  await page.route(/\/v1\/investigations\/[0-9a-f-]{36}\/review$/, async (route) => {
+    const detailUrl = route
+      .request()
+      .url()
+      .replace(/\/review$/, "");
+    const detail = await (await route.fetch({ url: detailUrl })).json();
+    const claim = detail.claims[0];
+    ids.claim = claim.id;
+    ids.evidence = claim.evidence[0].evidence_id;
+    await route.fulfill({
+      json: {
+        key: "review-key",
+        reason: "review_before_answer",
+        claim_id: claim.id,
+        claim_text: claim.text,
+        claims: [],
+        candidates: claim.evidence.map((item: Record<string, unknown>) => ({
+          evidence_id: item.evidence_id,
+          relationship_type: item.relationship_type,
+          verification_status: item.verification_status,
+          explanation: item.explanation,
+          origin: item.origin,
+          excerpt: item.excerpt,
+        })),
+      },
+    });
+  });
+  await page.route(/\/v1\/investigations\/[0-9a-f-]{36}\/decisions$/, async (route) => {
+    sent.push(route.request().postDataJSON());
+    await route.fulfill({
+      status: 202,
+      json: { investigation_id: "run", status: "running" },
+    });
+  });
+
+  await signIn(page);
+  await composer(page).fill(QUESTION);
+  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("tab", { name: "Review" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Waiting for your decision" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Use passage 1" }).click();
+  await page.getByRole("button", { name: "Send decisions" }).click();
+
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]).toEqual({
+    actions: [{ type: "select", claim_id: ids.claim, evidence_id: ids.evidence }],
+  });
+});
+
 test("a claim marker opens its passage in the evidence panel", async ({ page }) => {
   await signIn(page);
   await ask(page, QUESTION);

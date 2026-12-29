@@ -106,3 +106,52 @@ export interface EvidenceOut {
   source: SourceOut;
   image: { url: string; box_px: BoundingBox | null } | null;
 }
+
+/** One trace step. `decision` keys are not fixed: the view shows the keys that are present. */
+export interface TraceEvent {
+  sequence: number;
+  stage: string;
+  decision: Record<string, unknown>;
+  cost_usd: string;
+}
+
+export interface CandidateOut {
+  evidence_id: string;
+  relationship_type: string;
+  verification_status: string;
+  explanation: string;
+  origin: string | null;
+  excerpt: string;
+}
+
+export interface ReviewClaimOut {
+  id: string;
+  text: string;
+  verification_status: string;
+}
+
+/** The decision a waiting run asks for. `reason` is the API's own value, shown as it comes. */
+export interface ReviewOut {
+  key: string;
+  reason: string;
+  claim_id: string | null;
+  claim_text: string | null;
+  candidates: CandidateOut[];
+  claims: ReviewClaimOut[];
+}
+
+export type DecisionAction =
+  | { type: "select"; claim_id: string; evidence_id: string }
+  | { type: "drop"; claim_id: string; evidence_id: string }
+  | { type: "confirm"; claim_id: string }
+  | { type: "search"; claim_id: string; hint?: string | null };
+
+export interface DecisionIn {
+  actions: DecisionAction[];
+  keys?: ProviderKeysIn | null;
+}
+
+export interface DecisionOut {
+  investigation_id: string;
+  status: "running";
+}
