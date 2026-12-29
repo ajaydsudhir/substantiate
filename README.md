@@ -96,6 +96,31 @@ The orchestration uses LangGraph. Schemas and decision rules live in a framework
 
 Whether multiple agents are worth their cost is a hypothesis. The evaluation includes a single-agent pipeline as a baseline to test it.
 
+```mermaid
+flowchart TD
+    q["User question"] --> int["Interpret and decompose<br/>into questions, no answer text"]
+    int --> kb["Knowledge base<br/>stored passages checked first"]
+    kb --> plan["Plan: dispatch questions"]
+    plan --> web["Web worker<br/>Tavily, fetch, ingest"]
+    plan --> sch["Scholarly and code worker<br/>arXiv, OpenAlex, GitHub"]
+    plan --> mm["Multimodal worker<br/>tables and figures, when needed"]
+    web --> ver["Verify each claim-evidence pair<br/>relationship, source tier, date"]
+    sch --> ver
+    mm --> ver
+    ver --> ext["Extract candidate claims<br/>from retrieved passages only"]
+    ext --> suff{"Sufficiency rule"}
+    suff -->|"gaps, budget left"| plan
+    suff -->|"conflict"| inv["Investigate: bounded search"]
+    suff -->|"outdated"| ref["Refresh: newer sources"]
+    inv --> ver
+    ref --> ver
+    suff -->|"decision point"| rev["Human review: run paused<br/>until a person decides"]
+    suff -->|"sufficient, or limits reached"| draft["Draft answer from accepted claims"]
+    draft --> out["Answer: every sentence links to its evidence,<br/>or says what could not be established"]
+```
+
+The evidence-first flow (ADR 0017). The answer is written only after retrieval and verification. Human review (ADR 0018) pauses a run at fixed decision points.
+
 The system design, module interfaces and diagrams are in [docs/architecture.md](docs/architecture.md).
 
 ## Evidence model
@@ -168,7 +193,7 @@ Each investigation has a dollar, token, call and time limit, and the service has
 
 ## Technology
 
-Python 3.14, FastAPI, LangGraph, PostgreSQL with pgvector, PyTorch, LiteLLM, optional vLLM for local inference, Gradio for the inspection UI, MLflow for experiment tracking, Docker, uv, ruff and ty, pytest, GitHub Actions. Tavily provides live web search. Choices that depend on measurement, such as PDF parsers, embedding models and the model for each cost tier, are decided in the first milestone and recorded as architecture decision records.
+Python 3.14, FastAPI, LangGraph, PostgreSQL with pgvector, PyTorch, LiteLLM, optional vLLM for local inference, a plain HTML and JavaScript chat frontend served by the API, MLflow for experiment tracking, Docker, uv, ruff and ty, pytest, GitHub Actions. Tavily provides live web search. Choices that depend on measurement, such as PDF parsers, embedding models and the model for each cost tier, are decided in the first milestone and recorded as architecture decision records.
 
 ## Decisions
 
