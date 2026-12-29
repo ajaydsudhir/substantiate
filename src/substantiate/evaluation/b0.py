@@ -273,6 +273,7 @@ def main(argv: list[str] | None = None) -> int:
         "--dataset-root", type=Path, default=Path("data/raw/vidore-finance")
     )
     parser.add_argument("--out-dir", type=Path, default=Path("data/runs"))
+    parser.add_argument("--cap-usd", type=Decimal, required=True)
     args = parser.parse_args(argv)
 
     config = Config(
@@ -280,6 +281,7 @@ def main(argv: list[str] | None = None) -> int:
         size=args.size,
         seed=args.seed,
         out_dir=args.out_dir,
+        max_cost_usd=args.cap_usd,
     )
     questions = sample_questions(
         list(vidore.load(config.dataset_root, subset=config.subset)),
