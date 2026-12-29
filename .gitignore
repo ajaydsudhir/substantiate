@@ -39,3 +39,5 @@ THIRD_PARTY.md
 src/substantiate/web/
 frontend/node_modules/
 frontend/dist/
+frontend/test-results/
+frontend/playwright-report/

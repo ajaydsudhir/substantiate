@@ -30,7 +30,7 @@ migrate:
 api: web-build
     uv run uvicorn substantiate.api.composition:production_app --factory --port 8000
 
-# The React workspace is served at http://127.0.0.1:8000/app/ (legacy UI at /app/legacy/)
+# The React workspace is served at http://127.0.0.1:8000/app/
 ui: web-build
     uv run uvicorn substantiate.api.composition:production_app --factory --port 8000
 

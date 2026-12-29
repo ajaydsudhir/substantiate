@@ -54,9 +54,8 @@ def _health_router() -> APIRouter:
     return router
 
 
-# `web` is the built React bundle (`just web-build`). `web_legacy` is the old plain UI.
+# The built React bundle (`just web-build`).
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
-WEB_LEGACY_DIR = Path(__file__).resolve().parent.parent / "web_legacy"
 
 
 async def _validation_error(_request: Request, error: Exception) -> JSONResponse:
@@ -156,11 +155,5 @@ def create_app(
     app.include_router(export_router, prefix=API_PREFIX, dependencies=guarded)
     app.add_middleware(FrontendHeaders)
     # Static files only: no page holds a secret, and every data call carries X-API-Key.
-    # The legacy UI is mounted first, so its path is matched before the bundle at /app.
-    app.mount(
-        "/app/legacy",
-        StaticFiles(directory=WEB_LEGACY_DIR, html=True),
-        name="web_legacy",
-    )
     app.mount("/app", StaticFiles(directory=WEB_DIR, html=True), name="web")
     return app

@@ -48,15 +48,6 @@ def test_bundle_responses_carry_the_content_security_policy() -> None:
     assert page.headers["x-content-type-options"] == "nosniff"
 
 
-def test_legacy_ui_is_served_under_the_same_policy() -> None:
-    with _client() as client:
-        page = client.get("/app/legacy/")
-
-    assert page.status_code == 200
-    assert "Substantiate" in page.text
-    assert "content-security-policy" in page.headers
-
-
 def test_api_responses_do_not_get_frontend_headers() -> None:
     with _client() as client:
         health = client.get("/v1/health")
