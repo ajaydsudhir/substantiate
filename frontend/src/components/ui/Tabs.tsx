@@ -8,7 +8,10 @@ export const TabsRoot = RadixTabs.Root;
 
 export function TabsList({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <RadixTabs.List aria-label={label} className="flex gap-1 border-b border-border">
+    <RadixTabs.List
+      aria-label={label}
+      className="flex gap-1 overflow-x-auto border-b border-border"
+    >
       {children}
     </RadixTabs.List>
   );

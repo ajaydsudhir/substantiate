@@ -9,6 +9,7 @@ import type { AskOptions } from "../../lib/ask-body";
 import { PROVIDER_FIELDS } from "../../lib/provider-keys";
 import { useCredentials } from "../../state/credentials";
 import { usePreferences } from "../../state/preferences";
+import { useTheme, type ThemeMode } from "../../state/theme";
 
 /** Access, provider keys for each run, and the default options (frontend plan 5.2). */
 export function SettingsView({ onBack }: { onBack: () => void }) {
@@ -18,6 +19,8 @@ export function SettingsView({ onBack }: { onBack: () => void }) {
   const clear = useCredentials((state) => state.clear);
   const defaults = usePreferences((state) => state.defaults);
   const setDefaults = usePreferences((state) => state.setDefaults);
+  const theme = useTheme((state) => state.mode);
+  const setTheme = useTheme((state) => state.setMode);
   const [keys, setKeys] = useState<ProviderKeysIn>(savedKeys);
   const [saved, setSaved] = useState(false);
 
@@ -86,6 +89,22 @@ export function SettingsView({ onBack }: { onBack: () => void }) {
             </span>
           </div>
         </form>
+      </section>
+
+      <section aria-label="Appearance" className="flex flex-col gap-2">
+        <h3 className="text-ui font-medium">Appearance</h3>
+        <label htmlFor="theme-select" className="flex items-center gap-2 text-ui">
+          Theme
+          <Select
+            id="theme-select"
+            value={theme}
+            onChange={(event) => setTheme(event.target.value as ThemeMode)}
+          >
+            <option value="system">Follow the system</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </Select>
+        </label>
       </section>
 
       <section aria-label="Default options" className="flex flex-col gap-3">

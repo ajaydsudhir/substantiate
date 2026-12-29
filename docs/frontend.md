@@ -99,3 +99,26 @@ These need a backend route first. Each needs its own decision before its interfa
 | Projects, pinned and archived chats, accounts, team, permissions, audit | Durable storage and accounts. Not in v1.0 |
 
 Sessions are scoped to the browser tab in v1.0. Closing the tab ends the session list.
+
+## Verification and known limits
+
+Checked in this repository (Chromium, replay API, no model calls):
+
+- Unit and component tests: Vitest, 156 passing. Contrast of every text and state pair in both themes.
+- Contract: 16 response models are checked against `docs/openapi.json` by a drift test.
+- End to end: Playwright, 33 passing on Chromium. Covers ask and read, claim evidence, keyboard-only use, the report and its print mode, settings, the knowledge view, the review flow (with intercepted decision routes), rate-limit and refused-key handling, privacy and CSP checks, and reduced motion.
+- Accessibility: axe, zero serious or critical violations on the start screen, an answered conversation, the evidence panel, settings and the report, at 360 px and 1280 px.
+- Visual: baselines for the answered workspace in light and dark themes at 1280 px, and the start screen at 360 px. These are Linux Chromium baselines.
+- Bundle: initial JavaScript is 178.9 KB gzip against a 250 KB budget.
+
+Not verified, and why:
+
+- Firefox: the suite is configured, but the Firefox launch times out in the build environment. Not run.
+- WebKit: needs system libraries (`sudo npx playwright install-deps`). Not run.
+- VoiceOver and NVDA: no manual screen-reader pass has been done.
+- Live provider API: not run here. It needs keys and a database.
+- Replay banner: built, but `/v1/health` does not report a replay mode yet, so it does not show.
+- Stream recovery: unit-tested (parser, step dedupe, backoff). No end-to-end case for a dropped stream yet.
+- Long answers: a render test covers 5,000 words and 40 claims. Scroll smoothness is not measured.
+
+Limits in v1.0: one page image per passage, with the region given in PDF points (no highlight box); no live streaming of text; sessions scoped to the tab; no uploads or voice input; gated features listed above.

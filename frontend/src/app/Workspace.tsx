@@ -3,6 +3,7 @@ import { Menu, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { usePanelRef } from "react-resizable-panels";
 import { useHealth, useInvestigation } from "../api/queries";
 import { useLiveRun } from "../api/live";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { Conversation } from "../features/conversation/Conversation";
 import { ReportView } from "../features/report/ReportView";
 import { SettingsView } from "../features/settings/SettingsView";
@@ -203,7 +204,9 @@ export function Workspace() {
   const panelDrawer = (
     <DialogRoot open={layout.drawerPanelOpen} onOpenChange={layout.setDrawerPanelOpen}>
       <DrawerContent side={tablet ? "right" : "bottom"} title="Evidence">
-        <RightPanel investigationId={activeId} sessionId={panelSessionId} />
+        <ErrorBoundary>
+          <RightPanel investigationId={activeId} sessionId={panelSessionId} />
+        </ErrorBoundary>
       </DrawerContent>
     </DialogRoot>
   );
@@ -211,7 +214,9 @@ export function Workspace() {
   if (!desktop) {
     return (
       <div className="flex h-dvh overflow-hidden bg-canvas">
-        <div className="flex min-w-0 flex-1">{center}</div>
+        <div className="flex min-w-0 flex-1">
+          <ErrorBoundary>{center}</ErrorBoundary>
+        </div>
         {sidebarDrawer}
         {panelDrawer}
       </div>
@@ -235,7 +240,7 @@ export function Workspace() {
       </aside>
       <ResizableGroup orientation="horizontal" className="min-w-0 flex-1">
         <ResizablePanel id="conversation" minSize="400px">
-          {center}
+          <ErrorBoundary>{center}</ErrorBoundary>
         </ResizablePanel>
         <ResizeHandle label="Resize evidence panel" />
         <ResizablePanel
@@ -252,7 +257,9 @@ export function Workspace() {
             aria-label="Evidence panel"
             className="h-dvh border-l border-border bg-surface"
           >
-            <RightPanel investigationId={activeId} sessionId={panelSessionId} />
+            <ErrorBoundary>
+              <RightPanel investigationId={activeId} sessionId={panelSessionId} />
+            </ErrorBoundary>
           </aside>
         </ResizablePanel>
       </ResizableGroup>

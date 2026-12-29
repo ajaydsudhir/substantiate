@@ -14,7 +14,14 @@ export default defineConfig({
     trace: "retain-on-failure",
     launchOptions: chromePath ? { executablePath: chromePath } : {},
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    // WebKit needs system libraries (`sudo npx playwright install-deps`). It runs when asked.
+    ...(process.env.E2E_WEBKIT
+      ? [{ name: "webkit", use: { ...devices["Desktop Safari"] } }]
+      : []),
+  ],
   webServer: {
     command:
       "uv run uvicorn substantiate.api.composition:replay_app --factory --host 127.0.0.1 --port 8011",

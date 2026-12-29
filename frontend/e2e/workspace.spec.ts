@@ -1,27 +1,6 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
-
-const KEY = "k".repeat(40);
-// A recorded question with one claim, which is answered as "Outdated" (see replay/investigations).
-const QUESTION =
-  "Do dense retrievers beat BM25 zero-shot on new, out-of-domain retrieval datasets without tuning?";
-
-function composer(page: Page) {
-  return page.getByRole("textbox", { name: "Question", exact: true });
-}
-
-async function signIn(page: Page): Promise<void> {
-  await page.goto("/app/");
-  await page.getByLabel("Access key").fill(KEY);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(composer(page)).toBeVisible();
-}
-
-async function ask(page: Page, question: string): Promise<void> {
-  await composer(page).fill(question);
-  await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Confidence:" })).toBeVisible();
-}
+import { expect, test } from "@playwright/test";
+import { ask, composer, KEY, QUESTION, signIn } from "./helpers";
 
 test("asks a recorded question, reaches its answer, and keeps the key in sessionStorage", async ({
   page,

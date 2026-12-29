@@ -18,9 +18,9 @@ concurrency:
 
 jobs:
   frontend:
-    name: Frontend checks and bundle
+    name: Frontend checks, bundle and end-to-end
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
 
     steps:
       - name: Check out repository
@@ -55,6 +55,31 @@ jobs:
           name: web-bundle
           path: src/substantiate/web
           if-no-files-found: error
+
+      - name: Check the initial bundle budget
+        working-directory: frontend
+        run: npm run budget
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: true
+          cache-dependency-glob: |
+            **/pyproject.toml
+            **/uv.lock
+            **/.python-version
+
+      - name: Install project dependencies for the replay API
+        run: uv sync --locked
+
+      - name: Install Chromium for end-to-end tests
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end and accessibility tests (Chromium)
+        working-directory: frontend
+        run: npx playwright test --project=chromium
 
   quality:
     name: Quality checks
