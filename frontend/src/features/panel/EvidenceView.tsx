@@ -1,0 +1,86 @@
+import { errorMessage } from "../../api/errors";
+import { useEvidence } from "../../api/queries";
+import { MODALITY_LABEL, SOURCE_TYPE_LABEL, TIER_LABEL } from "../../copy/strings";
+import { storedSourceText } from "../../lib/citation";
+import { safeHref } from "../../lib/safe-link";
+import { Button } from "../../components/ui/Button";
+import { ErrorState } from "../../components/ui/ErrorState";
+import { Skeleton } from "../../components/ui/Skeleton";
+import { CopyCitation } from "../../components/ai/CopyCitation";
+import { PageImage } from "./PageImage";
+
+/**
+ * One stored passage with its source. Tier and type describe the source only; the view never
+ * says a passage is "verified" (frontend plan 8.3).
+ */
+export function EvidenceView({
+  evidenceId,
+  onBack,
+}: {
+  evidenceId: string;
+  onBack: () => void;
+}) {
+  const { data: evidence, error } = useEvidence(evidenceId);
+
+  if (error) {
+    return (
+      <ErrorState title="This passage could not be loaded." detail={errorMessage(error)} />
+    );
+  }
+  if (!evidence) {
+    return <Skeleton className="h-40 w-full" />;
+  }
+
+  const { source } = evidence;
+  const href = safeHref(source.origin);
+  const location = [
+    evidence.location.page !== null ? `Page ${evidence.location.page}` : null,
+    evidence.location.section,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  return (
+    <article aria-label="Passage" className="flex flex-col gap-3">
+      <div>
+        <Button variant="ghost" onClick={onBack}>
+          Back to claim
+        </Button>
+      </div>
+      <header className="flex flex-col gap-1">
+        <h3 className="text-section font-medium">{source.publisher ?? source.origin}</h3>
+        <p className="text-dense text-fg-muted">
+          {TIER_LABEL[source.credibility_tier ?? "unrated"] ?? "Source not rated"} ·{" "}
+          {SOURCE_TYPE_LABEL[source.source_type] ?? "other"}
+          {source.published_on ? ` · ${source.published_on.slice(0, 10)}` : ""}
+        </p>
+        {source.credibility_rationale ? (
+          <p className="text-dense text-fg-subtle">{source.credibility_rationale}</p>
+        ) : null}
+      </header>
+      <p className="text-dense text-fg-muted">
+        {MODALITY_LABEL[evidence.modality] ?? "Other"}
+        {location ? ` · ${location}` : ""} · Extracted by {evidence.extraction_method}
+      </p>
+      <blockquote className="border-l-2 border-border-strong pl-3 text-ui text-fg whitespace-pre-wrap">
+        {evidence.content}
+      </blockquote>
+      <PageImage evidence={evidence} />
+      <div className="flex flex-wrap items-center gap-3">
+        {href ? (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-dense text-accent underline"
+          >
+            Original source
+          </a>
+        ) : (
+          <span className="text-dense text-fg-subtle">{source.origin}</span>
+        )}
+        <CopyCitation text={storedSourceText(source)} />
+      </div>
+    </article>
+  );
+}

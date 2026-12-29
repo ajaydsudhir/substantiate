@@ -1,0 +1,38 @@
+import type { AskIn, ProviderKeysIn } from "../api/types";
+
+export interface AskOptions {
+  review: boolean;
+  reviewBeforeAnswer: boolean;
+  lowCost: boolean;
+  source: "all" | "github";
+}
+
+export const DEFAULT_OPTIONS: AskOptions = {
+  review: false,
+  reviewBeforeAnswer: false,
+  lowCost: false,
+  source: "all",
+};
+
+/**
+ * The body of an ask. Only fields that differ from the default are sent, and keys are sent
+ * only when one is set (frontend plan 7.4, Stage 5 test).
+ */
+export function buildAskBody(
+  query: string,
+  options: AskOptions,
+  keys: ProviderKeysIn,
+): AskIn {
+  const body: AskIn = { query };
+  if (options.review) body.review = true;
+  if (options.reviewBeforeAnswer) body.review_before_answer = true;
+  if (options.lowCost) body.low_cost = true;
+  if (options.source !== "all") body.source = options.source;
+  const setKeys = Object.fromEntries(
+    Object.entries(keys).filter(
+      ([, value]) => typeof value === "string" && value.trim() !== "",
+    ),
+  ) as ProviderKeysIn;
+  if (Object.keys(setKeys).length > 0) body.keys = setKeys;
+  return body;
+}

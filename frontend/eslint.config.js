@@ -14,6 +14,23 @@ const bannedProperties = [
   { object: "document", property: "writeln", message: "Not allowed." },
 ];
 
+// Import boundaries (frontend plan 2.4). Features compose in src/app, never in each other.
+const FEATURES = ["access", "sidebar", "conversation", "composer", "panel"];
+const featureBoundaries = FEATURES.map((name) => ({
+  files: [`src/features/${name}/**/*.{ts,tsx}`],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: FEATURES.filter((other) => other !== name).map((other) => ({
+          group: [`**/features/${other}/**`],
+          message: "Features do not import each other. Compose them in src/app.",
+        })),
+      },
+    ],
+  },
+}));
+
 export default tseslint.config(
   { ignores: ["dist", "node_modules"] },
   js.configs.recommended,
@@ -37,5 +54,45 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ["src/components/ai/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/api/**", "**/features/**"],
+              message: "components/ai takes typed props and does no fetching.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/components/ui/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "**/components/ai/**",
+                "**/features/**",
+                "**/api/**",
+                "**/state/**",
+                "**/lib/**",
+                "**/copy/**",
+              ],
+              message: "components/ui imports nothing from the product.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  ...featureBoundaries,
   eslintConfigPrettier,
 );

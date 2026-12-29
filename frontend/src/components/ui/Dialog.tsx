@@ -43,15 +43,16 @@ export function DialogContent({
 }
 
 export interface DrawerContentProps extends DialogContentProps {
-  /** A bottom sheet on mobile, or a side drawer (the right panel on tablets). */
-  side: "right" | "bottom";
+  /** Left: sidebar drawer. Right: evidence drawer. Bottom: sheet on mobile. */
+  side: "left" | "right" | "bottom";
 }
 
 export function DrawerContent({ side, title, description, children }: DrawerContentProps) {
-  const placement =
-    side === "right"
-      ? "top-0 right-0 h-full w-[min(24rem,100vw)] border-l"
-      : "right-0 bottom-0 left-0 max-h-[80vh] rounded-t-panel border-t";
+  const placement = {
+    left: "top-0 left-0 h-full w-[min(20rem,85vw)] border-r",
+    right: "top-0 right-0 h-full w-[min(24rem,100vw)] border-l",
+    bottom: "right-0 bottom-0 left-0 max-h-[80vh] rounded-t-panel border-t",
+  }[side];
   return (
     <RadixDialog.Portal>
       <RadixDialog.Overlay className="fixed inset-0 bg-fg/30" />

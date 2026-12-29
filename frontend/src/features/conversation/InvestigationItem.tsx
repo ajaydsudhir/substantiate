@@ -1,0 +1,150 @@
+import { useState } from "react";
+import { useInvestigation } from "../../api/queries";
+import { errorMessage } from "../../api/errors";
+import type { InvestigationDetail } from "../../api/types";
+import { AnswerText } from "../../components/ai/AnswerText";
+import { SourcesRow } from "../../components/ai/SourcesRow";
+import { conflictOf } from "../../lib/evidence";
+import { StatusLine } from "../../components/ai/StatusLine";
+import { Button } from "../../components/ui/Button";
+import { ErrorState } from "../../components/ui/ErrorState";
+import { Skeleton } from "../../components/ui/Skeleton";
+import { ANSWER_STATUS, RUN_LABEL, stageLabel } from "../../copy/strings";
+import { answerCopyText } from "../../lib/copy-text";
+import { formatElapsed } from "../../lib/elapsed";
+import { formatUsd } from "../../lib/money";
+import { buildSentenceViews } from "../../lib/answer-view";
+import { setQueryParams, useQueryParams } from "../../lib/query-params";
+import { deriveSources } from "../../lib/sources";
+import { isActive, runStateOf, type RunState } from "../../lib/run-state";
+import { useNow } from "../../lib/use-now";
+import { useLayout } from "../../state/layout";
+
+export function costText(detail: InvestigationDetail): string {
+  const spent = formatUsd(detail.spent_usd);
+  const cap = formatUsd(detail.cost_cap_usd);
+  if (!spent) return "Cost not recorded";
+  return cap ? `Cost ${spent} of ${cap} cap` : `Cost ${spent} · No cap recorded`;
+}
+
+function statusItems(detail: InvestigationDetail, state: RunState, now: number): string[] {
+  switch (state) {
+    case "running":
+      return [`${stageLabel(detail.stage)} · ${formatElapsed(detail.created_at, now)}`];
+    case "paused":
+      return [RUN_LABEL.paused];
+    case "failed":
+      return [`Failed: ${detail.failure ?? "no reason was recorded"}`];
+    case "answered":
+      return [
+        ANSWER_STATUS[detail.answer_status ?? ""] ?? "Answer status not recorded",
+        detail.answer_confidence ? `Confidence: ${detail.answer_confidence}` : "",
+        costText(detail),
+      ];
+    default:
+      return [RUN_LABEL.submitting];
+  }
+}
+
+/** One question with its status, sources, answer, gaps and actions (frontend plan 7.2). */
+export function InvestigationItem({ id, sessionId }: { id: string; sessionId: string }) {
+  const { data: detail, error } = useInvestigation(id, sessionId);
+  const params = useQueryParams();
+  const state = runStateOf(detail);
+  const now = useNow(isActive(state));
+  const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
+
+  const activeClaimId = params.get("i") === id ? params.get("c") : null;
+
+  // Opening evidence shows the panel on every width: the desktop column or the drawer.
+  function openPanel(patch: Record<string, string>) {
+    setQueryParams({ i: id, e: null, ...patch });
+    const layout = useLayout.getState();
+    layout.setPanelOpen(true);
+    layout.setDrawerPanelOpen(true);
+  }
+
+  function selectClaim(claimId: string) {
+    openPanel({ c: claimId, panel: "evidence" });
+  }
+
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("copied");
+    } catch {
+      setCopied("failed");
+    }
+  }
+
+  if (error) {
+    return (
+      <ErrorState title="This answer could not be loaded." detail={errorMessage(error)} />
+    );
+  }
+  if (!detail) {
+    return <Skeleton className="h-24 w-full" />;
+  }
+
+  const sources = deriveSources(detail.claims);
+  const conflicted = detail.claims.find((claim) => conflictOf(claim) !== null) ?? null;
+  const text = answerCopyText(detail);
+
+  return (
+    <article
+      aria-label={detail.query}
+      className="flex flex-col gap-4 border-b border-border pb-6"
+    >
+      <header className="flex flex-col gap-1">
+        <h2 className="text-section font-medium">{detail.query}</h2>
+        <time className="text-meta text-fg-subtle" dateTime={detail.created_at}>
+          {new Date(detail.created_at).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+        </time>
+      </header>
+
+      <StatusLine items={statusItems(detail, state, now)} />
+
+      {state === "answered" ? (
+        <>
+          <SourcesRow sources={sources} onOpen={() => openPanel({ panel: "sources" })} />
+          <AnswerText
+            sentences={buildSentenceViews(detail)}
+            activeClaimId={activeClaimId}
+            onSelectClaim={selectClaim}
+          />
+          {conflicted ? (
+            <p
+              role="note"
+              className="flex flex-wrap items-center gap-2 text-ui text-warning-text"
+            >
+              Sources disagree on at least one claim.
+              <Button onClick={() => selectClaim(conflicted.id)}>Compare sources</Button>
+            </p>
+          ) : null}
+          {detail.gaps.length > 0 ? (
+            <section aria-label="Gaps" className="flex flex-col gap-1">
+              <h3 className="text-ui font-medium">Not covered by the evidence</h3>
+              <ul className="list-disc pl-5 text-ui text-fg-muted">
+                {detail.gaps.map((gap, index) => (
+                  <li key={index}>{gap}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <p className="text-dense text-fg-subtle">
+            Checked {detail.steps} {detail.steps === 1 ? "stage" : "stages"}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={() => void copy(text)}>Copy</Button>
+            <span role="status" className="text-dense text-fg-muted">
+              {copied === "copied" ? "Copied" : copied === "failed" ? "Copy failed" : ""}
+            </span>
+          </div>
+        </>
+      ) : null}
+    </article>
+  );
+}

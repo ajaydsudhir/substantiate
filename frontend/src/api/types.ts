@@ -1,0 +1,108 @@
+// Shapes from docs/openapi.json (13 paths). Hand-written for Stage 3; Stage 9 generates
+// them and validates every response with Zod, with a test that fails on drift.
+
+export type InvestigationStatus = "running" | "awaiting_review" | "answered" | "failed";
+
+export interface SessionOut {
+  id: string;
+  status: string;
+  created_at: string;
+  last_seen_at: string;
+  closed_at: string | null;
+}
+
+export interface AskOut {
+  investigation_id: string;
+  session_id: string;
+  status: string;
+}
+
+export interface ProviderKeysIn {
+  anthropic_api_key?: string;
+  gemini_api_key?: string;
+  openai_api_key?: string;
+  tavily_api_key?: string;
+}
+
+export interface AskIn {
+  query: string;
+  keys?: ProviderKeysIn | null;
+  low_cost?: boolean;
+  review?: boolean;
+  review_before_answer?: boolean;
+  source?: string;
+}
+
+export interface AnswerSentence {
+  claim_id: string;
+  text: string;
+}
+
+export interface CitedEvidence {
+  evidence_id: string;
+  display: string;
+  origin: string;
+  source_type: string;
+  credibility_tier: string | null;
+  published_on: string | null;
+  relationship_type: string;
+  verification_status: string;
+  excerpt: string;
+  explanation: string;
+}
+
+export interface AnswerClaim {
+  id: string;
+  text: string;
+  verification_status: string;
+  evidence: CitedEvidence[];
+}
+
+/** Money stays a decimal string. It is never parsed as a float (frontend plan 7.4). */
+export interface InvestigationDetail {
+  id: string;
+  session_id: string;
+  query: string;
+  status: InvestigationStatus | string;
+  stage: string | null;
+  answer: string | null;
+  answer_status: string | null;
+  answer_confidence: string | null;
+  sentences: AnswerSentence[];
+  claims: AnswerClaim[];
+  gaps: string[];
+  steps: number;
+  spent_usd: string | null;
+  cost_cap_usd: string | null;
+  failure: string | null;
+  created_at: string;
+}
+
+export interface BoundingBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export interface SourceOut {
+  id: string;
+  origin: string;
+  source_type: string;
+  publisher: string | null;
+  published_on: string | null;
+  credibility_tier: string | null;
+  credibility_rationale: string | null;
+}
+
+/** One stored passage. `bbox` is in PDF points; `image.box_px` is in image pixels (may be null). */
+export interface EvidenceOut {
+  id: string;
+  content: string;
+  modality: string;
+  extraction_method: string;
+  location: { page: number | null; section: string | null };
+  bbox: BoundingBox | null;
+  source: SourceOut;
+  image: { url: string; box_px: BoundingBox | null } | null;
+}
