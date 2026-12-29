@@ -143,7 +143,7 @@ class VerifiedRagVariant:
     The answer is drafted from those passages and composed under a status:
     strong if every kept passage fully supports, limited otherwise, and `none`
     with no body when no passage is supported. The verifier model is the cheap
-    tier, so the B3 result names it (see docs/results/verification.md).
+    tier, so the B3 result names it.
     """
 
     name = "B3"

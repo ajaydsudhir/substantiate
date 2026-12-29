@@ -1,7 +1,7 @@
 """Hybrid retrieval: keyword and dense first stages, rank fusion, then a reranker.
 
 Each switch in `HybridConfig` removes one component, so the ablations in
-`docs/results/retrieval.md` run the same code with one part off.
+The ablation runs use the same code with one part off.
 
 - keyword off: only the dense first stage.
 - dense off: only the keyword first stage.

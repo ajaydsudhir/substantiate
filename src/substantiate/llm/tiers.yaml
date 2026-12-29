@@ -4,7 +4,7 @@
 # until the bake-off in ADR 0004 passes.
 tiers:
   cheap:
-    # Chosen by the rule in ADR 0012 (verifier comparison, docs/results/verifier.md).
+    # Chosen by the rule in ADR 0012 (verifier comparison).
     models:
       - openai/gpt-6-luna
   vision:

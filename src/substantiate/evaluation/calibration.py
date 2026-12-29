@@ -5,7 +5,7 @@ Columns used: question, answer (reference), response, "Human Passing" (1.0 or
 0.0, from a 1 to 5 human score). The labels are human, but the card does not
 describe the annotators, so the agreement figure is only as good as that label.
 This set is a stand-in for the 50 hand-labelled answers in the plan. A seeded
-subset of 50 is drawn, and the stand-in is named in docs/results/judge.md.
+subset of 50 is drawn, and the stand-in is named in the judge calibration notes.
 """
 
 import argparse

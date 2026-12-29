@@ -18,8 +18,8 @@
 - [ ] **Tests:** new or changed behaviour has tests, and `just test` passes.
 - [ ] **Checks:** `just lint` and `just typecheck` pass. Import contracts hold.
 - [ ] **Cost impact:** this PR adds no paid model or API calls, or the expected cost is stated below.
-- [ ] **ADR:** a decision record is added in `docs/adr/`, or this change does not need one.
-- [ ] **Docs:** README, `docs/development.md` or an ADR is updated where behaviour or setup changed.
+- [ ] **Decision:** a row is added to the README decisions table, or this change does not need one.
+- [ ] **Docs:** the README is updated where behaviour or setup changed.
 
 ## Project-specific checks
 

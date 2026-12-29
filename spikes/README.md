@@ -1,6 +1,6 @@
 # Spikes
 
-Spikes are short experiments that answer one technical question each. Each one ends with a recorded result, including negative results. Decisions drawn from them go in `docs/adr/`.
+Spikes are short experiments that answer one technical question each. Each one ends with a recorded result, including negative results. Decisions drawn from them are recorded in the README decisions table.
 
 Spike code is type-checked and linted like the rest of the repository. Its heavy packages live in the `ml` dependency group, which CI does not install. Run spike scripts with `--group ml`:
 

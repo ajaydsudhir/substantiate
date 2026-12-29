@@ -4,7 +4,7 @@ Question: does MaxSim over page-image patch vectors (ColModernVBERT) rank the go
 pages better than text retrieval over the page markdown, and does the two-stage
 design (mean-pooled candidates, then exact MaxSim) lose quality against exact MaxSim?
 
-Pool: the 2,942 finance pages only. The text baseline in docs/results/retrieval.md used
+Pool: the 2,942 finance pages only. The text baseline in the retrieval run used
 a 41,529-row pool across three corpora, so its numbers are not comparable. Here both
 sides search the same pages, with the same 100 sampled questions (seed 1) and the same
 page-level judgments, scored by evaluate_variant.

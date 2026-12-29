@@ -32,7 +32,7 @@ SEED = 1
 # (label, verdict file). The 100-question ViDoRe finance dev set and the 10-question
 # agent dev set are separate runs; they are never compared with each other.
 # Primary B2 and B3 use the shipped verifier (gpt-6-luna), in final-tier/. The
-# Haiku-verifier run is a sensitivity check (docs/results/verification.md).
+# Haiku-verifier run is a sensitivity check.
 DEV_100 = {
     "B0": RUNS / "b0-dev.verdicts.jsonl",
     "B2": RUNS / "final-tier" / "verified-rag-dev.b2.verdicts.jsonl",

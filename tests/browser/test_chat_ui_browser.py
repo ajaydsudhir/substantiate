@@ -3,7 +3,7 @@
 Skipped unless SUBSTANTIATE_CHROME_PATH names a Chromium binary and the test database
 is set. It serves the app on a local port, asks one question through the page, and
 checks the answer, the escaping, the trace, the cost bar, the page image with its box,
-and the key handling. Results are recorded in docs/results/chat_ui.md by hand.
+and the key handling. Results are recorded by hand in the project notes.
 """
 
 import base64

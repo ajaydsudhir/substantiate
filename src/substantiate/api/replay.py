@@ -29,7 +29,7 @@ REPLAY_SESSION_ID = uuid5(UUID(int=0), "substantiate:replay-session")
 class ReplaySettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # Folder holding `investigations/*.json` and `pages/` (see docs/development.md).
+    # Folder holding `investigations/*.json` and `pages/` (see the README).
     replay_dir: Path = Path("replay")
 
 

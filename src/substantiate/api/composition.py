@@ -487,7 +487,7 @@ def production_app() -> FastAPI:
         # The API spends money. It must not start open.
         raise RuntimeError(
             "API_KEYS is not set. Add at least one key to .env. "
-            "See docs/development.md."
+            "See the Quick start in README.md."
         )
     engine = make_engine(settings.database_url)
     return create_app(

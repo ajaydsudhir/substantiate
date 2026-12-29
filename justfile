@@ -26,7 +26,7 @@ down:
 migrate:
     uv run alembic upgrade head
 
-# Run the API locally (needs DATABASE_URL in .env; see docs/development.md)
+# Run the API locally (needs DATABASE_URL and API_KEYS in .env; see the README)
 api:
     uv run uvicorn substantiate.api.composition:production_app --factory --port 8000
 
