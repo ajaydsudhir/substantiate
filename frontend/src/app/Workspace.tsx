@@ -3,6 +3,7 @@ import { Menu, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { usePanelRef } from "react-resizable-panels";
 import { useHealth, useInvestigation } from "../api/queries";
 import { Conversation } from "../features/conversation/Conversation";
+import { ReportView } from "../features/report/ReportView";
 import { Composer } from "../features/composer/Composer";
 import { RightPanel } from "../features/panel/RightPanel";
 import { Sidebar, SidebarRail } from "../features/sidebar/Sidebar";
@@ -139,7 +140,14 @@ export function Workspace() {
           empty && "flex flex-col justify-center",
         )}
       >
-        {empty ? null : (
+        {empty ? null : params.get("view") === "report" && activeId && sessionId ? (
+          <ReportView
+            investigationId={activeId}
+            sessionId={sessionId}
+            sessionTitle={title}
+            onBack={() => setQueryParams({ view: null })}
+          />
+        ) : (
           <Conversation sessionId={sessionId ?? ""} investigationIds={investigationIds} />
         )}
         {empty ? (

@@ -89,3 +89,34 @@
     }
   }
 }
+
+/* Printing the report: A4, only the report is shown, and no part is clipped (frontend plan 9.2). */
+@page {
+  size: A4;
+  margin: 16mm;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #report-print,
+  #report-print * {
+    visibility: visible;
+  }
+
+  #report-print {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  main,
+  main * {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}

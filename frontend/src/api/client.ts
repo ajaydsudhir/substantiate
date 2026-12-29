@@ -82,10 +82,11 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
 }
 
 /** Binary reads (page images). The key is sent in the header, never in the URL. */
-export async function apiFetchBlob(path: string): Promise<Blob> {
+export async function apiFetchBlob(path: string, sessionId?: string): Promise<Blob> {
   const headers: Record<string, string> = {};
   const key = useCredentials.getState().accessKey;
   if (key) headers[API_KEY_HEADER] = key;
+  if (sessionId) headers[SESSION_HEADER] = sessionId;
   let response: Response;
   try {
     response = await fetch(path, { headers });

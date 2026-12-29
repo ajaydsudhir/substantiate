@@ -139,6 +139,13 @@ export function InvestigationItem({ id, sessionId }: { id: string; sessionId: st
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={() => void copy(text)}>Copy</Button>
+            <Button
+              onClick={() =>
+                setQueryParams({ view: "report", i: id, c: null, panel: null })
+              }
+            >
+              Report
+            </Button>
             <span role="status" className="text-dense text-fg-muted">
               {copied === "copied" ? "Copied" : copied === "failed" ? "Copy failed" : ""}
             </span>

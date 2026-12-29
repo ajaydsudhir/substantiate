@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 const KEY = "k".repeat(40);
@@ -179,6 +180,36 @@ test("a waiting run shows its decision, and a chosen passage is sent as a select
   expect(sent[0]).toEqual({
     actions: [{ type: "select", claim_id: ids.claim, evidence_id: ids.evidence }],
   });
+});
+
+test("the report links findings to claims, exports the route's response, and prints", async ({
+  page,
+}) => {
+  await signIn(page);
+  await ask(page, QUESTION);
+  await page.getByRole("button", { name: "Report", exact: true }).click();
+
+  const report = page.getByRole("article", { name: "Report" });
+  await expect(report.getByRole("region", { name: "Findings" })).toBeVisible();
+  await expect(report.getByRole("region", { name: "Evidence bibliography" })).toBeVisible();
+
+  const fixture = "# fixture report\n";
+  await page.route(/\/export\?format=markdown$/, (route) =>
+    route.fulfill({ body: fixture, contentType: "text/markdown" }),
+  );
+  const download = page.waitForEvent("download");
+  await report.getByRole("button", { name: "Export Markdown" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^investigation-.+\.md$/);
+  expect(readFileSync(await file.path(), "utf8")).toBe(fixture);
+
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("button", { name: "New chat" })).toBeHidden();
+  await expect(report.getByRole("region", { name: "Findings" })).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+
+  await report.getByRole("button", { name: /^Claim 1, / }).click();
+  await expect(page.getByRole("region", { name: "Claim evidence" })).toBeVisible();
 });
 
 test("a claim marker opens its passage in the evidence panel", async ({ page }) => {
