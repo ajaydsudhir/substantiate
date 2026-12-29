@@ -1,5 +1,7 @@
 # Substantiate
 
+[![CI](https://github.com/ajaydsudhir/substantiate/actions/workflows/ci.yml/badge.svg)](https://github.com/ajaydsudhir/substantiate/actions/workflows/ci.yml)
+
 An evidence-centric, multimodal, agentic RAG system for technical questions. It answers only after it has found and checked the evidence. Each sentence of the answer links to the claim and the source passage it rests on. When the evidence is weak, outdated, contradictory or missing, the answer says so.
 
 Status: `v0.1.0` is the first checkpoint: the whole pipeline runs through the API and the chat frontend, with baseline results. `v1.0.0` is in progress. The remaining evaluation, the self-hosted stack, the review panel and the known limitations are done. The public replay demo and the technical report are not done, and the release is not tagged yet. See [Roadmap](#roadmap).
