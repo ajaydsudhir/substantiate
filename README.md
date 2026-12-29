@@ -157,6 +157,28 @@ Search is used to discover sources. Important claims are checked against the ret
 
 The system does not report invented confidence scores. Every answer comes with an inspectable investigation record. A person can take part at fixed decision points: when a claim has conflicting evidence, or when the evidence may not be enough. There the person can choose evidence, ask for more search on a claim, or confirm sufficiency. A person cannot raise an answer's status or add evidence the system did not find. Every decision is recorded in the trace.
 
+## API
+
+The API lives under `/v1`. The schema is in [docs/openapi.json](docs/openapi.json), which CI regenerates and compares on each push and pull request to `main`. Every route except `GET /v1/health` needs the `X-API-Key` header when `API_KEYS` is set.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/v1/health` | Liveness check. No key needed |
+| POST | `/v1/sessions` | Create a session |
+| DELETE | `/v1/sessions/{session_id}` | Close a session and purge its session data |
+| POST | `/v1/sessions/{session_id}/ask` | Ask a question; starts an investigation |
+| GET | `/v1/investigations/{investigation_id}` | Status, stage, answer with its sentences and claims, answer status and confidence, spend against the cap |
+| GET | `/v1/investigations/{investigation_id}/events` | Server-sent progress events |
+| GET | `/v1/investigations/{investigation_id}/review` | The decision a paused run waits for |
+| POST | `/v1/investigations/{investigation_id}/decisions` | Send a person's decisions and resume the run |
+| GET | `/v1/investigations/{investigation_id}/claims` | Claims with verification status and evidence |
+| GET | `/v1/investigations/{investigation_id}/trace` | Trace events: stage, decision and cost for each step |
+| GET | `/v1/investigations/{investigation_id}/export` | The investigation record |
+| GET | `/v1/evidence/{evidence_id}` | One evidence item with its source |
+| GET | `/v1/evidence/{evidence_id}/image` | The page image or figure crop of an evidence item |
+
+The chat frontend is served at `/app` and calls these routes. The schema does not yet declare the `X-API-Key` security scheme, so generated clients will not send the header automatically.
+
 ## Evaluation
 
 Evaluation comes first in the build order. Every component is compared with a baseline.
