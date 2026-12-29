@@ -268,7 +268,8 @@ Each decision is recorded with its reasons in an architecture decision record. T
 | Evidence-first answers | Accepted and implemented | Claims are written only after retrieval and verification. Closed-book B0 stays as the comparison |
 | Human review at fixed decision points | Accepted and implemented | A person decides only at the decision points. A person cannot raise the status or add evidence |
 | Read-only replay | Accepted and implemented | Recorded investigations through the same routes and frontend, with no database and no model calls |
-| Custom chat frontend (Gradio removed) | Accepted | Plain HTML and JavaScript. Two chat UIs would duplicate the escaping, key handling and evidence viewer |
+| Custom chat frontend (Gradio removed) | Superseded | Plain HTML and JavaScript. Superseded by the frontend row below |
+| Frontend: Vite, React and TypeScript, served by the API at `/app/` | Accepted | Supersedes plain HTML and JavaScript. One origin with the API, typed contract, accessible primitives. Plan in `docs/frontend.md` |
 
 ## Development
 
