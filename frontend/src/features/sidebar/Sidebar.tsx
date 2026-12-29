@@ -1,6 +1,13 @@
 import { useQueries } from "@tanstack/react-query";
 import { useState } from "react";
-import { BookOpen, Plus, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import {
+  BookOpen,
+  Plus,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Settings,
+} from "lucide-react";
 import { apiFetch } from "../../api/client";
 import type { InvestigationDetail } from "../../api/types";
 import { Button } from "../../components/ui/Button";
@@ -71,6 +78,11 @@ export function Sidebar({ onCollapse, onAction }: SidebarProps) {
 
   function newChat() {
     setQueryParams({ s: null, i: null, c: null, panel: null });
+    onAction?.();
+  }
+
+  function openSettings() {
+    setQueryParams({ view: "settings" });
     onAction?.();
   }
 
@@ -154,6 +166,10 @@ export function Sidebar({ onCollapse, onAction }: SidebarProps) {
           Knowledge
         </Button>
       ) : null}
+      <Button variant="ghost" onClick={openSettings} className="justify-start">
+        <Settings className="size-4" aria-hidden="true" />
+        Settings
+      </Button>
       {hasKeys ? <p className="text-meta text-fg-subtle">{KEYS_NOTE}</p> : null}
     </nav>
   );

@@ -100,7 +100,7 @@ export async function apiFetchBlob(path: string, sessionId?: string): Promise<Bl
   return response.blob();
 }
 
-function failure(response: Response, payload: unknown): ApiError {
+export function failure(response: Response, payload: unknown): ApiError {
   const retry = Number(response.headers.get("Retry-After"));
   return new ApiError(
     response.status,

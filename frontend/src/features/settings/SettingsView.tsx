@@ -1,0 +1,133 @@
+import { useState, type FormEvent } from "react";
+import type { ProviderKeysIn } from "../../api/types";
+import { Button } from "../../components/ui/Button";
+import { Checkbox } from "../../components/ui/Checkbox";
+import { Input } from "../../components/ui/Input";
+import { Select } from "../../components/ui/Select";
+import { KEYS_NOTE } from "../../copy/strings";
+import type { AskOptions } from "../../lib/ask-body";
+import { PROVIDER_FIELDS } from "../../lib/provider-keys";
+import { useCredentials } from "../../state/credentials";
+import { usePreferences } from "../../state/preferences";
+
+/** Access, provider keys for each run, and the default options (frontend plan 5.2). */
+export function SettingsView({ onBack }: { onBack: () => void }) {
+  const accessKey = useCredentials((state) => state.accessKey);
+  const savedKeys = useCredentials((state) => state.providerKeys);
+  const setProviderKeys = useCredentials((state) => state.setProviderKeys);
+  const clear = useCredentials((state) => state.clear);
+  const defaults = usePreferences((state) => state.defaults);
+  const setDefaults = usePreferences((state) => state.setDefaults);
+  const [keys, setKeys] = useState<ProviderKeysIn>(savedKeys);
+  const [saved, setSaved] = useState(false);
+
+  function saveKeys(event: FormEvent) {
+    event.preventDefault();
+    const trimmed = Object.fromEntries(
+      Object.entries(keys).map(([name, value]) => [name, (value ?? "").trim()]),
+    ) as ProviderKeysIn;
+    setProviderKeys(trimmed);
+    setKeys(trimmed);
+    setSaved(true);
+  }
+
+  return (
+    <div className="flex flex-col gap-8 pb-8">
+      <div>
+        <Button variant="ghost" onClick={onBack}>
+          Back to conversation
+        </Button>
+      </div>
+      <h2 className="text-section font-medium">Settings</h2>
+
+      <section aria-label="Access" className="flex flex-col gap-2">
+        <h3 className="text-ui font-medium">Access</h3>
+        <p className="text-dense text-fg-muted">
+          {accessKey ? "The access key is set for this tab only." : "No access key is set."}
+        </p>
+        <div>
+          <Button onClick={clear} disabled={!accessKey}>
+            Sign out and clear keys
+          </Button>
+        </div>
+      </section>
+
+      <section aria-label="Provider keys" className="flex flex-col gap-3">
+        <h3 className="text-ui font-medium">Provider keys for each run</h3>
+        <p className="text-dense text-fg-muted">
+          {KEYS_NOTE}. A key is sent with each run and is never stored on the server.
+        </p>
+        <form
+          onSubmit={saveKeys}
+          className="flex flex-col gap-3"
+          aria-label="Provider keys form"
+        >
+          {PROVIDER_FIELDS.map((field) => (
+            <label key={field.key} className="flex flex-col gap-1 text-dense">
+              {field.label}
+              <Input
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                value={keys[field.key] ?? ""}
+                onChange={(event) => {
+                  setSaved(false);
+                  setKeys({ ...keys, [field.key]: event.target.value });
+                }}
+              />
+            </label>
+          ))}
+          <div className="flex items-center gap-3">
+            <Button type="submit" variant="primary">
+              Save keys
+            </Button>
+            <span role="status" className="text-dense text-fg-muted">
+              {saved ? "Saved for this tab" : ""}
+            </span>
+          </div>
+        </form>
+      </section>
+
+      <section aria-label="Default options" className="flex flex-col gap-3">
+        <h3 className="text-ui font-medium">Default options</h3>
+        <p className="text-dense text-fg-muted">
+          These start every new question. Each question can still change them in its
+          options.
+        </p>
+        <Checkbox
+          label="Review conflicts"
+          checked={defaults.review}
+          onChange={(event) => setDefaults({ ...defaults, review: event.target.checked })}
+        />
+        <Checkbox
+          label="Review before answer"
+          checked={defaults.reviewBeforeAnswer}
+          onChange={(event) =>
+            setDefaults({ ...defaults, reviewBeforeAnswer: event.target.checked })
+          }
+        />
+        <Checkbox
+          label="Low-cost mode"
+          checked={defaults.lowCost}
+          onChange={(event) => setDefaults({ ...defaults, lowCost: event.target.checked })}
+        />
+        <label htmlFor="default-source" className="flex items-center gap-2 text-ui">
+          Source
+          <Select
+            id="default-source"
+            value={defaults.source}
+            onChange={(event) =>
+              setDefaults({
+                ...defaults,
+                source: event.target.value as AskOptions["source"],
+              })
+            }
+          >
+            <option value="all">All sources</option>
+            <option value="github">GitHub only</option>
+          </Select>
+        </label>
+      </section>
+    </div>
+  );
+}

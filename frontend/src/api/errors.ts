@@ -1,7 +1,9 @@
 import { ApiError } from "./client";
+import { ContractError } from "./contract";
 
 /** The message the user sees for a failed call (frontend plan 6.5). */
 export function errorMessage(error: unknown): string {
+  if (error instanceof ContractError) return error.message;
   if (!(error instanceof ApiError)) {
     return "Something went wrong. Try again.";
   }

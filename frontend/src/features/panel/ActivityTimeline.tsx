@@ -24,10 +24,7 @@ export function ActivityTimeline({
   state: RunState;
   failure: string | null;
 }) {
-  const { data, error, isPending } = useTrace(investigationId, sessionId, {
-    enabled: true,
-    live: state === "running" || state === "submitting",
-  });
+  const { data, error, isPending } = useTrace(investigationId, sessionId, true);
 
   return (
     <div className="flex flex-col gap-3">

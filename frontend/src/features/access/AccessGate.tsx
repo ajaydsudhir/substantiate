@@ -4,13 +4,7 @@ import { KEYS_NOTE } from "../../copy/strings";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { useCredentials } from "../../state/credentials";
-
-const PROVIDER_FIELDS: Array<{ key: keyof ProviderKeysIn; label: string }> = [
-  { key: "anthropic_api_key", label: "Anthropic API key" },
-  { key: "openai_api_key", label: "OpenAI API key" },
-  { key: "gemini_api_key", label: "Gemini API key" },
-  { key: "tavily_api_key", label: "Tavily API key" },
-];
+import { PROVIDER_FIELDS } from "../../lib/provider-keys";
 
 /**
  * Shown when no access key is set. The key is checked on the first request: a refused key

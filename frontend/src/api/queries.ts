@@ -1,56 +1,71 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
 import { apiFetch, apiFetchBlob } from "./client";
-import type {
-  AskIn,
-  AskOut,
-  DecisionIn,
-  DecisionOut,
-  EvidenceOut,
-  InvestigationDetail,
-  ReviewOut,
-  SessionOut,
-  TraceEvent,
-} from "./types";
+import {
+  AskSchema,
+  checked,
+  DecisionSchema,
+  EvidenceSchema,
+  HealthSchema,
+  InvestigationDetailSchema,
+  ReviewSchema,
+  SessionSchema,
+  TraceEventSchema,
+} from "./contract";
+import type { AskIn, DecisionIn } from "./types";
 
+/** Health polls every 30 s. It is the only poll; runs are followed by the event stream. */
 export function useHealth() {
   return useQuery({
     queryKey: ["health"],
-    queryFn: () => apiFetch<{ status: string }>("/v1/health", { anonymous: true }),
+    queryFn: async () =>
+      checked(
+        HealthSchema,
+        await apiFetch<unknown>("/v1/health", { anonymous: true }),
+        "health",
+      ),
     refetchInterval: 30_000,
     retry: false,
   });
 }
 
-/** Polls while a run is active. Stops at answered or failed. */
+/** One investigation. Live changes arrive through the event stream, which refetches this. */
 export function useInvestigation(id: string | null, sessionId: string | null) {
   return useQuery({
     queryKey: ["investigation", id],
-    queryFn: () =>
-      apiFetch<InvestigationDetail>(`/v1/investigations/${id}`, {
-        sessionId: sessionId ?? undefined,
-      }),
+    queryFn: async () =>
+      checked(
+        InvestigationDetailSchema,
+        await apiFetch<unknown>(`/v1/investigations/${id}`, {
+          sessionId: sessionId ?? undefined,
+        }),
+        "investigation",
+      ),
     enabled: id !== null && sessionId !== null,
-    refetchInterval: (query) => {
-      const status = query.state.data?.status;
-      if (status === "running") return 1_000;
-      if (status === "awaiting_review") return 3_000;
-      return false;
-    },
     retry: false,
   });
 }
 
 export function useCreateSession() {
   return useMutation({
-    mutationFn: () => apiFetch<SessionOut>("/v1/sessions", { method: "POST" }),
+    mutationFn: async () =>
+      checked(
+        SessionSchema,
+        await apiFetch<unknown>("/v1/sessions", { method: "POST" }),
+        "session",
+      ),
   });
 }
 
 export function useAsk() {
   return useMutation({
-    mutationFn: ({ sessionId, body }: { sessionId: string; body: AskIn }) =>
-      apiFetch<AskOut>(`/v1/sessions/${sessionId}/ask`, { method: "POST", body }),
+    mutationFn: async ({ sessionId, body }: { sessionId: string; body: AskIn }) =>
+      checked(
+        AskSchema,
+        await apiFetch<unknown>(`/v1/sessions/${sessionId}/ask`, { method: "POST", body }),
+        "ask",
+      ),
   });
 }
 
@@ -58,7 +73,8 @@ export function useAsk() {
 export function useEvidence(id: string | null) {
   return useQuery({
     queryKey: ["evidence", id],
-    queryFn: () => apiFetch<EvidenceOut>(`/v1/evidence/${id}`),
+    queryFn: async () =>
+      checked(EvidenceSchema, await apiFetch<unknown>(`/v1/evidence/${id}`), "evidence"),
     enabled: id !== null,
     retry: false,
   });
@@ -98,20 +114,19 @@ export function useEvidenceImageUrl(evidenceId: string | null): {
   return evidenceId === null ? { url: null, error: false } : state;
 }
 
-/** Trace of one run. Loads only when enabled; `live` polls while the run is active. */
-export function useTrace(
-  id: string | null,
-  sessionId: string | null,
-  { enabled, live }: { enabled: boolean; live: boolean },
-) {
+/** Trace of one run. Loads only when enabled. The event stream refetches it on each step. */
+export function useTrace(id: string | null, sessionId: string | null, enabled: boolean) {
   return useQuery({
     queryKey: ["trace", id],
-    queryFn: () =>
-      apiFetch<TraceEvent[]>(`/v1/investigations/${id}/trace`, {
-        sessionId: sessionId ?? undefined,
-      }),
+    queryFn: async () =>
+      checked(
+        z.array(TraceEventSchema),
+        await apiFetch<unknown>(`/v1/investigations/${id}/trace`, {
+          sessionId: sessionId ?? undefined,
+        }),
+        "trace",
+      ),
     enabled: enabled && id !== null && sessionId !== null,
-    refetchInterval: live ? 2_000 : false,
     retry: false,
   });
 }
@@ -120,10 +135,14 @@ export function useTrace(
 export function useReview(id: string | null, sessionId: string | null, enabled: boolean) {
   return useQuery({
     queryKey: ["review", id],
-    queryFn: () =>
-      apiFetch<ReviewOut>(`/v1/investigations/${id}/review`, {
-        sessionId: sessionId ?? undefined,
-      }),
+    queryFn: async () =>
+      checked(
+        ReviewSchema,
+        await apiFetch<unknown>(`/v1/investigations/${id}/review`, {
+          sessionId: sessionId ?? undefined,
+        }),
+        "review",
+      ),
     enabled: enabled && id !== null && sessionId !== null,
     retry: false,
   });
@@ -133,7 +152,7 @@ export function useReview(id: string | null, sessionId: string | null, enabled: 
 export function useDecide() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       investigationId,
       sessionId,
       body,
@@ -142,11 +161,15 @@ export function useDecide() {
       sessionId: string;
       body: DecisionIn;
     }) =>
-      apiFetch<DecisionOut>(`/v1/investigations/${investigationId}/decisions`, {
-        method: "POST",
-        body,
-        sessionId,
-      }),
+      checked(
+        DecisionSchema,
+        await apiFetch<unknown>(`/v1/investigations/${investigationId}/decisions`, {
+          method: "POST",
+          body,
+          sessionId,
+        }),
+        "decision",
+      ),
     onSuccess: (_, variables) => {
       void queryClient.invalidateQueries({
         queryKey: ["investigation", variables.investigationId],

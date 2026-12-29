@@ -212,6 +212,49 @@ test("the report links findings to claims, exports the route's response, and pri
   await expect(page.getByRole("region", { name: "Claim evidence" })).toBeVisible();
 });
 
+test("a rate-limited ask shows the retry time", async ({ page }) => {
+  await signIn(page);
+  await page.route(/\/v1\/sessions\/[0-9a-f-]{36}\/ask$/, (route) =>
+    route.fulfill({
+      status: 429,
+      headers: { "Retry-After": "7" },
+      json: { detail: "slow down" },
+    }),
+  );
+  await composer(page).fill(QUESTION);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("alert")).toContainText("Try again in 7 s.");
+});
+
+test("a refused key returns to the access gate and is not kept", async ({ page }) => {
+  await signIn(page);
+  await page.route(/\/v1\/sessions$/, (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    return route.fulfill({ status: 401, json: { detail: "no" } });
+  });
+  await composer(page).fill(QUESTION);
+  await page.getByRole("button", { name: "Send" }).click();
+
+  await expect(page.getByLabel("Access key")).toBeVisible();
+  const stored = await page.evaluate(() =>
+    sessionStorage.getItem("substantiate.credentials"),
+  );
+  expect(stored ?? "").not.toContain(KEY);
+});
+
+test("a default option starts every new question", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByLabel("Low-cost mode").check();
+  await page.getByRole("button", { name: "Back to conversation" }).click();
+
+  const request = page.waitForRequest(
+    (req) => req.method() === "POST" && req.url().includes("/ask"),
+  );
+  await ask(page, QUESTION);
+  expect((await request).postDataJSON()).toEqual({ query: QUESTION, low_cost: true });
+});
+
 test("a claim marker opens its passage in the evidence panel", async ({ page }) => {
   await signIn(page);
   await ask(page, QUESTION);

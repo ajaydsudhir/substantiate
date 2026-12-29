@@ -57,6 +57,8 @@ export const RUN_LABEL = {
 export const CONNECTION_LABEL = {
   connecting: "Connecting",
   live: "Connected",
+  reconnecting: "Reconnecting",
+  stale: "No update for a while",
   offline: "Offline",
 } as const;
 

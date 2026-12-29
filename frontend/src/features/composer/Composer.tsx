@@ -12,10 +12,11 @@ import {
   LOW_COST_BANNER,
   UNAVAILABLE_REASON,
 } from "../../copy/strings";
-import { buildAskBody, DEFAULT_OPTIONS, type AskOptions } from "../../lib/ask-body";
+import { buildAskBody, type AskOptions } from "../../lib/ask-body";
 import { formatUsd } from "../../lib/money";
 import { setQueryParams } from "../../lib/query-params";
 import { useCredentials } from "../../state/credentials";
+import { usePreferences } from "../../state/preferences";
 import { useWorkspace } from "../../state/workspace";
 import { OptionsPopover } from "./OptionsPopover";
 
@@ -49,7 +50,9 @@ function activeChips(options: AskOptions): Chip[] {
 
 export function Composer({ sessionId, disabledReason, costCapUsd }: ComposerProps) {
   const [text, setText] = useState("");
-  const [options, setOptions] = useState<AskOptions>(DEFAULT_OPTIONS);
+  const [options, setOptions] = useState<AskOptions>(
+    () => usePreferences.getState().defaults,
+  );
   const [error, setError] = useState<string | null>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const createSession = useCreateSession();

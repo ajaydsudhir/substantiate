@@ -14,10 +14,7 @@ function TraceList({
   investigationId: string;
   sessionId: string;
 }) {
-  const { data, error, isPending } = useTrace(investigationId, sessionId, {
-    enabled: true,
-    live: false,
-  });
+  const { data, error, isPending } = useTrace(investigationId, sessionId, true);
   if (error)
     return (
       <ErrorState title="The run steps could not be loaded." detail={errorMessage(error)} />

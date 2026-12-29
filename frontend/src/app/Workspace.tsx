@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { Menu, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { usePanelRef } from "react-resizable-panels";
 import { useHealth, useInvestigation } from "../api/queries";
+import { useLiveRun } from "../api/live";
 import { Conversation } from "../features/conversation/Conversation";
 import { ReportView } from "../features/report/ReportView";
+import { SettingsView } from "../features/settings/SettingsView";
 import { Composer } from "../features/composer/Composer";
 import { RightPanel } from "../features/panel/RightPanel";
 import { Sidebar, SidebarRail } from "../features/sidebar/Sidebar";
@@ -20,6 +22,7 @@ import { CONNECTION_LABEL } from "../copy/strings";
 import { setQueryParams, useQueryParams } from "../lib/query-params";
 import { DESKTOP_QUERY, TABLET_QUERY, useMediaQuery } from "../lib/media";
 import { isActive, runStateOf } from "../lib/run-state";
+import { useConnection } from "../state/connection";
 import { useLayout } from "../state/layout";
 import { useWorkspace } from "../state/workspace";
 import { useShortcuts } from "./shortcuts";
@@ -50,7 +53,17 @@ export function Workspace() {
       null,
   );
   const latestState = runStateOf(latest.data);
-  const connection = health.isPending ? "connecting" : health.isError ? "offline" : "live";
+  // The latest run is followed through the event stream while it runs (frontend plan 6.5).
+  useLiveRun(lastId, sessionId, latest.data?.status === "running");
+  const streamState = useConnection((state) => state.state);
+  // Replay mode is read from health when the API says so. Recorded answers are then labelled.
+  const replay = health.data?.mode === "replay";
+  const settingsOpen = params.get("view") === "settings";
+  const connection = health.isPending
+    ? "connecting"
+    : health.isError
+      ? "offline"
+      : streamState;
   const disabledReason =
     connection === "offline"
       ? "Offline: the question cannot be sent until the connection returns."
@@ -137,10 +150,17 @@ export function Workspace() {
       <div
         className={cx(
           "min-h-0 flex-1 overflow-y-auto px-4 pt-6",
-          empty && "flex flex-col justify-center",
+          empty && !settingsOpen && "flex flex-col justify-center",
         )}
       >
-        {empty ? null : params.get("view") === "report" && activeId && sessionId ? (
+        {replay ? (
+          <p role="note" className="mb-4 text-dense text-warning-text">
+            Recorded replay: answers come from recordings. No model is called.
+          </p>
+        ) : null}
+        {settingsOpen ? (
+          <SettingsView onBack={() => setQueryParams({ view: null })} />
+        ) : empty ? null : params.get("view") === "report" && activeId && sessionId ? (
           <ReportView
             investigationId={activeId}
             sessionId={sessionId}
@@ -150,7 +170,7 @@ export function Workspace() {
         ) : (
           <Conversation sessionId={sessionId ?? ""} investigationIds={investigationIds} />
         )}
-        {empty ? (
+        {empty && !settingsOpen ? (
           <div className="w-full pb-16" ref={composerRef}>
             <Composer
               sessionId={sessionId}
@@ -160,7 +180,7 @@ export function Workspace() {
           </div>
         ) : null}
       </div>
-      {empty ? null : (
+      {empty || settingsOpen ? null : (
         <div className="flex-none border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <Composer
             sessionId={sessionId}
