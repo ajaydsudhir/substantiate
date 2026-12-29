@@ -23,6 +23,7 @@ data/runs/
 
 # Local planning docs
 docs/future.md
+docs/resume.md
 
 # Kept on this machine only. The README holds the summary the public needs.
 docs/adr/
