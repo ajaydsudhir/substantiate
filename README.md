@@ -169,6 +169,28 @@ Search is used to discover sources. Important claims are checked against the ret
 
 The system does not report invented confidence scores. Every answer comes with an inspectable investigation record. A person can take part at fixed decision points: when a claim has conflicting evidence, or when the evidence may not be enough. There the person can choose evidence, ask for more search on a claim, or confirm sufficiency. A person cannot raise an answer's status or add evidence the system did not find. Every decision is recorded in the trace.
 
+## Method
+
+**Problem.** See [Problem](#problem). The method asks, for every part of an answer: was it traced to evidence that was found and checked, and was that evidence judged sufficient?
+
+**Steps.** For each question the system runs these steps in order:
+
+1. Interpret the query and decompose it into investigation questions with their evidence requirements. No answer text is written here (ADR 0017).
+2. Check the knowledge base for stored passages that answer each question.
+3. Search the web and scholarly sources for what the knowledge base lacks, and ingest the relevant original documents, not the search snippets.
+4. Verify each claim-evidence pair for relationship, source tier and date.
+5. Extract candidate claims from the retrieved passages. A candidate is accepted only when its cited passage supports it. A candidate that another retrieved passage contradicts is kept as a contradicted claim.
+6. Apply the sufficiency rule. Missing or outdated evidence leads to another search. Conflicting evidence leads to a bounded investigation.
+7. At fixed decision points (conflicting evidence, or insufficient evidence with budget left) pause for a person, who may choose evidence, ask for more search or confirm sufficiency (ADR 0018). A person cannot add evidence the system did not find or change a verifier label.
+8. Draft the answer from accepted claims only. A sentence that cites no accepted claim is removed.
+9. Show each sentence with links to its claim and evidence, and state what could not be established.
+
+**Evidence.** See [Evidence model](#evidence-model). Each answer sentence maps to a claim, and each claim lists its evidence with the source and the display type (text, table, image or document).
+
+**Limit.** The answer is only as complete as the evidence the system retrieves. When retrieval is thin, the system abstains or qualifies its answer more often, and the answer says so. It does not fill the gap from the model's memory. On the 30-item gap set with the freshness rule on, the pipeline abstained on 2 of the 10 items whose gold status was `insufficient` (full results in `docs/results/summary.md`).
+
+**Related work.** See [Positioning](#positioning).
+
 ## API
 
 The API lives under `/v1`. The schema is in [docs/openapi.json](docs/openapi.json), which CI regenerates and compares on each push and pull request to `main`. Every route except `GET /v1/health` needs the `X-API-Key` header when `API_KEYS` is set.
