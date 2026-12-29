@@ -24,6 +24,7 @@ from substantiate.api.replay import ReplayStore
 from substantiate.api.security import (
     AUTH_FAILURES_PER_MINUTE,
     BodySizeLimit,
+    FrontendHeaders,
     RateLimiter,
     rate_limit,
     require_api_key,
@@ -53,7 +54,9 @@ def _health_router() -> APIRouter:
     return router
 
 
+# `web` is the built React bundle (`just web-build`). `web_legacy` is the old plain UI.
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+WEB_LEGACY_DIR = Path(__file__).resolve().parent.parent / "web_legacy"
 
 
 async def _validation_error(_request: Request, error: Exception) -> JSONResponse:
@@ -151,7 +154,13 @@ def create_app(
     app.include_router(investigations_router, prefix=API_PREFIX, dependencies=guarded)
     app.include_router(reading_router, prefix=API_PREFIX, dependencies=guarded)
     app.include_router(export_router, prefix=API_PREFIX, dependencies=guarded)
-    # The chat frontend (step 262). Static files only: the page holds no secret, and
-    # every data call it makes carries X-API-Key.
+    app.add_middleware(FrontendHeaders)
+    # Static files only: no page holds a secret, and every data call carries X-API-Key.
+    # The legacy UI is mounted first, so its path is matched before the bundle at /app.
+    app.mount(
+        "/app/legacy",
+        StaticFiles(directory=WEB_LEGACY_DIR, html=True),
+        name="web_legacy",
+    )
     app.mount("/app", StaticFiles(directory=WEB_DIR, html=True), name="web")
     return app

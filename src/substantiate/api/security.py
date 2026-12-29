@@ -15,6 +15,7 @@ from typing import Annotated
 
 from fastapi import Header, HTTPException, Request
 from fastapi.responses import JSONResponse
+from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 API_KEY_HEADER = "X-API-Key"
@@ -177,3 +178,33 @@ class BodySizeLimit:
             status_code=413, content={"detail": "request body is too large"}
         )
         await response(scope, receive, send)
+
+
+# Policy for the bundle at /app/ (frontend plan 6.7). Scripts come from this
+# origin only: no inline script, no eval. Styles allow inline, for KaTeX.
+FRONTEND_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' blob:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'"
+)
+
+
+class FrontendHeaders:
+    """Adds the frontend headers to /app responses. API routes are unchanged."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        path = str(scope.get("path", ""))
+        if scope["type"] != "http" or not (path == "/app" or path.startswith("/app/")):
+            await self._app(scope, receive, send)
+            return
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["Content-Security-Policy"] = FRONTEND_CSP
+                headers["X-Content-Type-Options"] = "nosniff"
+            await send(message)
+
+        await self._app(scope, receive, send_with_headers)

@@ -21,3 +21,6 @@ models
 spikes
 tests
 docker
+# The image builds the bundle in its own Node stage.
+src/substantiate/web/
+frontend/node_modules/

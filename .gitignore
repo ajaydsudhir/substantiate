@@ -34,3 +34,8 @@ docs/development.md
 docs/self-hosting.md
 CHANGELOG.md
 THIRD_PARTY.md
+
+# Frontend: build output (written by `just web-build`) and installed packages
+src/substantiate/web/
+frontend/node_modules/
+frontend/dist/

@@ -1,3 +1,9 @@
+# Frontend bundle. The build writes to /app/src/substantiate/web (see frontend/vite.config.ts).
+FROM node:22-trixie-slim AS web
+WORKDIR /app
+COPY frontend ./frontend
+RUN cd frontend && npm ci --no-audit --no-fund && npm run build
+
 # Application image for the API and UI. Default: CPU-only PyTorch for demo hosts.
 # Build: docker build -t substantiate:local . ; GPU: --build-arg TORCH_BACKEND=cuda
 # Size target: CPU image under 5 GB (measured 4.63 GB on 2026-12-23). CUDA image: 12.4 GB.
@@ -30,6 +36,7 @@ RUN set -eux; \
 
 COPY README.md LICENSE ./
 COPY src ./src
+COPY --from=web /app/src/substantiate/web ./src/substantiate/web
 RUN VIRTUAL_ENV=/opt/venv uv pip install --no-deps .
 
 

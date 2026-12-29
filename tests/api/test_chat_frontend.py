@@ -1,4 +1,4 @@
-"""Rules the chat frontend must keep (step 262). The browser check is separate."""
+"""Rules the legacy chat frontend must keep (step 262). Browser check is separate."""
 
 import re
 from pathlib import Path
@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 
 from substantiate.api.app import create_app
 
-WEB = Path(__file__).resolve().parents[2] / "src" / "substantiate" / "web"
+# The legacy UI moved here in Stage 2; the React bundle lives in `web/` (built output).
+WEB = Path(__file__).resolve().parents[2] / "src" / "substantiate" / "web_legacy"
 # Each of these would render server text as HTML, or would keep a key beyond the tab.
 UNSAFE_IN_SCRIPT = (
     "innerHTML",
@@ -23,9 +24,9 @@ UNSAFE_IN_SCRIPT = (
 
 def test_frontend_pages_are_served_without_a_key() -> None:
     with TestClient(create_app(api_keys=frozenset({"k" * 40}))) as client:
-        page = client.get("/app/")
-        script = client.get("/app/app.js")
-        style = client.get("/app/style.css")
+        page = client.get("/app/legacy/")
+        script = client.get("/app/legacy/app.js")
+        style = client.get("/app/legacy/style.css")
 
     assert page.status_code == 200
     assert "Substantiate" in page.text

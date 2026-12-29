@@ -1,0 +1,66 @@
+/*
+ * Semantic tokens (frontend plan 10.1 and 10.2). The only file where raw colour values
+ * live. Components use token names through the Tailwind theme in index.css.
+ * tests/contrast.test.ts checks every text and state pair in both themes.
+ */
+
+:root {
+  color-scheme: light;
+
+  --bg-canvas: #f8fafc;
+  --bg-sidebar: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-hover: #e2e8f0;
+
+  --text-primary: #111827;
+  --text-secondary: #64748b;
+  --text-tertiary: #64748b;
+
+  --border-subtle: #e2e8f0;
+  --border-strong: #7a8699;
+
+  --accent: #4f46e5;
+  --accent-fg: #ffffff;
+
+  --state-success: #16a34a;
+  --state-success-text: #15803d;
+  --state-warning: #d97706;
+  --state-warning-text: #b45309;
+  --state-danger: #dc2626;
+  --state-danger-text: #dc2626;
+  --state-neutral: #64748b;
+
+  --focus-ring: #4f46e5;
+}
+
+/* Dark is not an inversion: surfaces step up in lightness, and borders replace shadows. */
+.dark {
+  color-scheme: dark;
+
+  --bg-canvas: #0b1020;
+  --bg-sidebar: #0e1528;
+  --bg-surface: #151e2e;
+  --bg-raised: #1c2740;
+  --bg-hover: #223050;
+
+  --text-primary: #f9fafb;
+  --text-secondary: #9ca3af;
+  --text-tertiary: #9ca3af;
+
+  --border-subtle: #26334d;
+  --border-strong: #5a6a8a;
+
+  --accent: #818cf8;
+  --accent-fg: #0b1020;
+
+  --state-success: #4ade80;
+  --state-success-text: #4ade80;
+  --state-warning: #fbbf24;
+  --state-warning-text: #fbbf24;
+  --state-danger: #f87171;
+  --state-danger-text: #f87171;
+  --state-neutral: #9ca3af;
+
+  --focus-ring: #818cf8;
+}

@@ -231,7 +231,7 @@ def test_chat_page_answers_with_evidence_escaping_and_key_handling(
 ) -> None:
     page.call("Page.enable")
     page.call("Runtime.enable")
-    page.call("Page.navigate", url=f"{served}/app/")
+    page.call("Page.navigate", url=f"{served}/app/legacy/")
     page.wait_for(
         "document.readyState === 'complete' && !!document.getElementById('ask')"
     )
@@ -318,7 +318,7 @@ def test_review_panel_shows_a_pause_and_takes_a_selection_then_a_confirmation(
 ) -> None:
     page.call("Page.enable")
     page.call("Runtime.enable")
-    page.call("Page.navigate", url=f"{served_conflict}/app/")
+    page.call("Page.navigate", url=f"{served_conflict}/app/legacy/")
     page.wait_for(
         "document.readyState === 'complete' && !!document.getElementById('ask')"
     )
@@ -398,7 +398,7 @@ def test_replay_page_shows_the_recorded_answer_and_its_evidence(
     """Step 266: no key, no database, no model. The page answers from the recording."""
     page.call("Page.enable")
     page.call("Runtime.enable")
-    page.call("Page.navigate", url=f"{replay_served}/app/")
+    page.call("Page.navigate", url=f"{replay_served}/app/legacy/")
     page.wait_for(
         "document.readyState === 'complete' && !!document.getElementById('ask')"
     )

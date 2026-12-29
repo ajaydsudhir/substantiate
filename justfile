@@ -10,8 +10,8 @@ lint:
 typecheck:
     uv run ty check
 
-# Tests
-test:
+# Tests. The API mounts the bundle at /app/, so the build runs first.
+test: web-build
     uv run pytest
 
 # Start local Postgres (see compose.yaml)
@@ -27,20 +27,20 @@ migrate:
     uv run alembic upgrade head
 
 # Run the API locally (needs DATABASE_URL and API_KEYS in .env; see the README)
-api:
+api: web-build
     uv run uvicorn substantiate.api.composition:production_app --factory --port 8000
 
-# The chat frontend is served by the API at http://127.0.0.1:8000/app/
-ui:
+# The React workspace is served at http://127.0.0.1:8000/app/ (legacy UI at /app/legacy/)
+ui: web-build
     uv run uvicorn substantiate.api.composition:production_app --factory --port 8000
 
 # Read-only replay of recorded investigations (ADR 0019): no database, no model calls.
 # Reads recordings from REPLAY_DIR (default ./replay). Chat frontend at /app/.
-replay:
+replay: web-build
     uv run uvicorn substantiate.api.composition:replay_app --factory --port 8001
 
 # Regenerate docs/openapi.json after changing the API. CI fails while it is stale.
-openapi:
+openapi: web-build
     uv run python -m substantiate.api.openapi
 
 # Download benchmark data into data/raw (git-ignored). Gated sets need HF_TOKEN.
@@ -69,3 +69,16 @@ supply-chain:
         --no-deps -r "$dir/requirements.txt" pip-licenses==6.0.2
     "$dir/venv/bin/pip-licenses" --from=mixed --format=json > "$dir/licences.json"
     uv run --no-project python scripts/check_licences.py "$dir/licences.json"
+
+# Frontend (Node 22, see frontend/.nvmrc): build the bundle into src/substantiate/web
+# (git-ignored). `npm ci` installs the locked versions.
+web-build:
+    cd frontend && npm ci --no-audit --no-fund && npm run build
+
+# Vite dev server at http://localhost:5173/app/, proxying /v1 to the API on port 8000
+web-dev:
+    cd frontend && npm ci --no-audit --no-fund && npm run dev
+
+# Frontend lint, types and unit tests (the same as CI)
+web-check:
+    cd frontend && npm ci --no-audit --no-fund && npm run lint && npm run typecheck && npm test

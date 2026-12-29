@@ -1,0 +1,91 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Dark theme is a class on <html>, so it can be set by the user and tested. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Colour names map to tokens, so utilities such as bg-canvas and text-fg change with the theme. */
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-sidebar: var(--bg-sidebar);
+  --color-surface: var(--bg-surface);
+  --color-raised: var(--bg-raised);
+  --color-hover: var(--bg-hover);
+  --color-fg: var(--text-primary);
+  --color-fg-muted: var(--text-secondary);
+  --color-fg-subtle: var(--text-tertiary);
+  --color-border: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--accent-fg);
+  --color-success: var(--state-success);
+  --color-success-text: var(--state-success-text);
+  --color-warning: var(--state-warning);
+  --color-warning-text: var(--state-warning-text);
+  --color-danger: var(--state-danger);
+  --color-danger-text: var(--state-danger-text);
+  --color-neutral: var(--state-neutral);
+  --color-focus: var(--focus-ring);
+}
+
+/* Type scale (10.3): 12 metadata, 13 dense, 14 UI, 16 answer, 18 section, 22 page, 28 report. */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1rem;
+  --text-dense: 0.8125rem;
+  --text-dense--line-height: 1.125rem;
+  --text-ui: 0.875rem;
+  --text-ui--line-height: 1.25rem;
+  --text-answer: 1rem;
+  --text-answer--line-height: 1.6;
+  --text-section: 1.125rem;
+  --text-section--line-height: 1.5rem;
+  --text-page: 1.375rem;
+  --text-page--line-height: 1.75rem;
+  --text-report: 1.75rem;
+  --text-report--line-height: 2.25rem;
+
+  /* Shape (10.4): 6 controls, 8 panels and popovers, 12 composer. */
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --radius-composer: 12px;
+
+  /* Shadows only on floating layers. */
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.12);
+
+  /* Motion (10.5): 120 to 200 ms on opacity and transform. */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-fg);
+    background: var(--color-canvas);
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+  }
+
+  /* Focus is visible on every control: 2 px outline with 2 px offset (10.6). */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Reduced motion removes slides, pulses and popover scale (10.5). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+}
