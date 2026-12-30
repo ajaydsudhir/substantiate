@@ -1,7 +1,8 @@
 """Ingest for the search workers: fetch one page, parse it, store it as evidence.
 
-Only HTML pages are ingested here. A PDF or any other type raises IngestError, which
-the worker records as a gap, so the answer says what could not be read.
+HTML pages and PDFs are read. A PDF longer than MAX_WEB_PDF_PAGES, or one that cannot
+be read, raises IngestError, as does any other type, which the worker records as a
+gap, so the answer says what could not be read.
 """
 
 from collections.abc import Sequence
@@ -17,14 +18,19 @@ from substantiate.domain.evidence import Source
 from substantiate.ingestion.embedding import Embedder
 from substantiate.ingestion.fetcher import FetchError, FetchResult
 from substantiate.ingestion.html_parser import parse_html
-from substantiate.ingestion.pipeline import ingest_elements
+from substantiate.ingestion.parsers.base import ParseError
+from substantiate.ingestion.pipeline import IngestReport, ingest_elements
 from substantiate.llm.types import LLMClient
 from substantiate.retrieval.interfaces import SearchResult
 from substantiate.storage.orm import EvidenceRow, SourceRow
 from substantiate.verification.credibility import assess_source
 
 HTML_TYPES = ("text/html", "application/xhtml+xml")
+PDF_TYPES = ("application/pdf",)
 EXTRACTION_METHOD = "html"
+# Longer PDFs are refused before parsing. Reading long sources in budgeted windows is
+# task 4.4; until then this cap bounds the parse cost of one web page.
+MAX_WEB_PDF_PAGES = 300
 
 
 class PageFetcher(Protocol):
@@ -33,15 +39,28 @@ class PageFetcher(Protocol):
     def fetch(self, url: str) -> FetchResult: ...
 
 
+class PdfReader(Protocol):
+    """Reads a web PDF. The composition root supplies it, so this module imports no
+    docling code. Failures raise ParseError (PdfParseError is one)."""
+
+    def page_count(self, body: bytes) -> int: ...
+
+    def ingest(
+        self, session: Session, source: Source, body: bytes, embedder: Embedder
+    ) -> IngestReport: ...
+
+
 def make_web_ingest(
     *,
     engine: Engine,
     fetcher: PageFetcher,
     embedder: Embedder,
     llm: LLMClient | None = None,
+    pdf: PdfReader | None = None,
 ) -> Ingest:
     """`llm` writes the rationale of a new unrated source. Without it (seeding, which
-    makes no paid calls) the rule's rationale is kept."""
+    makes no paid calls) the rule's rationale is kept. Without `pdf`, PDFs are refused
+    as a gap."""
 
     def ingest(result: SearchResult, url: str, budget: Budget) -> IngestOutcome:
         charged = budget.reserve(Usage(calls=1))
@@ -49,12 +68,6 @@ def make_web_ingest(
             page = fetcher.fetch(url)
         except FetchError as error:
             raise IngestError(f"fetch failed: {type(error).__name__}") from error
-        if not page.content_type.lower().startswith(HTML_TYPES):
-            raise IngestError("page is not HTML")
-        elements = parse_html(page.body)
-        if not elements:
-            raise IngestError("page has no text")
-
         source = Source(
             id=uuid4(),
             source_type=result.source_type,
@@ -62,13 +75,7 @@ def make_web_ingest(
             published_on=result.published_on,
         )
         with Session(engine) as db:
-            report = ingest_elements(
-                db,
-                source=source,
-                elements=elements,
-                extraction_method=EXTRACTION_METHOD,
-                embedder=embedder,
-            )
+            report = _store_page(db, page, source, embedder, pdf)
             ids = evidence_ids_of(db, report.source_id)
             db.commit()
         if llm is not None and report.source_created:
@@ -76,6 +83,54 @@ def make_web_ingest(
         return IngestOutcome(evidence_ids=ids, budget=charged)
 
     return ingest
+
+
+def _store_page(
+    db: Session,
+    page: FetchResult,
+    source: Source,
+    embedder: Embedder,
+    pdf: PdfReader | None,
+) -> IngestReport:
+    kind = page.content_type.lower()
+    if kind.startswith(PDF_TYPES):
+        report = _store_pdf(db, page.body, source, embedder, pdf)
+    elif kind.startswith(HTML_TYPES):
+        elements = parse_html(page.body)
+        if not elements:
+            raise IngestError("page has no text")
+        report = ingest_elements(
+            db,
+            source=source,
+            elements=elements,
+            extraction_method=EXTRACTION_METHOD,
+            embedder=embedder,
+        )
+    else:
+        raise IngestError("page is not HTML or PDF")
+    if report.units == 0:
+        raise IngestError("page has no text")
+    return report
+
+
+def _store_pdf(
+    db: Session,
+    body: bytes,
+    source: Source,
+    embedder: Embedder,
+    pdf: PdfReader | None,
+) -> IngestReport:
+    if pdf is None:
+        raise IngestError("PDF reading is not available in this build")
+    try:
+        pages = pdf.page_count(body)
+        if pages > MAX_WEB_PDF_PAGES:
+            raise IngestError(
+                f"PDF has {pages} pages; the limit is {MAX_WEB_PDF_PAGES}"
+            )
+        return pdf.ingest(db, source, body, embedder)
+    except ParseError as error:
+        raise IngestError("PDF is not readable") from error
 
 
 def _model_rationale(

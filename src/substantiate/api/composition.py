@@ -27,7 +27,7 @@ from substantiate.agents.scholarly import scholarly_worker
 from substantiate.agents.visual_sources import stored_visual_candidates
 from substantiate.agents.web import web_worker
 from substantiate.agents.web_images import PNG_TYPE, WebImages, make_image_ingest
-from substantiate.agents.web_ingest import make_web_ingest
+from substantiate.agents.web_ingest import PdfReader, make_web_ingest
 from substantiate.api.app import KeyCheck, create_app
 from substantiate.api.replay import ReplaySettings, ReplayStore
 from substantiate.api.service import RunInvestigation
@@ -177,6 +177,17 @@ def _embedder(device: str) -> _LazyEmbedder:
     return _LazyEmbedder(device)
 
 
+def _web_pdf_reader(store: PageStore) -> PdfReader | None:
+    """The reader for PDFs found on the web, or None when the ml group is not installed
+    (web PDFs are then refused as a gap, and HTML still works)."""
+    try:
+        # Imported here: the ml group (docling) is optional.
+        from substantiate.ingestion.parsers.pdf_document import StoredPdfReader
+    except ImportError:
+        return None
+    return StoredPdfReader(store)
+
+
 def _workers(
     *,
     settings: Settings,
@@ -188,7 +199,13 @@ def _workers(
 ) -> dict[str, Worker]:
     fetcher = Fetcher(http, check_url=public_only)
     embedder = _embedder(settings.embedding_device)
-    ingest = make_web_ingest(engine=engine, fetcher=fetcher, embedder=embedder, llm=llm)
+    ingest = make_web_ingest(
+        engine=engine,
+        fetcher=fetcher,
+        embedder=embedder,
+        llm=llm,
+        pdf=_web_pdf_reader(store),
+    )
     # A key in the request (for that run only) takes precedence over .env.
     if tavily_key is None and settings.tavily_api_key is not None:
         tavily_key = settings.tavily_api_key.get_secret_value()

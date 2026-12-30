@@ -104,11 +104,34 @@ def test_fetch_failure_becomes_an_ingest_error(engine: Engine) -> None:
         ingest(RESULT, RESULT.url, BUDGET)
 
 
-def test_pdf_is_refused_as_a_gap(engine: Engine) -> None:
+def test_pdf_is_refused_as_a_gap_when_no_pdf_reader_is_supplied(engine: Engine) -> None:
     ingest = _ingest(engine, FakeFetcher(content_type="application/pdf"))
 
-    with pytest.raises(IngestError, match="not HTML"):
+    with pytest.raises(IngestError, match="not available"):
         ingest(RESULT, RESULT.url, BUDGET)
+
+
+TABLE_PAGE = (
+    b"<html><body><h1>Prices</h1><table>"
+    b"<tr><th>Model</th><th>Score</th></tr>"
+    b"<tr><td>Alpha</td><td>0.71</td></tr></table></body></html>"
+)
+
+
+def test_html_table_is_stored_as_a_table_with_its_cells(engine: Engine) -> None:
+    ingest = _ingest(engine, FakeFetcher(body=TABLE_PAGE))
+
+    outcome = ingest(RESULT, RESULT.url, BUDGET)
+
+    with Session(engine) as db:
+        modalities = set(
+            db.scalars(
+                select(EvidenceRow.modality).where(
+                    EvidenceRow.id.in_(outcome.evidence_ids)
+                )
+            )
+        )
+    assert "table" in modalities
 
 
 def test_page_without_text_is_refused(engine: Engine) -> None:

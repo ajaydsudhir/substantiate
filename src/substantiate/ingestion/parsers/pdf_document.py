@@ -22,7 +22,11 @@ from substantiate.ingestion.elements import Element
 from substantiate.ingestion.embedding import Embedder
 from substantiate.ingestion.page_store import PAGE_RENDER_SCALE, PageStore
 from substantiate.ingestion.pages import PageRoute, route_pages
-from substantiate.ingestion.parsers.pdf import convert_pdf, text_elements
+from substantiate.ingestion.parsers.pdf import (
+    PdfParseError,
+    convert_pdf,
+    text_elements,
+)
 from substantiate.ingestion.parsers.pdf_figures import figure_elements
 from substantiate.ingestion.parsers.pdf_tables import table_elements
 from substantiate.ingestion.pipeline import IngestReport, ingest_elements
@@ -81,6 +85,39 @@ def parse_pdf(body: bytes, name: str = "document.pdf") -> ParsedPdf:
         page_count=page_count,
         routes=route_pages(page_count, elements),
     )
+
+
+class StoredPdfReader:
+    """Reads a PDF found on the web: count its pages, then store it via ingest_pdf.
+
+    Used by the web ingest. Every failure surfaces as PdfParseError, so the caller
+    records a gap and never sees a library-specific exception.
+    """
+
+    def __init__(self, store: PageStore, parser: PdfParser | None = None) -> None:
+        self._store = store
+        self._parser = parser
+
+    def page_count(self, body: bytes) -> int:
+        try:
+            return len(pdfium.PdfDocument(body))
+        except pdfium.PdfiumError as error:
+            raise PdfParseError(str(error)) from error
+
+    def ingest(
+        self, session: Session, source: Source, body: bytes, embedder: Embedder
+    ) -> IngestReport:
+        try:
+            return ingest_pdf(
+                session,
+                source=source,
+                body=body,
+                store=self._store,
+                embedder=embedder,
+                parser=self._parser,
+            )
+        except pdfium.PdfiumError as error:
+            raise PdfParseError(str(error)) from error
 
 
 def render_pages(body: bytes, scale: float = PAGE_RENDER_SCALE) -> list[bytes]:

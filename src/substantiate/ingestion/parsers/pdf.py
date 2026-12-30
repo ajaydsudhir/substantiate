@@ -25,9 +25,10 @@ from docling_core.types.doc import (
 
 from substantiate.domain.enums import Modality
 from substantiate.ingestion.elements import Element
+from substantiate.ingestion.parsers.base import ParseError
 
 
-class PdfParseError(Exception):
+class PdfParseError(ParseError):
     """The PDF could not be converted: corrupt, encrypted or unsupported."""
 
 
