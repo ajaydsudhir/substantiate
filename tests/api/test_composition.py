@@ -1,5 +1,8 @@
+import sys
+
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import Engine
 
@@ -24,10 +27,8 @@ def test_missing_search_key_reports_a_provider_error_without_the_key() -> None:
 def test_runner_builds_without_network_or_keys(
     migrated_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # The build never encodes. Stub the embedder: CI has no ml group (torch).
-    monkeypatch.setattr(
-        "substantiate.api.composition._embedder", lambda device: object()
-    )
+    # Nothing is loaded at build time, so this runs without the ml group (torch).
+    monkeypatch.setitem(sys.modules, "torch", None)
     settings = Settings(
         database_url="postgresql://u:p@localhost/substantiate_test",
         embedding_device="cpu",
@@ -36,6 +37,19 @@ def test_runner_builds_without_network_or_keys(
     runner = build_run_investigation(settings, migrated_engine)
 
     assert callable(runner)
+
+
+def test_production_app_serves_health_without_the_ml_group(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # CI installs the app group only. Torch must not be needed to start the API.
+    monkeypatch.setitem(sys.modules, "torch", None)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@127.0.0.1:1/substantiate")
+    monkeypatch.setenv("API_KEYS", "k" * 40)
+    monkeypatch.setenv("EMBEDDING_DEVICE", "cpu")
+
+    with TestClient(production_app()) as client:
+        assert client.get("/v1/health").json() == {"status": "ok"}
 
 
 def test_production_refuses_to_start_without_api_keys(

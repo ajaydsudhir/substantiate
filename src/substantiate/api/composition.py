@@ -67,7 +67,7 @@ from substantiate.retrieval.providers.semantic_scholar import SemanticScholarPro
 from substantiate.retrieval.providers.tavily import TavilyProvider
 from substantiate.settings import Settings
 from substantiate.storage.engine import make_engine
-from substantiate.storage.orm import EvidenceRow, SourceRow
+from substantiate.storage.orm import EMBEDDING_DIMENSION, EvidenceRow, SourceRow
 from substantiate.storage.repositories import EvidenceRepository
 from substantiate.storage.session_repository import SessionRepository
 from substantiate.verification.relationship import SupportJudge
@@ -136,12 +136,38 @@ def _scholarly_registry(
     )
 
 
-@cache
-def _embedder(device: str) -> SentenceTransformerEmbedder:
-    # Imported here: the ml group (torch, sentence-transformers) is optional at import.
-    from substantiate.ingestion.embedding import SentenceTransformerEmbedder
+class _LazyEmbedder:
+    """The embedding model, loaded on first use.
 
-    return SentenceTransformerEmbedder(device=device)
+    Building the app must not load torch or the 0.6B model: health, the auth gate
+    and the chat page need neither. The first embed call loads it, and a failed load
+    raises there, so the run fails with the error instead of the API failing to start.
+    """
+
+    dimension = EMBEDDING_DIMENSION
+
+    def __init__(self, device: str) -> None:
+        self._device = device
+        self._model: SentenceTransformerEmbedder | None = None
+
+    def _loaded(self) -> SentenceTransformerEmbedder:
+        if self._model is None:
+            # Imported here: the ml group (torch, sentence-transformers) is optional.
+            from substantiate.ingestion.embedding import SentenceTransformerEmbedder
+
+            self._model = SentenceTransformerEmbedder(device=self._device)
+        return self._model
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        return self._loaded().embed(texts)
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._loaded().embed_query(text)
+
+
+@cache
+def _embedder(device: str) -> _LazyEmbedder:
+    return _LazyEmbedder(device)
 
 
 def _workers(
@@ -316,7 +342,7 @@ class _StoredHybrid:
 
 def _dense_hits(
     engine: Engine,
-    embedder: SentenceTransformerEmbedder,
+    embedder: QueryEmbedder,
     query: str,
     filters: Filters,
     k: int,

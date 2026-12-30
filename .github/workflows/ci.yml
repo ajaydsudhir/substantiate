@@ -205,3 +205,63 @@ jobs:
             sleep 1
           done
           uv run pytest tests/smoke -m smoke -rs || { cat api.log; exit 1; }
+
+  supply-chain:
+    name: Supply chain (audit and licences)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # The same commands as `just supply-chain`: audit and licence policy for the packages
+    # the CPU image ships, without the CUDA wheels.
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: true
+          cache-dependency-glob: |
+            **/pyproject.toml
+            **/uv.lock
+            **/.python-version
+
+      - name: Audit the shipped packages and check their licences
+        run: |
+          set -euo pipefail
+          dir=.cache/supply-chain
+          mkdir -p "$dir"
+          uv export --locked --no-emit-project --no-hashes --no-default-groups \
+            --group app --group ml --format requirements-txt \
+            | grep -vE '^(nvidia-|triton|cuda-)' > "$dir/requirements.txt"
+          uvx pip-audit==2.10.1 --strict -r "$dir/requirements.txt" \
+            --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406 \
+            --ignore-vuln CVE-2026-137940 --ignore-vuln CVE-2026-145808
+          uv venv --quiet --allow-existing "$dir/venv"
+          uv pip install --quiet --python "$dir/venv/bin/python" \
+            --index-url https://download.pytorch.org/whl/cpu \
+            "$(grep -E '^torch==' "$dir/requirements.txt" | cut -d';' -f1)" \
+            "$(grep -E '^torchvision==' "$dir/requirements.txt" | cut -d';' -f1)"
+          uv pip install --quiet --python "$dir/venv/bin/python" \
+            --no-deps -r "$dir/requirements.txt" pip-licenses==6.0.2
+          "$dir/venv/bin/pip-licenses" --from=mixed --format=json > "$dir/licences.json"
+          uv run --no-project python scripts/check_licences.py "$dir/licences.json"
+
+  secrets:
+    name: Secret scan (full git history)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository with full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # The same gitleaks version as the pre-commit hook (.pre-commit-config.yaml).
+      - name: Scan for secrets
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            detect --source /repo --no-banner --redact --exit-code 1

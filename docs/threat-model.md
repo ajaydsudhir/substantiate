@@ -141,7 +141,7 @@ Residual risk:
 Mitigations:
 
 - Keys live only in the git-ignored `.env`. `.env.example` lists names and empty values.
-- A pre-commit hook runs gitleaks before each commit (`.pre-commit-config.yaml`, `.gitleaks.toml`). CI does not run gitleaks yet.
+- A pre-commit hook runs gitleaks before each commit (`.pre-commit-config.yaml`, `.gitleaks.toml`). CI runs the same gitleaks version over the full git history, in the `secrets` job.
 - The full git history was scanned for secrets with no findings. The scan report is kept with the project notes, not in the repository.
 - The search key is held as `SecretStr`. Tests check that the API does not echo a submitted key.
 
