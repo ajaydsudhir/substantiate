@@ -29,6 +29,9 @@ class StructuredParser:
     kinds = frozenset({"text"})
     extensions = frozenset({".json", ".jsonl", ".yaml", ".yml", ".xml"})
 
+    def __init__(self, *, health_records: bool = False) -> None:
+        self._health_records = health_records
+
     def parse(self, data: bytes, filename: str) -> list[Element]:
         name = filename.lower()
         text = _decode(data)
@@ -39,7 +42,11 @@ class StructuredParser:
             return _pointer_elements(records)
         if name.endswith((".yaml", ".yml")):
             return _pointer_elements(_yaml_root(text))
-        return _pointer_elements(_loads(text))
+        loaded = _loads(text)
+        is_fhir = isinstance(loaded, dict) and "resourceType" in loaded
+        if is_fhir and not self._health_records:
+            raise ParseError("FHIR health record: health records are off")
+        return _pointer_elements(loaded)
 
 
 def _decode(data: bytes) -> str:

@@ -44,6 +44,8 @@ DECLARED: Final[dict[str, str]] = {
     ".mov": "mp4",
     ".webm": "webm",
     ".mkv": "webm",
+    ".dcm": "dicom",
+    ".hl7": "text",
     **dict.fromkeys(CODE_EXTENSIONS, "text"),
 }
 
@@ -84,6 +86,8 @@ def sniff(data: bytes) -> str:
         return "mp4"
     if data.startswith(b"\x1a\x45\xdf\xa3"):
         return "webm"
+    if data[128:132] == b"DICM":
+        return "dicom"
     if _is_text(data):
         return "text"
     return "unknown"
