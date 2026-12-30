@@ -102,7 +102,7 @@ def _fact(
     segment_part = f"; segment {segment}" if segment else ""
     return Element(
         text=f"{concept} = {value}{unit_part}; {period}{segment_part}",
-        modality=Modality.TEXT,
+        modality=Modality.FILING_FACT,
     )
 
 

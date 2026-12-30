@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from substantiate.domain.claims import (
+    TEXTUAL_MODALITIES,
     Claim,
     EvidenceRelationship,
     RequiredEvidence,
@@ -43,7 +44,8 @@ def test_claim_defaults_to_pending_with_text_requirement() -> None:
     )
 
     assert claim.verification_status is VerificationStatus.PENDING
-    assert claim.required_evidence.modalities == {Modality.TEXT}
+    assert claim.required_evidence.modalities == TEXTUAL_MODALITIES
+    assert Modality.TEXT in claim.required_evidence.modalities
     assert claim.required_evidence.min_independent_sources == 1
 
 

@@ -112,7 +112,7 @@ def _scalar(value: Any) -> str:
 def _scalar_element(address: str, value: str) -> Element:
     return Element(
         text=f"{address} = {value}",
-        modality=Modality.TEXT,
+        modality=Modality.STRUCTURED_RECORD,
     )
 
 

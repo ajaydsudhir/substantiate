@@ -35,7 +35,7 @@ def test_eml_header_then_paragraphs_with_parent_and_decoded_subject() -> None:
         ("Café plans", 0, "First para."),
         ("Café plans", 0, "Second para."),
     ]
-    assert elements[0].modality is Modality.TEXT
+    assert elements[0].modality is Modality.EMAIL
 
 
 def test_mbox_splits_messages_and_gives_each_its_own_header_parent() -> None:

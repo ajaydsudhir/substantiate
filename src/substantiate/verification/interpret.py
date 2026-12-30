@@ -11,7 +11,7 @@ from typing import Final
 from pydantic import BaseModel, ConfigDict, Field
 
 from substantiate.domain.budget import Budget
-from substantiate.domain.claims import RequiredEvidence
+from substantiate.domain.claims import TEXTUAL_MODALITIES, RequiredEvidence
 from substantiate.domain.enums import Modality, QueryType
 from substantiate.llm.guards import neutralise
 from substantiate.llm.types import LLMClient, LLMResult, Tier
@@ -24,16 +24,16 @@ _TAGS: Final = ("query",)
 # code, so text or code modalities suffice.
 REQUIREMENTS: Final[Mapping[QueryType, RequiredEvidence]] = {
     QueryType.COMPARISON: RequiredEvidence(
-        modalities=frozenset({Modality.TEXT}), min_independent_sources=2
+        modalities=TEXTUAL_MODALITIES, min_independent_sources=2
     ),
     QueryType.VERIFICATION: RequiredEvidence(
-        modalities=frozenset({Modality.TEXT}), min_independent_sources=2
+        modalities=TEXTUAL_MODALITIES, min_independent_sources=2
     ),
     QueryType.SYNTHESIS: RequiredEvidence(
-        modalities=frozenset({Modality.TEXT}), min_independent_sources=3
+        modalities=TEXTUAL_MODALITIES, min_independent_sources=3
     ),
     QueryType.CAPABILITY_CHECK: RequiredEvidence(
-        modalities=frozenset({Modality.TEXT, Modality.CODE}),
+        modalities=TEXTUAL_MODALITIES | {Modality.CODE},
         min_independent_sources=1,
     ),
 }

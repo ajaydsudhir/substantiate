@@ -111,7 +111,7 @@ def test_each_segment_is_a_text_child_with_its_time_range(session: Session) -> N
         ("[2.50-6.00s] Second line.", (2.5, 6.0)),
     ]
     assert all(r.parent_element_id == media.id for r in rows)
-    assert all(r.modality is Modality.TEXT for r in rows)
+    assert all(r.modality is Modality.TRANSCRIPT for r in rows)
     assert rows[0].extraction_method == "transcript:fake-transcribe:transcript-v1"
     assert budget.spent.seconds == pytest.approx(6.0)
 

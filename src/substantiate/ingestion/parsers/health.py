@@ -51,7 +51,7 @@ class Hl7Parser:
                     elements.append(
                         Element(
                             text=f"{name}-{number} = {value}",
-                            modality=Modality.TEXT,
+                            modality=Modality.HEALTH_RECORD,
                             section=name,
                         )
                     )
@@ -83,7 +83,9 @@ class DicomParser:
             tag = f"({item.tag.group:04X},{item.tag.element:04X})"
             keyword = item.keyword or "UnknownTag"
             elements.append(
-                Element(text=f"{tag} {keyword} = {value}", modality=Modality.TEXT)
+                Element(
+                    text=f"{tag} {keyword} = {value}", modality=Modality.HEALTH_RECORD
+                )
             )
         # pydicom warns on damaged input and returns what it managed to read. An empty
         # result is a failed read, not a file with no metadata.

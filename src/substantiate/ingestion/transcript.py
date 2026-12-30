@@ -115,7 +115,7 @@ def _store(
         source_id=media.source_id,
         parent_element_id=media.id,
         content=content,
-        modality=Modality.TEXT,
+        modality=Modality.TRANSCRIPT,
         location=Location(time_range=time_range),
         extraction_method=method,
         content_hash=content_hash(content),

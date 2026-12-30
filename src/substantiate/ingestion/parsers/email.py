@@ -68,7 +68,7 @@ def _message_elements(message: EmailMessage, base: int) -> list[Element]:
         elements.append(
             Element(
                 text="\n".join(header_lines),
-                modality=Modality.TEXT,
+                modality=Modality.EMAIL,
                 section=subject,
             )
         )

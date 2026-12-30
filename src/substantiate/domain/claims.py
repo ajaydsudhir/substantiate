@@ -30,10 +30,24 @@ class TemporalScope(_Model):
         return self
 
 
+# Modalities a claim accepts as text. Parser evidence typed by its kind (email,
+# filing facts, transcripts...) stays citable as text.
+TEXTUAL_MODALITIES: frozenset[Modality] = frozenset(
+    {
+        Modality.TEXT,
+        Modality.STRUCTURED_RECORD,
+        Modality.FILING_FACT,
+        Modality.EMAIL,
+        Modality.HEALTH_RECORD,
+        Modality.TRANSCRIPT,
+    }
+)
+
+
 class RequiredEvidence(_Model):
     """What the evidence must look like before a claim can be called supported."""
 
-    modalities: frozenset[Modality] = frozenset({Modality.TEXT})
+    modalities: frozenset[Modality] = TEXTUAL_MODALITIES
     min_independent_sources: int = Field(default=1, ge=1)
 
 
