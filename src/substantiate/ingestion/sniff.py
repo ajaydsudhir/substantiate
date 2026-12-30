@@ -33,6 +33,8 @@ DECLARED: Final[dict[str, str]] = {
     ".yaml": "text",
     ".yml": "text",
     ".xml": "text",
+    ".eml": "text",
+    ".mbox": "text",
     **dict.fromkeys(CODE_EXTENSIONS, "text"),
 }
 
