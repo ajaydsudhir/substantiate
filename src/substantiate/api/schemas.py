@@ -17,7 +17,6 @@ from pydantic import (
 )
 
 from substantiate.domain.claims import Claim, EvidenceRelationship
-from substantiate.domain.enums import Modality
 from substantiate.domain.investigation import InvestigationRecord, TraceEvent
 from substantiate.domain.review import ReviewAction
 from substantiate.domain.sessions import ResearchSession
@@ -350,25 +349,12 @@ class EvidenceOut(_Out):
         )
 
 
-DISPLAY_BY_MODALITY: Final[dict[Modality, str]] = {
-    Modality.TEXT: "text",
-    Modality.CODE: "text",
-    Modality.TABLE: "table",
-    Modality.FIGURE: "image",
-    Modality.CHART: "image",
-}
-
-
-def display_for(modality: Modality) -> str:
-    """How the UI shows a passage: text, table or image. One icon per claim uses it."""
-    return DISPLAY_BY_MODALITY[modality]
-
-
 class CitedEvidenceOut(_Out):
     """One supporting passage a claim cites, with the verdict that cites it."""
 
     evidence_id: UUID
     excerpt: str
+    # The name the UI shows for the source: its publisher, or its origin.
     display: str
     origin: str
     source_type: str
@@ -385,7 +371,7 @@ class CitedEvidenceOut(_Out):
         return cls(
             evidence_id=view.evidence.id,
             excerpt=view.evidence.content,
-            display=display_for(view.evidence.modality),
+            display=view.source.publisher or view.source.origin,
             origin=view.source.origin,
             source_type=view.source.source_type,
             credibility_tier=view.source.credibility_tier,

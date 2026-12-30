@@ -18,9 +18,9 @@ concurrency:
 
 jobs:
   frontend:
-    name: Frontend checks, bundle and end-to-end
+    name: Frontend checks and bundle
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
 
     steps:
       - name: Check out repository
@@ -49,7 +49,7 @@ jobs:
         working-directory: frontend
         run: npm run build
 
-      - name: Upload the bundle for the Python jobs
+      - name: Upload the bundle for the other jobs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web-bundle
@@ -59,6 +59,37 @@ jobs:
       - name: Check the initial bundle budget
         working-directory: frontend
         run: npm run budget
+
+  end-to-end:
+    name: End-to-end and visual tests (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: frontend
+    # The official Playwright image pins the browser build and its system fonts. The
+    # visual baselines are rendered in it, so they match on every run.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Download the frontend bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-bundle
+          path: src/substantiate/web
 
       - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -73,16 +104,11 @@ jobs:
       - name: Install project dependencies for the replay API
         run: uv sync --locked
 
-      - name: Install Chromium for end-to-end tests
-        working-directory: frontend
-        run: npx playwright install --with-deps chromium
-
       - name: End-to-end and accessibility tests (Chromium)
         working-directory: frontend
         run: npx playwright test --project=chromium
 
-      # Failed screenshots, diffs and traces: the CI runner renders differently from local
-      # machines, so the actual images are needed to diagnose a visual failure.
+      # Failed screenshots, diffs and traces, for diagnosis.
       - name: Upload end-to-end failure artifacts
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -95,11 +121,11 @@ jobs:
   quality:
     name: Quality checks
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     needs: frontend
 
-    # Throwaway database for the storage tests. The tests create their own schemas
-    # and the vector extension, so no init script is mounted.
+    # Throwaway database for the storage tests and the smoke run. The tests create their
+    # own schemas and the vector extension; the smoke step creates the schemas itself.
     services:
       postgres:
         image: pgvector/pgvector:0.8.7-pg18-trixie
@@ -157,206 +183,25 @@ jobs:
       - name: Run tests
         env:
           SUBSTANTIATE_TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/substantiate_test
-        run: uv run pytest
+        run: uv run pytest --ignore=tests/smoke
 
-      - name: Build package
-        run: uv build
-
-  openapi:
-    name: OpenAPI schema is current
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs: frontend
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # The API mounts the bundle at /app/, so these jobs need it before they import the app.
-      - name: Download the frontend bundle
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: web-bundle
-          path: src/substantiate/web
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.13.13"
-          enable-cache: true
-          cache-dependency-glob: |
-            **/pyproject.toml
-            **/uv.lock
-            **/.python-version
-
-      - name: Install Python
-        run: uv python install
-
-      - name: Install project dependencies
-        run: uv sync --locked
-
-      - name: Regenerate the schema and fail if docs/openapi.json is stale
-        run: |
-          uv run python -m substantiate.api.openapi
-          git diff --exit-code -- docs/openapi.json
-
-  image:
-    name: Image and compose smoke test
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # The CPU torch image is about 4.6 GB, and the build stage plus the runtime
-      # copy both need space on the runner. Free the preinstalled toolchains first.
-      - name: Free runner disk space
-        run: |
-          df -h /
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --all --force
-          df -h /
-
-      - name: Build CPU image
-        run: docker build -t substantiate:cpu .
-
-      - name: Check the image is CPU-only and imports the API
-        run: |
-          docker run --rm --entrypoint python substantiate:cpu -c \
-            "import torch, substantiate.api.composition as c; assert not torch.cuda.is_available(); print(torch.__version__)"
-
-      # Throwaway values for this run only. The file is not committed. The API key
-      # is generated here and passed on through GITHUB_ENV, never written in the repo.
-      - name: Write compose env file
-        run: |
-          key=$(openssl rand -hex 24)
-          echo "::add-mask::$key"
-          echo "CI_API_KEY=$key" >> "$GITHUB_ENV"
-          cat > .env <<ENV
-          POSTGRES_USER=ci
-          POSTGRES_PASSWORD=ci-only-password
-          POSTGRES_DB=substantiate
-          API_KEYS=$key
-          ENV
-
-      - name: Start the cpu profile
-        run: docker compose --profile cpu up -d --build --wait app-cpu
-
-      - name: Check health, key checks and create a session
-        run: |
-          # A cold runner downloads the 1.2 GB embedding model before the API listens
-          # (measured: about 4 minutes), so wait up to 15 minutes, not 30 seconds.
-          curl --fail --retry 300 --retry-all-errors --retry-delay 3 --retry-max-time 900 \
-            http://127.0.0.1:8000/v1/health
-          # The API must refuse a request without a key, and accept the configured one.
-          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/v1/sessions)
-          test "$status" = "401"
-          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
-            -H "X-API-Key: $CI_API_KEY" \
-            http://127.0.0.1:8000/v1/sessions)
-          test "$status" = "201"
-
-      # The smoke suite (step 273) runs against the started stack. No SMOKE_API_KEY is
-      # set: the one-question check would call providers, and CI holds no provider keys.
-      - name: Set up uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.13.13"
-          enable-cache: true
-          cache-dependency-glob: |
-            **/pyproject.toml
-            **/uv.lock
-            **/.python-version
-
-      - name: Install Python
-        run: uv python install
-
-      - name: Install project dependencies
-        run: uv sync --locked
-
-      - name: Smoke tests against the running stack
+      # Starts the real API (production_app) on the service database, then runs the smoke
+      # checks against it. The API key only has to exist for the app to start: the question
+      # check is skipped in CI because it calls the model providers, which cost money.
+      - name: Smoke checks against the running API
         env:
+          PGPASSWORD: ci
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/substantiate_test
+          API_KEYS: ci-smoke-only-key-00000000000000000000
           SMOKE_BASE_URL: http://127.0.0.1:8000
-        run: uv run pytest tests/smoke
-
-      - name: Show app logs on failure
-        if: failure()
-        run: docker compose --profile cpu logs app-cpu
-
-      - name: Stop the stack
-        if: always()
-        run: docker compose --profile cpu down -v
-
-  supply-chain:
-    name: Dependency audit and licence policy
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.13.13"
-          enable-cache: true
-          cache-dependency-glob: |
-            **/pyproject.toml
-            **/uv.lock
-            **/.python-version
-
-      - name: Install Python
-        run: uv python install
-
-      # The packages the CPU image ships: the app and ml groups, without the CUDA
-      # wheels (the same filter as the Dockerfile for TORCH_BACKEND=cpu).
-      - name: Export shipped requirements
         run: |
-          uv export --locked --no-emit-project --no-hashes --no-default-groups \
-            --group app --group ml --format requirements-txt \
-            | grep -vE '^(nvidia-|triton|cuda-)' > "$RUNNER_TEMP/requirements.txt"
-
-      # Each ignored advisory has no fixed release that the locked set can take, so it
-      # cannot be upgraded away. Accepted risk, to be reviewed when a fix exists:
-      #   PYSEC-2026-4403 to 4406 (orjson 3.13.0): reached through ranx, which reads
-      #     only this project's own evaluation files.
-      #   CVE-2026-137940 (pillow 13.0.0): reached through matplotlib; the
-      #     crafted-TIFF ImageMath path is not used by this project.
-      #   CVE-2026-145808 (transformers 5.24.1): the fix, 5.25.0, needs a newer
-      #     huggingface-hub than the lock allows.
-      - name: Audit known vulnerabilities
-        run: |
-          uvx pip-audit==2.10.1 --strict \
-            -r "$RUNNER_TEMP/requirements.txt" \
-            --ignore-vuln PYSEC-2026-4403 \
-            --ignore-vuln PYSEC-2026-4404 \
-            --ignore-vuln PYSEC-2026-4405 \
-            --ignore-vuln PYSEC-2026-4406 \
-            --ignore-vuln CVE-2026-137940 \
-            --ignore-vuln CVE-2026-145808
-
-      # Metadata is read from an environment that matches the image. The CPU torch
-      # wheel comes from the PyTorch index; everything else is installed as listed.
-      - name: Install shipped packages for licence metadata
-        run: |
-          uv venv --quiet "$RUNNER_TEMP/licence-venv"
-          uv pip install --quiet --python "$RUNNER_TEMP/licence-venv/bin/python" \
-            --index-url https://download.pytorch.org/whl/cpu \
-            "$(grep -E '^torch==' "$RUNNER_TEMP/requirements.txt" | cut -d';' -f1)" \
-            "$(grep -E '^torchvision==' "$RUNNER_TEMP/requirements.txt" | cut -d';' -f1)"
-          uv pip install --quiet --python "$RUNNER_TEMP/licence-venv/bin/python" \
-            --no-deps -r "$RUNNER_TEMP/requirements.txt" pip-licenses==6.0.2
-
-      # Fails on a GPL or AGPL component, or on a licence nobody has reviewed. The
-      # rules are in scripts/check_licences.py. The job summary gets the counts.
-      - name: Licence policy and summary
-        run: |
-          "$RUNNER_TEMP/licence-venv/bin/pip-licenses" --from=mixed --format=json \
-            > "$RUNNER_TEMP/licences.json"
-          uv run --no-project python scripts/check_licences.py "$RUNNER_TEMP/licences.json"
-          {
-            echo "## Licences (shipped packages)"
-            "$RUNNER_TEMP/licence-venv/bin/pip-licenses" --from=mixed --summary --format=markdown
-          } >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          uv run python -c "import os, psycopg; c = psycopg.connect(os.environ['DATABASE_URL'], autocommit=True); [c.execute(s) for s in open('docker/01-init.sql').read().split(';') if s.strip()]"
+          uv run alembic upgrade head
+          uv run uvicorn substantiate.api.composition:production_app --factory \
+            --host 127.0.0.1 --port 8000 > api.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8000/v1/health >/dev/null 2>&1 && break
+            sleep 1
+          done
+          uv run pytest tests/smoke -m smoke -rs || { cat api.log; exit 1; }

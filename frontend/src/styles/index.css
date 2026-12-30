@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter/wght.css";
 @import "./tokens.css";
 
 /* Dark theme is a class on <html>, so it can be set by the user and tested. */
@@ -30,7 +31,8 @@
 
 /* Type scale (10.3): 12 metadata, 13 dense, 14 UI, 16 answer, 18 section, 22 page, 28 report. */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Inter is bundled, so every browser and CI runner renders the same glyphs. */
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --text-meta: 0.75rem;

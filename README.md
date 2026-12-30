@@ -29,7 +29,7 @@ Conventional RAG retrieves passages and writes a fluent answer, without checking
 
 1. Interprets the query and decomposes it into investigation questions with their evidence requirements. No answer text is written here (ADR 0017).
 2. Checks the knowledge base for stored passages that answer each question.
-3. Searches the web and scholarly sources for what the knowledge base lacks, and ingests the original documents, not the search snippets.
+3. Searches the web and scholarly sources for what the knowledge base lacks, and ingests the HTML pages it can read. For visual questions it also reads the images a web image search returns. A PDF found on the web is not read at run time, so it is reported as a gap (see Known limitations).
 4. Verifies each claim-evidence pair for relationship (supports, contradicts, partially supports, contextualizes, does not address, insufficient information), source tier and date.
 5. Extracts candidate claims from the retrieved passages. A candidate is accepted only when its cited passage supports it. A candidate that another retrieved passage contradicts is kept as a contradicted claim.
 6. Applies a rule-based sufficiency check. Missing or outdated evidence leads to another search. Conflicting evidence leads to a bounded investigation.
@@ -74,7 +74,7 @@ flowchart TD
 | Insufficient | What cannot be established |
 | None | A statement that no reliable answer can be given |
 
-**Evidence.** Evidence is stored at the smallest traceable unit: a passage, a table cell with its context, a figure with its caption, or a page region. Each source records its type, origin, publisher, date, version, lineage and a credibility tier with a stated rationale. Credibility is assessed separately from evidence quality. Each answer comes with an inspectable record of its claims, evidence, relationships and trace.
+**Evidence.** Evidence is stored at the smallest traceable unit: a passage, a table with its context, a figure with its caption, or a page region with a box. Stored ViDoRe documents have page regions and boxes. Web pages have passages and tables. Web images are stored whole, without a box. Each source records its type, origin, publisher, date, version, lineage and a credibility tier with a stated rationale. Credibility is assessed separately from evidence quality. Each answer comes with an inspectable record of its claims, evidence, relationships and trace.
 
 ## Quick start
 
@@ -86,14 +86,14 @@ uv sync                       # app and dev dependency groups
 cp .env.example .env          # set POSTGRES_* and API_KEYS (see Keys below)
 just up                       # Postgres with pgvector and the mlflow database
 just migrate                  # apply database migrations
-just ui                       # API and chat frontend on http://127.0.0.1:8000/app/
+just api                      # API and chat frontend on http://127.0.0.1:8000/app/
 ```
 
-`just api` starts the same server. Open `http://127.0.0.1:8000/app/`:
+Open `http://127.0.0.1:8000/app/`:
 
 1. Enter your `API_KEYS` value in **Access key**.
-2. Type a question and press **Ask**. The answer shows its status, the claims, a trace and the cost. **Low-cost mode** uses the cheap model only, with lower limits.
-3. Click a claim's **evidence** button to open its source excerpt. Tables and figures open the page image.
+2. Type a question and press **Send**. The answer shows its status, the claims, a trace and the cost. **Low-cost mode** uses the cheap model only, with lower limits.
+3. Click a claim marker (the number after a sentence) to open its source passage. Tables and figures open the page image.
 
 A run that needs a missing provider key stops before any model call and names the variable.
 
@@ -122,7 +122,7 @@ You pay providers with your own keys. Set a monthly spend limit on each account 
 | `GITHUB_TOKEN`, `SEMANTIC_SCHOLAR_API_KEY` | Higher rate limits for GitHub and Semantic Scholar | Optional |
 | `HF_TOKEN` | Gated benchmark downloads | Only for those datasets |
 
-Keys can also be entered in the chat frontend. **Save for this tab** keeps them in the browser session only. A key sent in a request replaces the one in `.env` for that run only. The server does not store, log, trace or export it. Send keys only over HTTPS.
+Keys can also be entered in the chat frontend under **Settings → Provider keys → Save keys**. The status then reads "Saved for this tab": the keys stay in the browser session only. A key sent in a request replaces the one in `.env` for that run only. The server does not store, log, trace or export it. Send keys only over HTTPS.
 
 Spending limits, set in `src/substantiate/settings.py` and overridable in `.env`:
 
@@ -241,7 +241,7 @@ The schema does not yet declare the `X-API-Key` security scheme, so generated cl
 | `orchestration` | The LangGraph investigation. Only this package imports LangGraph |
 | `storage` | Postgres repositories with two schemas: `persistent` (sources, evidence, embeddings) and `session` (investigations, claims, relationships, trace). Closing a session deletes only session rows |
 | `api` | FastAPI routes, authentication, rate limits, export, replay |
-| `web` | The chat frontend: plain HTML, CSS and JavaScript with no build step, served at `/app` |
+| `web` | The chat frontend: React, TypeScript and Vite (source in `frontend/`), built into `src/substantiate/web` at build time and served at `/app` |
 | `evaluation` | Dataset adapters, runners, metrics, bootstrap intervals, reports |
 
 Import rules are checked in CI with import-linter. Fetched text and model output are untrusted input: model prompts pass through guards (`llm/guards.py`), and the verifier has no web access.
@@ -306,6 +306,11 @@ The `live` tests call real providers and spend money. They are skipped by defaul
 - Source credibility is rule-based. A model rationale is stored only for unrated sources.
 - The version check is not built. A claim that names a software version is not compared with the source's version.
 - Live search results change. A recorded investigation replays exactly, but it is one moment of the web.
+- **Web PDFs are not read at run time.** The web and scholarly workers ingest HTML only. A PDF raises a gap, so a claim that needs a paper's table or figure from the web is not made from it. Stored PDFs are read by the ingestion job, offline.
+- **Web images are whole images.** A figure found on the web is stored as one figure with its page as the source. It has no bounding box, so the claim can point to the image but not to a region of it.
+- **Sources are named by their origin.** The Sources chips and citations show the publisher if one is recorded, otherwise the origin, such as a URL or a dataset id. Sources have no human title field yet.
+- **No cancel.** A running investigation cannot be stopped from the API or the UI. It runs to its cap or its end.
+- **Sessions live in the tab.** The session list is not stored on the server, and there is no route to read a session back after a reload.
 
 **Evaluation**
 

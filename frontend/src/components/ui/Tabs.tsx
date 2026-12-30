@@ -10,7 +10,7 @@ export function TabsList({ label, children }: { label: string; children: ReactNo
   return (
     <RadixTabs.List
       aria-label={label}
-      className="flex gap-1 overflow-x-auto border-b border-border"
+      className="flex gap-0.5 overflow-x-auto border-b border-border"
     >
       {children}
     </RadixTabs.List>
@@ -22,7 +22,7 @@ export function TabsTrigger({ value, children }: { value: string; children: Reac
     <RadixTabs.Trigger
       value={value}
       className={cx(
-        "min-h-11 border-b-2 border-transparent px-3 text-ui text-fg-muted hover:text-fg md:min-h-8",
+        "min-h-11 border-b-2 border-transparent px-2 text-ui text-fg-muted hover:text-fg md:min-h-8",
         "data-[state=active]:border-accent data-[state=active]:text-fg",
       )}
     >

@@ -106,7 +106,7 @@ Checked in this repository (Chromium, replay API, no model calls):
 
 - Unit and component tests: Vitest, 156 passing. Contrast of every text and state pair in both themes.
 - Contract: 16 response models are checked against `docs/openapi.json` by a drift test.
-- End to end: Playwright, 33 passing on Chromium. Covers ask and read, claim evidence, keyboard-only use, the report and its print mode, settings, the knowledge view, the review flow (with intercepted decision routes), rate-limit and refused-key handling, privacy and CSP checks, and reduced motion.
+- End to end: Playwright, 34 passing on Chromium, in the official Playwright image that CI uses. Covers ask and read, claim evidence, keyboard-only use, the report and its print mode, settings, the knowledge view, the review flow (with intercepted decision routes), rate-limit and refused-key handling, privacy and CSP checks, and reduced motion.
 - Accessibility: axe, zero serious or critical violations on the start screen, an answered conversation, the evidence panel, settings and the report, at 360 px and 1280 px.
 - Visual: baselines for the answered workspace in light and dark themes at 1280 px, and the start screen at 360 px. These are Linux Chromium baselines.
 - Bundle: initial JavaScript is 178.9 KB gzip against a 250 KB budget.

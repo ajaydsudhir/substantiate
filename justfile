@@ -10,9 +10,10 @@ lint:
 typecheck:
     uv run ty check
 
-# Tests. The API mounts the bundle at /app/, so the build runs first.
+# Tests. The API mounts the bundle at /app/, so the build runs first. Smoke checks need a
+# running stack (see tests/smoke), so they are not part of this run.
 test: web-build
-    uv run pytest
+    uv run pytest --ignore=tests/smoke
 
 # Start local Postgres (see compose.yaml)
 up:
@@ -28,10 +29,6 @@ migrate:
 
 # Run the API locally (needs DATABASE_URL and API_KEYS in .env; see the README)
 api: web-build
-    uv run uvicorn substantiate.api.composition:production_app --factory --port 8000
-
-# The React workspace is served at http://127.0.0.1:8000/app/
-ui: web-build
     uv run uvicorn substantiate.api.composition:production_app --factory --port 8000
 
 # Read-only replay of recorded investigations (ADR 0019): no database, no model calls.

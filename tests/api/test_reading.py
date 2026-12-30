@@ -9,10 +9,8 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from substantiate.api.app import create_app
-from substantiate.api.schemas import display_for
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import (
-    Modality,
     RelationshipType,
     VerificationMethod,
     VerificationStatus,
@@ -191,21 +189,7 @@ def test_answer_sentences_name_their_claims_in_body_order(
     assert str(unsupported_id) not in {s["claim_id"] for s in body["sentences"]}
 
 
-@pytest.mark.parametrize(
-    ("modality", "display"),
-    [
-        (Modality.TEXT, "text"),
-        (Modality.CODE, "text"),
-        (Modality.TABLE, "table"),
-        (Modality.FIGURE, "image"),
-        (Modality.CHART, "image"),
-    ],
-)
-def test_each_evidence_has_a_display_type(modality: Modality, display: str) -> None:
-    assert display_for(modality) == display
-
-
-def test_cited_evidence_carries_its_display_type(
+def test_cited_evidence_is_named_by_its_source(
     client: TestClient, seeded: dict[str, UUID]
 ) -> None:
     response = client.get(
@@ -213,7 +197,8 @@ def test_cited_evidence_carries_its_display_type(
     )
 
     [item] = response.json()["claims"][0]["evidence"]
-    assert item["display"] == "text"
+    # The chip and the citation show the source's name (here, its origin: no publisher).
+    assert item["display"] == "doi:10.1000/tool-x"
 
 
 def test_answer_reports_its_stored_confidence(

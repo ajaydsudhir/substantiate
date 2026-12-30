@@ -296,6 +296,15 @@ test.describe("1280 px wide", () => {
     );
     expect(overflow).toBeLessThanOrEqual(0);
   });
+
+  test("every evidence tab fits the panel, so none is cut off", async ({ page }) => {
+    await signIn(page);
+    await ask(page, QUESTION);
+    const tabs = page.getByRole("tablist", { name: "Evidence panel" });
+    const hidden = await tabs.evaluate((list) => list.scrollWidth - list.clientWidth);
+    expect(hidden).toBeLessThanOrEqual(0);
+    await expect(page.getByRole("tab", { name: "Review" })).toBeInViewport();
+  });
 });
 
 test.describe("360 px wide", () => {
