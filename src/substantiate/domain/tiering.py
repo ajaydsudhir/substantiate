@@ -1,3 +1,16 @@
+"""Source tiers: how much a source can carry a claim, decided by its type.
+
+Rules (deterministic, no model call):
+1. The source type decides the tier (table below).
+2. Origin is a fallback signal in one case only: a source of unknown type (OTHER)
+   whose origin is a DOI or arXiv id is a scholarly record, so it is SECONDARY.
+3. Otherwise an unknown type is UNRATED.
+
+Tiers: PRIMARY is the original work or the owner's own statement; SECONDARY is a report
+or analysis of others' work; TERTIARY is a summary, opinion or unattributed text.
+The fixture in tests/domain/test_tier_fixture.py pins 30 cases.
+"""
+
 from pydantic import BaseModel, ConfigDict
 
 from substantiate.domain.enums import SourceTier, SourceType
