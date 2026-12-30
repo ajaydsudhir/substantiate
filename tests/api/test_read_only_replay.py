@@ -113,7 +113,10 @@ def test_recorded_run_is_served_with_no_database_and_no_network(
             f"/v1/sessions/{session_id}/ask", json={"query": "an unrecorded question"}
         )
         assert unknown.status_code == 404
-        assert unknown.json()["detail"] == "this question is not in the replay set"
+        assert (
+            unknown.json()["detail"]
+            == "Replay mode answers only the recorded questions. Ask one of those."
+        )
 
         other = client.post(f"/v1/sessions/{UUID(int=1)}/ask", json={"query": QUERY})
         assert other.status_code == 404

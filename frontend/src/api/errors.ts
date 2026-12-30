@@ -13,7 +13,9 @@ export function errorMessage(error: unknown): string {
     case 403:
       return "Not allowed for this key.";
     case 404:
-      return "This item no longer exists.";
+      // The server's 404 text says what is missing (for example, a question that is not
+      // in the replay set). A generic text is the fallback.
+      return error.message || "This item no longer exists.";
     case 409:
       return "A run is already waiting for a decision.";
     case 422:

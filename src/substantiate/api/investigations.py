@@ -65,7 +65,8 @@ def _replay_ask(replay: ReplayStore, session_id: UUID, query: str) -> AskOut:
         raise HTTPException(status_code=404, detail="session not found") from error
     except NotRecorded as error:
         raise HTTPException(
-            status_code=404, detail="this question is not in the replay set"
+            status_code=404,
+            detail="Replay mode answers only the recorded questions. Ask one of those.",
         ) from error
     return AskOut(
         investigation_id=investigation_id, session_id=session_id, status="running"

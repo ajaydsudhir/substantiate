@@ -6,12 +6,21 @@ describe("errorMessage", () => {
   it.each([
     [401, "The access key was refused. Enter it again."],
     [403, "Not allowed for this key."],
-    [404, "This item no longer exists."],
     [409, "A run is already waiting for a decision."],
     [500, "The server failed. Try again."],
     [0, "The server could not be reached. Check the connection and try again."],
   ])("maps status %i", (status, expected) => {
     expect(errorMessage(new ApiError(status, "server text"))).toBe(expected);
+  });
+
+  it("shows the server text for 404, so the user learns what is missing", () => {
+    expect(errorMessage(new ApiError(404, "investigation not found"))).toBe(
+      "investigation not found",
+    );
+  });
+
+  it("falls back to a generic 404 text when the server sends none", () => {
+    expect(errorMessage(new ApiError(404, ""))).toBe("This item no longer exists.");
   });
 
   it("shows the retry time for 429", () => {
