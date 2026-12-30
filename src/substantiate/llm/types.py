@@ -93,4 +93,5 @@ class LLMClient(Protocol):
         tier: Tier,
         budget: Budget,
         images: Sequence[bytes] = (),
+        allowed_providers: frozenset[str] | None = None,
     ) -> LLMResult[T]: ...

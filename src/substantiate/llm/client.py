@@ -5,6 +5,8 @@ import structlog
 from pydantic import BaseModel, ValidationError
 
 from substantiate.domain.budget import Budget, Usage
+from substantiate.llm.guards import ProviderRefused
+from substantiate.llm.keys import provider_of
 from substantiate.llm.types import (
     Completer,
     LLMError,
@@ -70,10 +72,22 @@ class StructuredClient:
         tier: Tier,
         budget: Budget,
         images: Sequence[bytes] = (),
+        allowed_providers: frozenset[str] | None = None,
     ) -> LLMResult[T]:
+        """`allowed_providers`, when given, limits the call to those providers (O3).
+        Models of other providers are dropped before any call; if none is left, the
+        call is refused with ProviderRefused. None means no limit."""
         candidates = self._models.get(tier)
         if not candidates:
             raise UnknownTierError(f"no models configured for tier '{tier}'")
+        if allowed_providers is not None:
+            candidates = tuple(
+                model for model in candidates if provider_of(model) in allowed_providers
+            )
+            if not candidates:
+                raise ProviderRefused(
+                    f"no model for tier '{tier}' is approved for this data class"
+                )
 
         spent = Usage()
         current = budget

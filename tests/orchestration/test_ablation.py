@@ -54,7 +54,14 @@ class FakeClient:
         self.calls: list[str] = []
 
     def generate[T: BaseModel](
-        self, *, prompt: str, schema: type[T], tier, budget: Budget, images=()
+        self,
+        *,
+        prompt: str,
+        schema: type[T],
+        tier,
+        budget: Budget,
+        images=(),
+        allowed_providers=None,
     ) -> LLMResult[T]:
         self.calls.append(schema.__name__)
         output = schema.model_validate_json(json.dumps(REPLIES[schema.__name__]))

@@ -89,6 +89,7 @@ class Client:
         tier: Tier,
         budget: Budget,
         images: Any = (),
+        allowed_providers: Any = None,
     ) -> LLMResult[Any]:
         name = schema.__name__
         self.calls.append(name)

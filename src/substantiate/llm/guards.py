@@ -11,6 +11,8 @@ prompts without such tags are byte-identical to before.
 import re
 from collections.abc import Iterable
 
+from substantiate.llm.types import LLMError
+
 
 def neutralise(text: str, tags: Iterable[str]) -> str:
     result = text
@@ -18,3 +20,8 @@ def neutralise(text: str, tags: Iterable[str]) -> str:
         pattern = re.compile(rf"<\s*/?\s*{re.escape(tag)}\b", re.IGNORECASE)
         result = pattern.sub(lambda match: "&lt;" + match.group(0)[1:], result)
     return result
+
+
+class ProviderRefused(LLMError):
+    """No model for this call is approved for its data class (O3). Raised before any
+    provider is called. Not transient: a retry would be refused again."""

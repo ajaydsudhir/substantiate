@@ -104,7 +104,14 @@ class EchoDrafter:
         self.prompts: list[str] = []
 
     def generate(
-        self, *, prompt: str, schema: type[BaseModel], tier: Any, budget: Any, images=()
+        self,
+        *,
+        prompt: str,
+        schema: type[BaseModel],
+        tier: Any,
+        budget: Any,
+        images=(),
+        allowed_providers=None,
     ):
         self.prompts.append(prompt)
         labels = re.findall(r"^(C\d+): (.+)$", prompt, flags=re.MULTILINE)
@@ -351,7 +358,14 @@ class ScriptedDrafter:
         self.prompts: list[str] = []
 
     def generate(
-        self, *, prompt: str, schema: type[BaseModel], tier: Any, budget: Any, images=()
+        self,
+        *,
+        prompt: str,
+        schema: type[BaseModel],
+        tier: Any,
+        budget: Any,
+        images=(),
+        allowed_providers=None,
     ):
         self.prompts.append(prompt)
         if isinstance(self.reply, Exception):

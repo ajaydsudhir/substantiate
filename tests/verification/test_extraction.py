@@ -74,6 +74,7 @@ class RoutingClient:
         tier: Any,
         budget: Budget,
         images: Any = (),
+        allowed_providers: Any = None,
     ) -> LLMResult[Any]:
         self.prompts.append(prompt)
         if schema is CandidateSet:
