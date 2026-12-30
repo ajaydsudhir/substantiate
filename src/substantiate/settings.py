@@ -58,6 +58,9 @@ class Settings(BaseSettings):
     exa_api_key: SecretStr | None = None  # third web search provider
     # Where page images and figure crops are stored; the API serves them from here.
     page_store_dir: Path = Path("data/pages")
+    # Uploaded files, stored once per content hash. Refused above the size cap.
+    upload_dir: Path = Path("data/uploads")
+    max_upload_bytes: int = Field(default=25 * 1024 * 1024, gt=0)
     # Embeddings for ingested pages: "cpu" on demo hosts, "cuda" on the dev GPU.
     embedding_device: str = "cpu"
     # Cross-encoder reranker, loaded on CPU at the first stored-evidence lookup. It adds

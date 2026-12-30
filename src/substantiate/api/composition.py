@@ -560,6 +560,8 @@ def production_app() -> FastAPI:
         runner=build_run_investigation(settings, engine),
         key_check=build_key_check(settings),
         configured_keys=configured_variables(settings),
+        upload_dir=settings.upload_dir,
+        max_upload_bytes=settings.max_upload_bytes,
         page_store=PageStore(settings.page_store_dir),
         api_keys=keys,
         cors_origins=settings.origin_list(),

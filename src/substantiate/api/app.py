@@ -33,10 +33,12 @@ from substantiate.api.service import InvestigationService, RunInvestigation
 from substantiate.api.sessions import router as sessions_router
 from substantiate.api.sources import router as sources_router
 from substantiate.api.tracing import RequestIdMiddleware
+from substantiate.api.uploads import router as uploads_router
 from substantiate.ingestion.page_store import PageStore
 from substantiate.logging_setup import configure_logging
 
 API_PREFIX = "/v1"
+UPLOAD_PATH = f"{API_PREFIX}/uploads"
 
 
 @asynccontextmanager
@@ -91,6 +93,8 @@ def create_app(
     replay: ReplayStore | None = None,
     key_check: KeyCheck | None = None,
     configured_keys: frozenset[str] = frozenset(),
+    upload_dir: Path | None = None,
+    max_upload_bytes: int = 25 * 1024 * 1024,
 ) -> FastAPI:
     """Without an engine, routes that need the database answer 503. `store` defaults to
     the SQL store on `engine`. With `replay`, the app serves recorded investigations
@@ -129,6 +133,8 @@ def create_app(
     app.state.key_check = key_check
     # Variable names with a value on the server (never the values); see api/sources.py.
     app.state.configured_keys = frozenset(configured_keys)
+    # None: uploads answer 503. The upload root holds files by content hash.
+    app.state.upload_dir = upload_dir
     app.state.rate_limiter = (
         RateLimiter(limit=rate_limit_per_minute)
         if rate_limit_per_minute is not None
@@ -142,7 +148,11 @@ def create_app(
             allow_headers=["Content-Type", "X-API-Key"],
             expose_headers=["X-Request-ID"],
         )
-    app.add_middleware(BodySizeLimit, max_bytes=max_body_bytes)
+    app.add_middleware(
+        BodySizeLimit,
+        max_bytes=max_body_bytes,
+        per_path={UPLOAD_PATH: max_upload_bytes},
+    )
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_middleware(RequestIdMiddleware)
     app.state.investigations = (
@@ -164,6 +174,7 @@ def create_app(
     app.include_router(reading_router, prefix=API_PREFIX, dependencies=guarded)
     app.include_router(export_router, prefix=API_PREFIX, dependencies=guarded)
     app.include_router(sources_router, prefix=API_PREFIX, dependencies=guarded)
+    app.include_router(uploads_router, prefix=API_PREFIX, dependencies=guarded)
     app.add_middleware(FrontendHeaders)
     # Static files only: no page holds a secret, and every data call carries X-API-Key.
     app.mount("/app", StaticFiles(directory=WEB_DIR, html=True), name="web")

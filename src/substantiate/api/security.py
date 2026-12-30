@@ -10,7 +10,7 @@ import hmac
 import math
 import time
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Annotated
 
 from fastapi import Header, HTTPException, Request
@@ -125,21 +125,30 @@ class BodySizeLimit:
     too, so a request that omits the header or lies about it is still stopped.
     """
 
-    def __init__(self, app: ASGIApp, max_bytes: int) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        max_bytes: int,
+        *,
+        per_path: Mapping[str, int] | None = None,
+    ) -> None:
         self._app = app
         self._max = max_bytes
+        # Routes with their own, larger limit (the upload route), by exact path.
+        self._per_path = dict(per_path or {})
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self._app(scope, receive, send)
             return
+        limit = self._per_path.get(str(scope.get("path", "")), self._max)
         for name, value in scope.get("headers", []):
             if name == b"content-length":
                 try:
                     declared = int(value)
                 except ValueError:
-                    declared = self._max + 1
-                if declared > self._max:
+                    declared = limit + 1
+                if declared > limit:
                     await self._refuse(scope, receive, send)
                     return
                 break
@@ -153,7 +162,7 @@ class BodySizeLimit:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self._max:
+                if received > limit:
                     exceeded = True
                     raise _BodyTooLarge
             return message
