@@ -7,8 +7,8 @@ pytest.importorskip("docling", reason="needs the ml dependency group")
 from docling_core.types.doc import DoclingDocument  # noqa: E402
 
 from substantiate.domain.enums import Modality  # noqa: E402
-from substantiate.ingestion.pdf import convert_pdf  # noqa: E402
-from substantiate.ingestion.pdf_tables import table_elements  # noqa: E402
+from substantiate.ingestion.parsers.pdf import convert_pdf  # noqa: E402
+from substantiate.ingestion.parsers.pdf_tables import table_elements  # noqa: E402
 
 ROWS = [["Model", "Score", "Year"], ["Alpha", "0.71", "2023"], ["Beta", "0.64", "2024"]]
 

@@ -141,7 +141,7 @@ def ingest_visual_page(
     """One ViDoRe page as a one-page PDF through the production PDF path. Docling
     finds its tables, and each table keeps the page image as its evidence image."""
     # Imported here: the ml group (Docling, pypdfium2) is optional at import time.
-    from substantiate.ingestion.pdf_document import ingest_pdf
+    from substantiate.ingestion.parsers.pdf_document import ingest_pdf
 
     rows = pq.read_table(
         corpus_dir,

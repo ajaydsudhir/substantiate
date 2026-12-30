@@ -17,7 +17,7 @@ pytest.importorskip("docling", reason="needs the ml dependency group")
 from substantiate.domain.enums import SourceType  # noqa: E402
 from substantiate.domain.evidence import Source  # noqa: E402
 from substantiate.ingestion.page_store import PageStore  # noqa: E402
-from substantiate.ingestion.pdf_document import (  # noqa: E402
+from substantiate.ingestion.parsers.pdf_document import (  # noqa: E402
     ingest_pdf,
     render_pages,
 )

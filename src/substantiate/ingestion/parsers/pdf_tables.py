@@ -15,7 +15,7 @@ from docling_core.types.doc import (
 
 from substantiate.domain.enums import Modality
 from substantiate.ingestion.elements import Element, TableCell, render_table
-from substantiate.ingestion.pdf import noise_headings
+from substantiate.ingestion.parsers.pdf import noise_headings
 
 
 def _top_left(

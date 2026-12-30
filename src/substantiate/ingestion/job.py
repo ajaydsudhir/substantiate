@@ -174,7 +174,7 @@ def unidoc_run_one(
     """One UniDoc document per call: read its PDF, ingest, commit."""
     from sqlalchemy.orm import Session
 
-    from substantiate.ingestion.pdf_document import ingest_pdf
+    from substantiate.ingestion.parsers.pdf_document import ingest_pdf
     from substantiate.ingestion.unidoc_corpus import source_for
 
     def run(doc_id: str) -> dict[str, object]:
@@ -220,7 +220,7 @@ def _main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs ser
         keys = vidore_keys(root / "corpus")
         run_one = vidore_run_one(engine, root, store, embedder)
     else:
-        from substantiate.ingestion.pdf import PdfParseError
+        from substantiate.ingestion.parsers.pdf import PdfParseError
 
         root = args.data_root / "unidoc-finance-pdfs"
         keys = unidoc_keys(root)

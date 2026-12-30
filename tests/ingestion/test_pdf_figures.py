@@ -9,8 +9,8 @@ from docling_core.types.doc import DoclingDocument  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from substantiate.domain.enums import Modality  # noqa: E402
-from substantiate.ingestion.pdf import convert_pdf  # noqa: E402
-from substantiate.ingestion.pdf_figures import figure_elements  # noqa: E402
+from substantiate.ingestion.parsers.pdf import convert_pdf  # noqa: E402
+from substantiate.ingestion.parsers.pdf_figures import figure_elements  # noqa: E402
 
 IMAGE_W, IMAGE_H = 40, 30
 

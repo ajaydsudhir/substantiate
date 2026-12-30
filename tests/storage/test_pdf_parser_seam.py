@@ -15,7 +15,7 @@ from substantiate.domain.evidence import Source  # noqa: E402
 from substantiate.ingestion.elements import Element  # noqa: E402
 from substantiate.ingestion.page_store import PageStore  # noqa: E402
 from substantiate.ingestion.pages import PageRoute  # noqa: E402
-from substantiate.ingestion.pdf_document import ParsedPdf, ingest_pdf  # noqa: E402
+from substantiate.ingestion.parsers.pdf_document import ParsedPdf, ingest_pdf  # noqa: E402
 from substantiate.storage.orm import EMBEDDING_DIMENSION  # noqa: E402
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"x" * 8

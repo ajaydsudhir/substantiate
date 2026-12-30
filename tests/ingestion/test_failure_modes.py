@@ -80,7 +80,7 @@ def test_empty_page_yields_no_units_and_is_routed_as_image_only() -> None:
 
 def test_corrupt_pdf_raises_parse_error() -> None:
     pytest.importorskip("docling", reason="needs the ml dependency group")
-    from substantiate.ingestion.pdf import PdfParseError, convert_pdf
+    from substantiate.ingestion.parsers.pdf import PdfParseError, convert_pdf
 
     with pytest.raises(PdfParseError):
         convert_pdf(b"this is not a pdf", "broken.pdf")

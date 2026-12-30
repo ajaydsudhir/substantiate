@@ -5,7 +5,7 @@ import pytest
 pytest.importorskip("docling", reason="needs the ml dependency group")
 
 from substantiate.domain.enums import Modality  # noqa: E402
-from substantiate.ingestion.pdf import (  # noqa: E402
+from substantiate.ingestion.parsers.pdf import (  # noqa: E402
     PdfParseError,
     convert_pdf,
     text_elements,

@@ -13,7 +13,7 @@ from docling_core.types.doc import (  # noqa: E402
     Size,
 )
 
-from substantiate.ingestion.pdf import text_elements  # noqa: E402
+from substantiate.ingestion.parsers.pdf import text_elements  # noqa: E402
 
 
 def _prov(page: int, top: float, text: str) -> ProvenanceItem:

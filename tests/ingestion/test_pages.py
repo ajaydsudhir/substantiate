@@ -39,7 +39,7 @@ def test_image_only_page_from_a_real_pdf_is_routed_to_images(
     make_pdf: Callable[[list[list[str]]], bytes],
 ) -> None:
     pytest.importorskip("docling", reason="needs the ml dependency group")
-    from substantiate.ingestion.pdf import convert_pdf, text_elements
+    from substantiate.ingestion.parsers.pdf import convert_pdf, text_elements
 
     body = make_pdf([["Revenue grew by 12 percent."], []])
     document = convert_pdf(body)
