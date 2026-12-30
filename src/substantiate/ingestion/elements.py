@@ -28,6 +28,7 @@ class Element:
     parent: int | None = None  # index of the parent element in the same list
     cells: tuple[TableCell, ...] = field(default=())  # tables only
     image_path: str | None = None  # page or crop image, relative to the page store
+    cell_range: str | None = None  # spreadsheet rows, A1 notation, e.g. "A2:C2"
 
 
 def render_table(cells: tuple[TableCell, ...]) -> str:
