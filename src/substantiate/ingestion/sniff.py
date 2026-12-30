@@ -27,6 +27,10 @@ DECLARED: Final[dict[str, str]] = {
     ".json": "text",
     ".html": "text",
     ".htm": "text",
+    ".jsonl": "text",
+    ".yaml": "text",
+    ".yml": "text",
+    ".xml": "text",
 }
 
 # Office files are zip archives with this part; a plain zip has none.
