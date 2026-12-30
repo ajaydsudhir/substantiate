@@ -37,6 +37,7 @@ from sqlalchemy.orm import Session
 from substantiate.agents.interfaces import Bounds
 from substantiate.agents.multimodal import MultimodalWorker
 from substantiate.agents.retriever_worker import RetrieverWorker
+from substantiate.agents.scout import Scout
 from substantiate.agents.visual_sources import stored_visual_candidates
 from substantiate.api import recording
 from substantiate.api.app import create_app
@@ -212,8 +213,12 @@ def sample_runner(
         graph = build_graph(
             client=client,
             workers={
-                "web": RetrieverWorker("web", retriever, k=K),
-                "scholarly": RetrieverWorker("scholarly", retriever, k=K),
+                "scout": Scout(
+                    {
+                        "web": RetrieverWorker("web", retriever, k=K),
+                        "scholarly": RetrieverWorker("scholarly", retriever, k=K),
+                    }
+                ),
                 "multimodal": MultimodalWorker(
                     client,
                     bounds=Bounds(

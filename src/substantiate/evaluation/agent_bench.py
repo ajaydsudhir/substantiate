@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from substantiate.agents.interfaces import Worker
 from substantiate.agents.retriever_worker import RetrieverWorker
+from substantiate.agents.scout import TEXT_ROUTES, Scout
 from substantiate.domain.budget import Budget, Limits
 from substantiate.domain.enums import Modality, SourceType
 from substantiate.domain.evidence import Evidence
@@ -245,8 +246,10 @@ def main(argv: list[str] | None = None) -> int:
 
         def workers() -> dict[str, Worker]:
             return {
-                name: RetrieverWorker(name, hybrid, k=K)
-                for name in ("web", "scholarly", "multimodal")
+                "scout": Scout(
+                    {name: RetrieverWorker(name, hybrid, k=K) for name in TEXT_ROUTES}
+                ),
+                "multimodal": RetrieverWorker("multimodal", hybrid, k=K),
             }
 
         built: list[tuple[str, Any]] = [

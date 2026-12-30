@@ -10,11 +10,13 @@ from collections.abc import Callable
 from datetime import date
 
 from substantiate.agents.interfaces import Worker
+from substantiate.agents.scout import TEXT_ROUTES, Scout
 from substantiate.domain.budget import Budget, BudgetExceeded, Limits
 from substantiate.evaluation.dataset import Question
 from substantiate.evaluation.runner import VariantAnswer
 from substantiate.llm.types import LLMClient
-from substantiate.orchestration.graph import WORKER_NAMES, build_graph
+from substantiate.orchestration.dispatch import SCOUT_NODE, VISUAL_WORKER
+from substantiate.orchestration.graph import build_graph
 from substantiate.orchestration.run import Runner, runner
 from substantiate.orchestration.work import EvidenceLoader
 
@@ -67,7 +69,10 @@ def single_agent_variant(
 ) -> AgentVariant:
     graph = build_graph(
         client=client,
-        workers={name: agent for name in WORKER_NAMES},
+        workers={
+            SCOUT_NODE: Scout({route: agent for route in TEXT_ROUTES}),
+            VISUAL_WORKER: agent,
+        },
         load=load,
         today=today,
         investigate_contradictions=False,

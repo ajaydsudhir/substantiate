@@ -17,9 +17,11 @@ Names are the labels used in results files and in the report.
 
 from dataclasses import dataclass
 
-from substantiate.orchestration.dispatch import TEXT_WORKERS, VISUAL_WORKER
+from substantiate.agents.scout import TEXT_ROUTES
+from substantiate.orchestration.dispatch import VISUAL_WORKER
 
-ALL_WORKERS = frozenset({*TEXT_WORKERS, VISUAL_WORKER})
+# Ablation names are the Scout routes and the visual worker (see agents.scout).
+ALL_WORKERS = frozenset({*TEXT_ROUTES, VISUAL_WORKER})
 
 
 @dataclass(frozen=True)
@@ -46,7 +48,7 @@ FULL = Ablation("full")
 GITHUB_FOLLOW_UP = Ablation("github-follow-up", workers=frozenset({"scholarly"}))
 # Low-cost mode (a per-question choice in the API): the text workers only, so no
 # vision worker runs. Not an evaluation configuration, so it is not in CONFIGURATIONS.
-LOW_COST = Ablation("low-cost", workers=frozenset(TEXT_WORKERS))
+LOW_COST = Ablation("low-cost", workers=frozenset(TEXT_ROUTES))
 
 CONFIGURATIONS: tuple[Ablation, ...] = (
     FULL,

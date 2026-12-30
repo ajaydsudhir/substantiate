@@ -14,6 +14,7 @@ import pytest
 from pydantic import BaseModel
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.enums import Modality, QueryType, RelationshipType, SourceType
 from substantiate.domain.evidence import Evidence, content_hash
@@ -134,8 +135,12 @@ def test_drafting_happens_after_retrieval_and_extraction() -> None:
         log, {PASSAGE: RelationshipType.SUPPORTS, PASSAGE_2: RelationshipType.SUPPORTS}
     )
     workers = {
-        "web": LoggedWorker("web", log, (first.id,)),
-        "scholarly": LoggedWorker("scholarly", log, (second.id,)),
+        "scout": Scout(
+            {
+                "web": LoggedWorker("web", log, (first.id,)),
+                "scholarly": LoggedWorker("scholarly", log, (second.id,)),
+            }
+        ),
         "multimodal": LoggedWorker("multimodal", log, ()),
     }
     table = {first.id: first, second.id: second}

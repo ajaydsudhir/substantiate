@@ -9,6 +9,7 @@ from substantiate.agents.interfaces import (
     WorkerTask,
 )
 from substantiate.agents.multimodal import MultimodalWorker
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.enums import (
     AnswerStatus,
@@ -111,8 +112,12 @@ def _client(replies: list[str]) -> tuple[StructuredClient, ScriptedCompleter]:
 
 def _workers(web: tuple[UUID, ...], scholarly: tuple[UUID, ...]):
     return {
-        "web": FixedWorker("web", web),
-        "scholarly": FixedWorker("scholarly", scholarly),
+        "scout": Scout(
+            {
+                "web": FixedWorker("web", web),
+                "scholarly": FixedWorker("scholarly", scholarly),
+            }
+        ),
         "multimodal": FixedWorker("multimodal", ()),
     }
 
@@ -276,8 +281,12 @@ def test_visual_worker_runs_for_every_claim_and_its_finding_is_verified() -> Non
         max_attempts=1,
     )
     workers = {
-        "web": FixedWorker("web", (passage.id,)),
-        "scholarly": FixedWorker("scholarly", ()),
+        "scout": Scout(
+            {
+                "web": FixedWorker("web", (passage.id,)),
+                "scholarly": FixedWorker("scholarly", ()),
+            }
+        ),
         "multimodal": MultimodalWorker(
             vision_client, bounds=Bounds(max_steps=10, max_calls=10)
         ),

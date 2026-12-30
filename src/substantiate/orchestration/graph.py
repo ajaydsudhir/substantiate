@@ -21,6 +21,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from substantiate.agents.interfaces import Worker
+from substantiate.agents.scout import TEXT_ROUTES, Scout
 from substantiate.domain.budget import Usage
 from substantiate.domain.claims import EvidenceRelationship
 from substantiate.llm.types import LLMClient
@@ -40,7 +41,7 @@ from substantiate.orchestration.contradiction import (
 )
 from substantiate.orchestration.dispatch import (
     ASSESS_NODE,
-    TEXT_WORKERS,
+    SCOUT_NODE,
     VISUAL_WORKER,
     dispatch_for,
     plan_node,
@@ -67,7 +68,7 @@ from substantiate.orchestration.work import (
 VERIFY_NODE = "verify"
 EXTRACT_NODE = "extract"
 REUSE_NODE = "reuse"
-WORKER_NAMES: tuple[str, ...] = (*TEXT_WORKERS, VISUAL_WORKER)
+WORKER_NAMES: tuple[str, ...] = (SCOUT_NODE, VISUAL_WORKER)
 
 
 def route_start(state: InvestigationState) -> str:
@@ -141,7 +142,17 @@ def build_graph(
     missing = [name for name in WORKER_NAMES if name not in workers]
     if missing:
         raise ValueError(f"no worker for: {', '.join(missing)}")
-    enabled = [name for name in WORKER_NAMES if name in ablation.workers]
+    scout = workers[SCOUT_NODE]
+    if not isinstance(scout, Scout):
+        raise TypeError(f"the {SCOUT_NODE} node needs a Scout")
+    routes = tuple(r for r in TEXT_ROUTES if r in ablation.workers)
+    enabled = [SCOUT_NODE] if routes else []
+    if VISUAL_WORKER in ablation.workers:
+        enabled.append(VISUAL_WORKER)
+    # Ablation removes routes, not the node: the Scout runs with the routes left on.
+    runners: dict[str, Worker] = {VISUAL_WORKER: workers[VISUAL_WORKER]}
+    if routes:
+        runners[SCOUT_NODE] = scout.only(routes)
     web_on = "web" in ablation.workers
     loop_on = ablation.sufficiency
     # Refresh and investigation search the web, and only run inside the loop.
@@ -160,7 +171,7 @@ def build_graph(
             graph,
             name,
             worker_node(
-                workers[name],
+                runners[name],
                 visual_for=visual_for if name == VISUAL_WORKER else None,
             ),
         )
@@ -169,9 +180,9 @@ def build_graph(
     _add_node(graph, EXTRACT_NODE, extract_node(client, load, judge=ablation.verifier))
     _add_node(graph, ASSESS_NODE, assess_node(client, today=today))
     if investigate_on:
-        _add_node(graph, INVESTIGATE_NODE, investigate_node(workers["web"]))
+        _add_node(graph, INVESTIGATE_NODE, investigate_node(scout.only(["web"])))
     if refresh_on:
-        _add_node(graph, REFRESH_NODE, refresh_node(workers["web"]))
+        _add_node(graph, REFRESH_NODE, refresh_node(scout.only(["web"])))
     _add_node(graph, ANSWER_NODE, answer_node(today=today, client=client, load=load))
     _add_node(graph, REVIEW_NODE, review_node())
 
@@ -183,7 +194,9 @@ def build_graph(
     graph.add_edge("decompose", REUSE_NODE)
     graph.add_edge(REUSE_NODE, PLAN_NODE)
     graph.add_conditional_edges(
-        PLAN_NODE, dispatch_for(frozenset(enabled)), [*enabled, ASSESS_NODE]
+        PLAN_NODE,
+        dispatch_for(frozenset(enabled), weights={SCOUT_NODE: len(routes)}),
+        [*enabled, ASSESS_NODE],
     )
     for name in enabled:
         graph.add_edge(name, VERIFY_NODE)

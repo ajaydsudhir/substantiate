@@ -6,6 +6,7 @@ import pytest
 from langgraph.graph import END, START, StateGraph
 
 from substantiate.agents.interfaces import Finding, WorkerRun, WorkerTask
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import (
@@ -331,20 +332,26 @@ def test_round_runs_workers_then_verify_exactly_once() -> None:
 
     graph = StateGraph(InvestigationState)  # ty: ignore[invalid-argument-type]
     graph.add_node("plan", plan_node)
-    _add_node(graph, "web", worker_node(FakeWorker("web", (store.id("a"),))))
     _add_node(
         graph,
-        "scholarly",
-        worker_node(FakeWorker("scholarly", (store.id("b"), store.id("c")))),
+        "scout",
+        worker_node(
+            Scout(
+                {
+                    "web": FakeWorker("web", (store.id("a"),)),
+                    "scholarly": FakeWorker(
+                        "scholarly", (store.id("b"), store.id("c"))
+                    ),
+                }
+            )
+        ),
     )
     _add_node(graph, "multimodal", worker_node(FakeWorker("multimodal", ())))
     graph.add_node("verify", counted_verify)
     graph.add_node(ASSESS_NODE, lambda state: {})
     graph.add_edge(START, "plan")
-    graph.add_conditional_edges(
-        "plan", dispatch, ["web", "scholarly", "multimodal", ASSESS_NODE]
-    )
-    for worker in ("web", "scholarly", "multimodal"):
+    graph.add_conditional_edges("plan", dispatch, ["scout", "multimodal", ASSESS_NODE])
+    for worker in ("scout", "multimodal"):
         graph.add_edge(worker, "verify")
     graph.add_edge("verify", ASSESS_NODE)
     graph.add_edge(ASSESS_NODE, END)
@@ -354,8 +361,8 @@ def test_round_runs_workers_then_verify_exactly_once() -> None:
     assert calls["verify"] == 1
     assert result["claims"][0].verification_status is VerificationStatus.SUPPORTED
     assert len(result["relationships"]) == 3
-    # The multimodal worker is dispatched for every claim, so three bundles.
-    assert len(result["bundles"]) == 3
+    # The Scout returns one merged bundle; multimodal adds one, so two bundles.
+    assert len(result["bundles"]) == 2
     assert [e.stage for e in result["trace"]] == [Stage.PLAN, Stage.VERIFY]
     assert len(completer.calls) == 6
 
@@ -367,18 +374,24 @@ def test_one_failed_worker_does_not_stop_the_round() -> None:
 
     graph = StateGraph(InvestigationState)  # ty: ignore[invalid-argument-type]
     graph.add_node("plan", plan_node)
-    _add_node(graph, "web", worker_node(FakeWorker("web", (), fail=True)))
     _add_node(
-        graph, "scholarly", worker_node(FakeWorker("scholarly", (store.id("a"),)))
+        graph,
+        "scout",
+        worker_node(
+            Scout(
+                {
+                    "web": FakeWorker("web", (), fail=True),
+                    "scholarly": FakeWorker("scholarly", (store.id("a"),)),
+                }
+            )
+        ),
     )
     _add_node(graph, "multimodal", worker_node(FakeWorker("multimodal", ())))
     _add_node(graph, "verify", verify_node(client, store))
     graph.add_node(ASSESS_NODE, lambda state: {})
     graph.add_edge(START, "plan")
-    graph.add_conditional_edges(
-        "plan", dispatch, ["web", "scholarly", "multimodal", ASSESS_NODE]
-    )
-    for worker in ("web", "scholarly", "multimodal"):
+    graph.add_conditional_edges("plan", dispatch, ["scout", "multimodal", ASSESS_NODE])
+    for worker in ("scout", "multimodal"):
         graph.add_edge(worker, "verify")
     graph.add_edge("verify", ASSESS_NODE)
     graph.add_edge(ASSESS_NODE, END)

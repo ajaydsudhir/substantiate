@@ -10,7 +10,10 @@ from substantiate.domain.enums import Modality, VerificationStatus
 from substantiate.domain.investigation import Stage
 from substantiate.orchestration.dispatch import (
     ASSESS_NODE,
+    SCOUT_NODE,
+    VISUAL_WORKER,
     dispatch,
+    dispatch_for,
     open_claims,
     plan_node,
     workers_for,
@@ -60,7 +63,7 @@ def _state(*claims: Claim, spent: Usage | None = None) -> InvestigationState:
 
 def test_every_claim_goes_to_the_multimodal_worker() -> None:
     # Stored figures and web images can substantiate any claim, so no claim skips it.
-    all_workers = ("web", "scholarly", "multimodal")
+    all_workers = ("scout", "multimodal")
     assert workers_for(_claim("text")) == all_workers
     assert workers_for(_claim("table", required=WITH_TABLE)) == all_workers
 
@@ -109,16 +112,9 @@ def test_dispatch_sends_one_task_per_claim_and_worker_with_a_share() -> None:
     sends = dispatch(_state(text, table))
 
     assert isinstance(sends, list)
-    assert [s.node for s in sends] == [
-        "web",
-        "scholarly",
-        "multimodal",
-        "web",
-        "scholarly",
-        "multimodal",
-    ]
-    # Six pairs share the 100-call limit evenly: 16 calls each.
-    assert all(s.arg["budget"].limits.max_calls == 16 for s in sends)
+    assert [s.node for s in sends] == ["scout", "multimodal", "scout", "multimodal"]
+    # Four pairs share the 100-call limit evenly: 25 calls each.
+    assert all(s.arg["budget"].limits.max_calls == 25 for s in sends)
     assert sends[0].arg["claim"] is text
 
 
@@ -145,20 +141,30 @@ def test_graph_runs_every_worker_sent_to_for_a_text_claim() -> None:
 
     graph = StateGraph(InvestigationState)  # ty: ignore[invalid-argument-type]
     graph.add_node("plan", plan_node)
-    graph.add_node("web", worker("web"))
-    graph.add_node("scholarly", worker("scholarly"))
+    graph.add_node("scout", worker("scout"))
     graph.add_node("multimodal", worker("multimodal"))
     graph.add_node(ASSESS_NODE, lambda state: {})
     graph.add_edge(START, "plan")
-    graph.add_conditional_edges(
-        "plan", dispatch, ["web", "scholarly", "multimodal", ASSESS_NODE]
-    )
-    for name in ("web", "scholarly", "multimodal"):
+    graph.add_conditional_edges("plan", dispatch, ["scout", "multimodal", ASSESS_NODE])
+    for name in ("scout", "multimodal"):
         graph.add_edge(name, ASSESS_NODE)
     graph.add_edge(ASSESS_NODE, END)
 
     result = graph.compile().invoke(_state(_claim("text only")))
 
-    assert sorted(ran) == ["multimodal", "scholarly", "web"]
+    assert sorted(ran) == ["multimodal", "scout"]
     assert result["iteration"] == 1
     assert [e.stage for e in result["trace"]] == [Stage.PLAN]
+
+
+def test_scout_share_counts_one_unit_per_route() -> None:
+    # Two routes make the Scout two units of work: it gets twice the visual share,
+    # so each route gets the same share as when it was its own node (100 calls / 3).
+    route = dispatch_for(
+        frozenset({SCOUT_NODE, VISUAL_WORKER}), weights={SCOUT_NODE: 2}
+    )
+    sends = route(_state(_claim("text")))
+
+    assert isinstance(sends, list)
+    calls = {s.node: s.arg["budget"].limits.max_calls for s in sends}
+    assert calls == {"scout": 66, "multimodal": 33}

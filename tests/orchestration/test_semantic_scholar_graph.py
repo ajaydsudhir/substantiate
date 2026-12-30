@@ -5,6 +5,7 @@ import httpx
 
 from substantiate.agents.interfaces import Bounds, WorkerRun, WorkerTask
 from substantiate.agents.scholarly import scholarly_worker
+from substantiate.agents.scout import Scout
 from substantiate.agents.search_ingest import IngestOutcome
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.investigation import EvidenceBundle
@@ -101,8 +102,7 @@ def _run(fake: FakeSemanticScholar, ingest: RecordingIngest) -> None:
     graph = build_graph(
         client=client,
         workers={
-            "web": EmptyWorker("web"),
-            "scholarly": scholarly,
+            "scout": Scout({"web": EmptyWorker("web"), "scholarly": scholarly}),
             "multimodal": EmptyWorker("multimodal"),
         },
         load=lambda ids: {},

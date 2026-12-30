@@ -3,6 +3,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.enums import Modality, SourceType
 from substantiate.domain.evidence import Evidence, content_hash
@@ -95,8 +96,9 @@ def test_b5_uses_separate_workers_and_answers_the_fixture() -> None:
     variant = orchestrator_variant(
         client=client,
         workers={
-            "web": web,
-            "scholarly": FixtureWorker("scholarly", (second.id,)),
+            "scout": Scout(
+                {"web": web, "scholarly": FixtureWorker("scholarly", (second.id,))}
+            ),
             "multimodal": FixtureWorker("multimodal", ()),
         },
         load=lambda ids: {eid: table[eid] for eid in ids if eid in table},

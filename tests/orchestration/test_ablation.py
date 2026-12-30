@@ -7,6 +7,7 @@ import pytest
 from pydantic import BaseModel
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.enums import (
     Modality,
@@ -121,8 +122,12 @@ def two_sources():
     first, first_facts = _item("Tool X returns JSON.", "doi:10.1000/paper")
     second, second_facts = _item("Tool X docs list JSON.", "doi:10.1000/docs")
     workers = {
-        "web": CountingWorker("web", (first.id,)),
-        "scholarly": CountingWorker("scholarly", (second.id,)),
+        "scout": Scout(
+            {
+                "web": CountingWorker("web", (first.id,)),
+                "scholarly": CountingWorker("scholarly", (second.id,)),
+            }
+        ),
         "multimodal": CountingWorker("multimodal", ()),
     }
     load = _loader((first, first_facts), (second, second_facts))
@@ -149,7 +154,7 @@ def test_low_cost_run_never_calls_the_vision_worker(two_sources) -> None:
     run(ab.LOW_COST, workers, load, FakeClient())
 
     assert workers["multimodal"].calls == 0
-    assert workers["web"].calls > 0
+    assert workers["scout"].route("web").calls > 0
 
 
 @pytest.mark.parametrize("config", ab.CONFIGURATIONS, ids=lambda c: c.name)
@@ -168,7 +173,10 @@ def test_full_system_uses_every_worker_and_the_verifier(two_sources) -> None:
 
     _, result = run(ab.FULL, workers, load, client)
 
-    assert workers["web"].calls and workers["scholarly"].calls
+    assert (
+        workers["scout"].route("web").calls
+        and workers["scout"].route("scholarly").calls
+    )
     assert "RelationshipVerdict" in client.calls
     assert {r.verification_method for r in result.relationships} == {
         VerificationMethod.MODEL
@@ -183,8 +191,8 @@ def test_without_web_no_web_worker_runs_and_no_web_nodes_are_wired(
 
     graph, _ = run(config, workers, load, FakeClient(), investigate_contradictions=True)
 
-    assert workers["web"].calls == 0
-    assert workers["scholarly"].calls > 0
+    assert workers["scout"].route("web").calls == 0
+    assert workers["scout"].route("scholarly").calls > 0
     nodes = set(graph.get_graph().nodes)
     assert {"web", "refresh", "investigate"}.isdisjoint(nodes)
 
@@ -195,8 +203,8 @@ def test_without_scholarly_only_web_searches(two_sources) -> None:
 
     run(config, workers, load, FakeClient())
 
-    assert workers["scholarly"].calls == 0
-    assert workers["web"].calls > 0
+    assert workers["scout"].route("scholarly").calls == 0
+    assert workers["scout"].route("web").calls > 0
 
 
 def test_without_multimodal_the_visual_worker_is_not_in_the_graph(two_sources) -> None:

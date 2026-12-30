@@ -11,12 +11,14 @@ together. When no claim is open, or nothing is left to spend, dispatch returns
 the name of the assess node so the loop can decide to stop.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from decimal import Decimal
 from typing import Any, Final
 
 from langgraph.types import Send
 
+from substantiate.agents.scout import SCOUT_NAME
+from substantiate.domain.budget import Budget, Limits
 from substantiate.domain.claims import Claim
 from substantiate.domain.enums import VerificationStatus
 from substantiate.domain.investigation import Stage
@@ -28,7 +30,8 @@ from substantiate.orchestration.state import (
     remaining,
 )
 
-TEXT_WORKERS: Final = ("web", "scholarly")
+# The Scout node runs the text routes (web, scholarly); see agents.scout.
+SCOUT_NODE: Final = SCOUT_NAME
 VISUAL_WORKER: Final = "multimodal"
 # A claim is open until verified. An insufficient claim is searched again only in the
 # retry round (sufficiency rule, 1), so it is open in that round alone.
@@ -39,7 +42,7 @@ ASSESS_NODE: Final = "assess"
 
 def workers_for(claim: Claim) -> tuple[str, ...]:
     # Every claim: a stored figure or table, or a web image, can substantiate any claim.
-    return (*TEXT_WORKERS, VISUAL_WORKER)
+    return (SCOUT_NODE, VISUAL_WORKER)
 
 
 def open_claims(state: InvestigationState, round_number: int) -> list[Claim]:
@@ -86,12 +89,17 @@ def dispatch_claims(state: InvestigationState) -> list[Claim]:
 
 def dispatch_for(
     enabled: frozenset[str],
+    weights: Mapping[str, int] | None = None,
 ) -> Callable[[InvestigationState], list[Send] | str]:
     """Conditional edge out of plan, sending only to the enabled workers.
 
     The ablation configurations (orchestration.ablation) disable workers; the full
-    system enables all of them, see `dispatch`.
+    system enables all of them, see `dispatch`. `weights` counts the units of work
+    behind a node (the Scout is one node with one unit per route), so each unit gets
+    the same share as it did when every route was its own node.
     """
+
+    weight = dict(weights or {})
 
     def route(state: InvestigationState) -> list[Send] | str:
         claims = dispatch_claims(state)
@@ -103,8 +111,9 @@ def dispatch_for(
         ]
         if not pairs:
             return ASSESS_NODE
+        units = [weight.get(worker, 1) for _, worker in pairs]
         try:
-            share = remaining(state, parts=len(pairs))
+            unit = remaining(state, parts=sum(units))
         except BudgetExhausted:
             return ASSESS_NODE
         return [
@@ -113,17 +122,32 @@ def dispatch_for(
                 {
                     "investigation_id": state["investigation_id"],
                     "claim": claim,
-                    "budget": share,
+                    "budget": _times(unit, count),
                     "hint": state.get("search_hints", {}).get(claim.id, ""),
                 },
             )
-            for claim, worker in pairs
+            for (claim, worker), count in zip(pairs, units, strict=True)
         ]
 
     return route
 
 
-ALL_WORKERS: Final = frozenset({*TEXT_WORKERS, VISUAL_WORKER})
+def _times(budget: Budget, count: int) -> Budget:
+    """A share of `count` units: each limit multiplied. Count 1 is the share itself."""
+    if count == 1:
+        return budget
+    limits = budget.limits
+    return Budget(
+        limits=Limits(
+            max_tokens=limits.max_tokens * count,
+            max_cost_usd=limits.max_cost_usd * count,
+            max_calls=limits.max_calls * count,
+            max_seconds=limits.max_seconds * count,
+        )
+    )
+
+
+ALL_WORKERS: Final = frozenset({SCOUT_NODE, VISUAL_WORKER})
 
 # Conditional edge out of plan for the full system (see dispatch_for).
 dispatch = dispatch_for(ALL_WORKERS)

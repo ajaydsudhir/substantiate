@@ -6,6 +6,7 @@ import httpx
 from substantiate.agents.github_tools import GitHubReleaseAndDocsLookup
 from substantiate.agents.interfaces import Bounds, WorkerRun, WorkerTask
 from substantiate.agents.scholarly import scholarly_worker
+from substantiate.agents.scout import Scout
 from substantiate.agents.search_ingest import IngestOutcome
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.investigation import EvidenceBundle
@@ -111,8 +112,7 @@ def test_a_found_repository_has_its_release_and_docs_ingested_in_the_graph() -> 
     graph = build_graph(
         client=client,
         workers={
-            "web": EmptyWorker("web"),
-            "scholarly": scholarly,
+            "scout": Scout({"web": EmptyWorker("web"), "scholarly": scholarly}),
             "multimodal": EmptyWorker("multimodal"),
         },
         load=lambda ids: {},

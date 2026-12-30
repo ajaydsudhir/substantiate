@@ -3,6 +3,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.claims import Claim, EvidenceRelationship, RequiredEvidence
 from substantiate.domain.enums import (
@@ -188,8 +189,7 @@ def test_github_follow_up_searches_a_claim_that_earlier_evidence_supports() -> N
     graph = build_graph(
         client=client,
         workers={
-            "web": Nothing("web"),
-            "scholarly": scholarly,
+            "scout": Scout({"web": Nothing("web"), "scholarly": scholarly}),
             "multimodal": Nothing("multimodal"),
         },
         load=lambda ids: {i: table[i] for i in ids if i in table},

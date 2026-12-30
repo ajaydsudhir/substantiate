@@ -11,6 +11,7 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.enums import AnswerStatus, Modality, SourceType
 from substantiate.domain.evidence import Evidence, content_hash
@@ -116,8 +117,12 @@ def _run(
     graph = build_graph(
         client=client,
         workers={
-            "web": FixtureWorker("web", web),
-            "scholarly": FixtureWorker("scholarly", scholarly),
+            "scout": Scout(
+                {
+                    "web": FixtureWorker("web", web),
+                    "scholarly": FixtureWorker("scholarly", scholarly),
+                }
+            ),
             "multimodal": FixtureWorker("multimodal", ()),
         },
         load=lambda ids: {eid: table[eid] for eid in ids if eid in table},

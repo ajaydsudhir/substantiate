@@ -39,6 +39,7 @@ import pyarrow.parquet as pq
 
 from substantiate.agents.interfaces import Worker, WorkerRun, WorkerTask
 from substantiate.agents.retriever_worker import RetrieverWorker
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget
 from substantiate.domain.claims import RelationshipType
 from substantiate.domain.enums import Modality, SourceType, VerificationStatus
@@ -282,8 +283,12 @@ def pipeline_runner(corpus: Sequence[CorpusItem], client: StructuredClient) -> R
     table = {item.evidence.id: (item.evidence, item.facts) for item in corpus}
     retriever = Bm25Retriever([item.indexed for item in corpus])
     workers: dict[str, Worker] = {
-        "web": RetrieverWorker("web", retriever, k=K),
-        "scholarly": RetrieverWorker("scholarly", retriever, k=K),
+        "scout": Scout(
+            {
+                "web": RetrieverWorker("web", retriever, k=K),
+                "scholarly": RetrieverWorker("scholarly", retriever, k=K),
+            }
+        ),
         "multimodal": NoVisualWorker(),
     }
     graph = build_graph(

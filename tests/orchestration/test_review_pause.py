@@ -15,6 +15,7 @@ import pytest
 from pydantic import BaseModel
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.enums import (
     AnswerStatus,
@@ -160,8 +161,12 @@ def _graph(calls: list[str]) -> Any:
     return build_graph(
         client=Client(calls),
         workers={
-            "web": Worker("web", calls, (supporting.id,)),
-            "scholarly": Worker("scholarly", calls, (contradicting.id,)),
+            "scout": Scout(
+                {
+                    "web": Worker("web", calls, (supporting.id,)),
+                    "scholarly": Worker("scholarly", calls, (contradicting.id,)),
+                }
+            ),
             "multimodal": Worker("multimodal", calls, ()),
         },
         load=lambda ids: {eid: (table[eid], _facts()) for eid in ids if eid in table},

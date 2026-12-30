@@ -3,6 +3,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.enums import Modality, SourceType
 from substantiate.domain.evidence import Evidence, content_hash
@@ -95,8 +96,7 @@ def test_b6_investigates_a_contradiction_and_says_so_in_the_answer() -> None:
     variant = contradiction_variant(
         client=client,
         workers={
-            "web": web,
-            "scholarly": scholarly,
+            "scout": Scout({"web": web, "scholarly": scholarly}),
             "multimodal": FixtureWorker("multimodal", ()),
         },
         load=lambda ids: {eid: table[eid] for eid in ids if eid in table},

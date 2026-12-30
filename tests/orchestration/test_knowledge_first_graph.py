@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
 from substantiate.agents.knowledge_base import KnowledgeFirstWorker
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.enums import (
     AnswerStatus,
@@ -118,8 +119,7 @@ def _run(client, web, stored):
     graph = build_graph(
         client=client,
         workers={
-            "web": web,
-            "scholarly": EmptyWorker("scholarly"),
+            "scout": Scout({"web": web, "scholarly": EmptyWorker("scholarly")}),
             "multimodal": EmptyWorker("multimodal"),
         },
         load=lambda ids: {i: table[i] for i in ids if i in table},

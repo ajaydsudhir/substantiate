@@ -14,6 +14,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.scout import Scout
 from substantiate.api.composition import evidence_loader
 from substantiate.api.recording import RecordedInvestigation
 from substantiate.api.service import RunInvestigation
@@ -235,8 +236,12 @@ def _runner(
         graph = build_graph(
             client=client,
             workers={
-                "web": StoredWorker("web", (ids[0],)),
-                "scholarly": StoredWorker("scholarly", (ids[1],)),
+                "scout": Scout(
+                    {
+                        "web": StoredWorker("web", (ids[0],)),
+                        "scholarly": StoredWorker("scholarly", (ids[1],)),
+                    }
+                ),
                 "multimodal": StoredWorker("multimodal", ()),
             },
             load=evidence_loader(engine),

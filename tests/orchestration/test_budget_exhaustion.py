@@ -5,6 +5,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.enums import AnswerStatus, Modality, SourceType
 from substantiate.domain.evidence import Evidence, content_hash
@@ -77,8 +78,12 @@ def test_run_stops_at_the_call_limit_and_the_answer_says_so() -> None:
     graph = build_graph(
         client=client,
         workers={
-            "web": FixtureWorker("web", (evidence.id,)),
-            "scholarly": FixtureWorker("scholarly", ()),
+            "scout": Scout(
+                {
+                    "web": FixtureWorker("web", (evidence.id,)),
+                    "scholarly": FixtureWorker("scholarly", ()),
+                }
+            ),
             "multimodal": FixtureWorker("multimodal", ()),
         },
         load=lambda ids: {evidence.id: (evidence, facts)} if evidence.id in ids else {},

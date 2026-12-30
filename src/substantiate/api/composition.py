@@ -28,6 +28,7 @@ from substantiate.agents.scholarly import (
     scholarly_ingest,
     scholarly_worker,
 )
+from substantiate.agents.scout import Scout
 from substantiate.agents.visual_sources import stored_visual_candidates
 from substantiate.agents.web import web_worker
 from substantiate.agents.web_images import PNG_TYPE, WebImages, make_image_ingest
@@ -250,18 +251,24 @@ def _workers(
     reranker = _lazy_reranker() if settings.reranker_enabled else None
     stored = _StoredHybrid(engine, embedder, reranker)
     return {
-        "web": KnowledgeFirstWorker(
-            retriever=stored,
-            judge=SupportJudge(client=llm),
-            live=live_web,
-            need=KNOWLEDGE_NEED,
-            k=KNOWLEDGE_K,
-        ),
-        "scholarly": scholarly_worker(
-            registry=registry,
-            ingest=scholarly_fetch,
-            bounds=Bounds(max_steps=SCHOLARLY_MAX_STEPS, max_calls=SCHOLARLY_MAX_CALLS),
-            lookups=(GitHubReleaseAndDocsLookup(github),),
+        "scout": Scout(
+            {
+                "web": KnowledgeFirstWorker(
+                    retriever=stored,
+                    judge=SupportJudge(client=llm),
+                    live=live_web,
+                    need=KNOWLEDGE_NEED,
+                    k=KNOWLEDGE_K,
+                ),
+                "scholarly": scholarly_worker(
+                    registry=registry,
+                    ingest=scholarly_fetch,
+                    bounds=Bounds(
+                        max_steps=SCHOLARLY_MAX_STEPS, max_calls=SCHOLARLY_MAX_CALLS
+                    ),
+                    lookups=(GitHubReleaseAndDocsLookup(github),),
+                ),
+            }
         ),
         "multimodal": MultimodalWorker(
             llm,
@@ -529,7 +536,10 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
             if github_only:
                 # A follow-up searches GitHub only, and keeps the session's earlier
                 # evidence without settling its claims, so every claim is searched.
-                workers = {**workers, "scholarly": workers["github-scholarly"]}
+                workers = {
+                    **workers,
+                    "scout": Scout({"scholarly": workers["github-scholarly"]}),
+                }
             if github_only:
                 ablation = GITHUB_FOLLOW_UP
             else:

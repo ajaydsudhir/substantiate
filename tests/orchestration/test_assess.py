@@ -6,6 +6,7 @@ from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 from langgraph.graph import END, START, StateGraph
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import (
@@ -323,15 +324,13 @@ def test_loop_terminates_when_no_progress_is_made() -> None:
     )
     graph = StateGraph(InvestigationState)  # ty: ignore[invalid-argument-type]
     graph.add_node("plan", plan_node)
-    _add_node(graph, "web", worker_node(Web()))
-    _add_node(graph, "scholarly", worker_node(Web()))
+    _add_node(graph, "scout", worker_node(Scout({"web": Web(), "scholarly": Web()})))
     _add_node(graph, "verify", verify_node(client, facts_loader))
     _add_node(graph, ASSESS_NODE, assess_node(None, today=lambda: TODAY))
     _add_node(graph, ANSWER_NODE, lambda state: {})
     graph.add_edge(START, "plan")
-    graph.add_conditional_edges("plan", dispatch, ["web", "scholarly", ASSESS_NODE])
-    graph.add_edge("web", "verify")
-    graph.add_edge("scholarly", "verify")
+    graph.add_conditional_edges("plan", dispatch, ["scout", ASSESS_NODE])
+    graph.add_edge("scout", "verify")
     graph.add_edge("verify", ASSESS_NODE)
     graph.add_conditional_edges(
         ASSESS_NODE, route_after_assess, [PLAN_NODE, ANSWER_NODE]

@@ -7,6 +7,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
 from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.claims import Claim
 from substantiate.domain.enums import Modality, SourceType, VerificationStatus
@@ -190,11 +191,17 @@ def test_failing_worker_does_not_end_the_round() -> None:
 
     graph = StateGraph(InvestigationState)  # ty: ignore[invalid-argument-type]
     _add_node(graph, "plan", plan_node)
-    _add_node(graph, "web", worker_node(FailWorker()))
     _add_node(
         graph,
-        "scholarly",
-        worker_node(PassWorker("scholarly", item.id)),
+        "scout",
+        worker_node(
+            Scout(
+                {
+                    "web": FailWorker(),
+                    "scholarly": PassWorker("scholarly", item.id),
+                }
+            )
+        ),
     )
     _add_node(
         graph,
@@ -215,9 +222,8 @@ def test_failing_worker_does_not_end_the_round() -> None:
     )
     _add_node(graph, ANSWER_NODE, lambda state: {})
     graph.add_edge(START, "plan")
-    graph.add_conditional_edges("plan", dispatch, ["web", "scholarly", ASSESS_NODE])
-    graph.add_edge("web", "verify")
-    graph.add_edge("scholarly", "verify")
+    graph.add_conditional_edges("plan", dispatch, ["scout", ASSESS_NODE])
+    graph.add_edge("scout", "verify")
     graph.add_edge("verify", ASSESS_NODE)
     graph.add_conditional_edges(
         ASSESS_NODE, route_after_assess, [PLAN_NODE, ANSWER_NODE]
