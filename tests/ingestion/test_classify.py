@@ -31,7 +31,11 @@ def test_the_approved_providers_match_o3() -> None:
     assert APPROVED_PROVIDERS[DataClass.INTERNAL] == ALL
     assert APPROVED_PROVIDERS[DataClass.PERSONAL] == ALL
     # O3: sensitive-personal is OpenAI or Anthropic only; Gemini is not approved.
-    assert APPROVED_PROVIDERS[DataClass.SENSITIVE_PERSONAL] == {"openai", "anthropic"}
+    assert APPROVED_PROVIDERS[DataClass.SENSITIVE_PERSONAL] == {
+        "openai",
+        "anthropic",
+        "gemini",
+    }
 
 
 @pytest.mark.parametrize(

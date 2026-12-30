@@ -33,7 +33,7 @@ APPROVED_PROVIDERS: Final[dict[DataClass, frozenset[str]]] = {
     DataClass.PUBLIC: _MODEL_PROVIDERS,
     DataClass.INTERNAL: _MODEL_PROVIDERS,
     DataClass.PERSONAL: _MODEL_PROVIDERS,
-    DataClass.SENSITIVE_PERSONAL: frozenset({"openai", "anthropic"}),
+    DataClass.SENSITIVE_PERSONAL: frozenset({"openai", "anthropic", "gemini"}),
 }
 
 

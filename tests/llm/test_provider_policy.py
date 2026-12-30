@@ -47,8 +47,10 @@ def test_without_a_policy_every_configured_model_is_a_candidate() -> None:
     assert [call.model for call in completer.calls] == ["gemini/a"]
 
 
-def test_a_sensitive_call_skips_gemini_and_uses_an_approved_model() -> None:
-    client, completer = _client({Tier.CHEAP: ("gemini/a", "openai/b")}, REPLY)
+def test_a_sensitive_call_skips_an_unlisted_provider_and_uses_an_approved_model() -> (
+    None
+):
+    client, completer = _client({Tier.CHEAP: ("unlisted/a", "openai/b")}, REPLY)
 
     result = client.generate(
         prompt="p",
@@ -63,7 +65,7 @@ def test_a_sensitive_call_skips_gemini_and_uses_an_approved_model() -> None:
 
 
 def test_no_approved_model_is_refused_before_any_call() -> None:
-    client, completer = _client({Tier.CHEAP: ("gemini/a",)}, REPLY)
+    client, completer = _client({Tier.CHEAP: ("unlisted/a",)}, REPLY)
 
     with pytest.raises(ProviderRefused):
         client.generate(
@@ -82,9 +84,9 @@ def test_a_refusal_is_not_retried_as_a_transient_error() -> None:
 
 
 def test_the_policy_also_applies_to_the_fallback_model() -> None:
-    # Anthropic fails transiently; the fallback is Gemini, which is not approved.
+    # Anthropic fails transiently; the fallback is a provider not on the list.
     client, completer = _client(
-        {Tier.STRONG: ("anthropic/x", "gemini/y")},
+        {Tier.STRONG: ("anthropic/x", "unlisted/y")},
         TransientError("provider busy"),
     )
 
