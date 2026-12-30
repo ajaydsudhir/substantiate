@@ -4934,6 +4934,7 @@ version = "0.1.0"
 source = { editable = "." }
 default-groups = ["app", "dev"]
 dependencies = [
+    { name = "openpyxl" },
     { name = "python-docx" },
     { name = "python-pptx" },
 ]
@@ -4985,6 +4986,7 @@ ml = [
 
 [package.metadata]
 requires-dist = [
+    { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "python-docx", specifier = ">=1.2.0" },
     { name = "python-pptx", specifier = ">=1.0.2" },
 ]
