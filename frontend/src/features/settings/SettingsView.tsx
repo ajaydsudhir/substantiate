@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
+import { useSourceStatus } from "../../api/queries";
 import type { ProviderKeysIn } from "../../api/types";
 import { Button } from "../../components/ui/Button";
 import { Checkbox } from "../../components/ui/Checkbox";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
-import { KEYS_NOTE } from "../../copy/strings";
+import { KEY_STATUS, KEYS_NOTE } from "../../copy/strings";
 import type { AskOptions } from "../../lib/ask-body";
+import { baseKeyState, type BaseKeyState } from "../../lib/key-status";
 import { PROVIDER_FIELDS } from "../../lib/provider-keys";
 import { useCredentials } from "../../state/credentials";
 import { usePreferences } from "../../state/preferences";
@@ -23,6 +25,7 @@ export function SettingsView({ onBack }: { onBack: () => void }) {
   const setTheme = useTheme((state) => state.setMode);
   const [keys, setKeys] = useState<ProviderKeysIn>(savedKeys);
   const [saved, setSaved] = useState(false);
+  const serverKeys = useSourceStatus();
 
   function saveKeys(event: FormEvent) {
     event.preventDefault();
@@ -53,6 +56,42 @@ export function SettingsView({ onBack }: { onBack: () => void }) {
             Sign out and clear keys
           </Button>
         </div>
+      </section>
+
+      <section aria-label="Key status" className="flex flex-col gap-3">
+        <h3 className="text-ui font-medium">{KEY_STATUS.heading}</h3>
+        <p className="text-dense text-fg-muted">{KEY_STATUS.note}</p>
+        {serverKeys.isPending && (
+          <p className="text-dense text-fg-muted">{KEY_STATUS.checking}</p>
+        )}
+        {serverKeys.isError && (
+          <p role="alert" className="text-dense">
+            {KEY_STATUS.unavailable}
+          </p>
+        )}
+        {serverKeys.data && (
+          <>
+            <h4 className="text-ui font-medium">{KEY_STATUS.base}</h4>
+            <ul className="flex flex-col gap-1 text-dense">
+              {serverKeys.data.base.map((row) => (
+                <li key={row.variable}>
+                  {row.variable}:{" "}
+                  {baseLabel(baseKeyState(row.variable, row.configured, savedKeys))}
+                </li>
+              ))}
+            </ul>
+            <h4 className="text-ui font-medium">{KEY_STATUS.addOns}</h4>
+            <ul className="flex flex-col gap-1 text-dense">
+              {serverKeys.data.add_ons.map((row) => (
+                <li key={row.variable}>
+                  {row.variable}
+                  {row.domain ? ` (${row.domain})` : ""}:{" "}
+                  {row.configured ? KEY_STATUS.on : KEY_STATUS.off}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section aria-label="Provider keys" className="flex flex-col gap-3">
@@ -149,4 +188,10 @@ export function SettingsView({ onBack }: { onBack: () => void }) {
       </section>
     </div>
   );
+}
+
+function baseLabel(state: BaseKeyState): string {
+  if (state === "tab") return KEY_STATUS.tab;
+  if (state === "server") return KEY_STATUS.server;
+  return KEY_STATUS.missing;
 }

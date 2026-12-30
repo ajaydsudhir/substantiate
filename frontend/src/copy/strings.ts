@@ -53,6 +53,20 @@ export const CONNECTION_LABEL = {
 } as const;
 
 export const KEYS_NOTE = "Keys stay in this tab";
+export const KEY_STATUS = {
+  heading: "Key status",
+  note: "Base keys are required for every question. Add-on keys are optional: each one turns on the sources of one domain.",
+  checking: "Checking keys on the server",
+  unavailable:
+    "Could not check the server's keys. Base keys typed in this tab still count.",
+  base: "Base keys (required)",
+  addOns: "Add-on keys (optional)",
+  tab: "Set in this tab",
+  server: "Set on the server",
+  missing: "Missing. Questions cannot run until it is set",
+  on: "On",
+  off: "Off",
+} as const;
 export const COMPOSER_PLACEHOLDER = "Ask a question. Answers cite their sources.";
 
 export const RELATIONSHIP_LABEL: Record<string, string> = {

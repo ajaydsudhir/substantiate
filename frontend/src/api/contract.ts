@@ -141,6 +141,17 @@ export const ReviewSchema = z.object({
 /** Health is a flat map of strings. Replay mode is read from it when present. */
 export const HealthSchema = z.record(z.string(), z.string());
 
+/** Names and booleans only. The server never sends a key value. */
+const KeyStatusSchema = z.object({
+  variable: z.string(),
+  domain: z.string().nullable().optional(),
+  configured: z.boolean(),
+});
+export const SourceStatusSchema = z.object({
+  base: z.array(KeyStatusSchema),
+  add_ons: z.array(KeyStatusSchema),
+});
+
 /** The response shape does not match the contract. Shown as a typed error, never guessed around. */
 export class ContractError extends Error {
   constructor(readonly route: string) {

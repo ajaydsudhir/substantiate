@@ -11,6 +11,7 @@ import {
   InvestigationDetailSchema,
   ReviewSchema,
   SessionSchema,
+  SourceStatusSchema,
   TraceEventSchema,
 } from "./contract";
 import type { AskIn, DecisionIn } from "./types";
@@ -26,6 +27,20 @@ export function useHealth() {
         "health",
       ),
     refetchInterval: 30_000,
+    retry: false,
+  });
+}
+
+/** Which keys the server has (names and booleans). Checked when Settings opens. */
+export function useSourceStatus() {
+  return useQuery({
+    queryKey: ["sources-status"],
+    queryFn: async () =>
+      checked(
+        SourceStatusSchema,
+        await apiFetch<unknown>("/v1/sources/status"),
+        "sources-status",
+      ),
     retry: false,
   });
 }
