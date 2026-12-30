@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from substantiate.domain.enums import Modality, SourceType
+from substantiate.domain.spans import BoundingBox, Span
 
 _HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
@@ -34,21 +35,6 @@ class Source(_Model):
     version: str | None = None
 
 
-class BoundingBox(_Model):
-    """Page region in PDF points, origin at the top-left corner."""
-
-    x0: float = Field(ge=0)
-    y0: float = Field(ge=0)
-    x1: float = Field(ge=0)
-    y1: float = Field(ge=0)
-
-    @model_validator(mode="after")
-    def check_corners(self) -> Self:
-        if self.x0 >= self.x1 or self.y0 >= self.y1:
-            raise ValueError("bbox needs x0 < x1 and y0 < y1")
-        return self
-
-
 class Location(_Model):
     page: int | None = Field(default=None, ge=1)
     section: str | None = None
@@ -66,6 +52,7 @@ class Evidence(_Model):
     modality: Modality
     location: Location = Location()
     bbox: BoundingBox | None = None
+    span: Span | None = None
     extraction_method: str = Field(min_length=1)
     content_hash: str
 
