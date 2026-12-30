@@ -8,8 +8,12 @@ import re
 
 from substantiate.domain.enums import Modality
 from substantiate.ingestion.elements import Element, TableCell, render_table
-from substantiate.ingestion.html_parser import parse_html
+from substantiate.ingestion.html_parser import decode_html, parse_html
 from substantiate.ingestion.parsers.base import ParseError
+from substantiate.ingestion.parsers.filing import (
+    has_inline_xbrl,
+    inline_xbrl_fact_elements,
+)
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 _FENCE = re.compile(r"^\s*(```|~~~)")
@@ -23,7 +27,11 @@ class TextParser:
     def parse(self, data: bytes, filename: str) -> list[Element]:
         name = filename.lower()
         if name.endswith((".html", ".htm")):
-            return parse_html(data)
+            elements = parse_html(data)
+            markup = decode_html(data, None)
+            if has_inline_xbrl(markup):
+                elements.extend(inline_xbrl_fact_elements(markup))
+            return elements
         text = _decode(data)
         if name.endswith(".md"):
             return parse_markdown(text)

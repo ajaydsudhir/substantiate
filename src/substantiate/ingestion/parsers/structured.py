@@ -19,6 +19,7 @@ from defusedxml import ElementTree as SafeElementTree
 from substantiate.domain.enums import Modality
 from substantiate.ingestion.elements import Element
 from substantiate.ingestion.parsers.base import ParseError
+from substantiate.ingestion.parsers.filing import is_xbrl_instance, xbrl_fact_elements
 
 # A structure with more scalar values than this is refused rather than read in full.
 MAX_ELEMENTS = 100_000
@@ -118,6 +119,8 @@ def _xml_elements(text: str) -> list[Element]:
         root = SafeElementTree.fromstring(text, forbid_dtd=True)
     except (ET.ParseError, DefusedXmlException) as error:
         raise ParseError("not valid or not allowed XML") from error
+    if is_xbrl_instance(root):
+        return xbrl_fact_elements(root)
     elements: list[Element] = []
     _walk_xml(root, f"/{_local(root.tag)}", elements)
     return elements
