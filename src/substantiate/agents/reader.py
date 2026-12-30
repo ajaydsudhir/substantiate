@@ -13,7 +13,7 @@ from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from substantiate.domain.budget import Budget
+from substantiate.domain.budget import Budget, BudgetExceeded
 from substantiate.domain.spans import CharSpan
 from substantiate.llm.guards import neutralise
 from substantiate.llm.types import LLMClient, LLMError, Tier
@@ -22,6 +22,10 @@ from substantiate.verification.quote import check_quote
 MAX_QUOTES: Final = 8
 MAX_QUOTE_CHARS: Final = 500
 WINDOW_TAG: Final = "source-window"
+# Overlap of one maximum quote: a quote cut at a boundary is whole in the next window.
+WINDOW_CHARS: Final = 6000
+OVERLAP_CHARS: Final = MAX_QUOTE_CHARS
+MAX_WINDOWS: Final = 200
 
 PROMPT: Final = """You read one window of a source and quote the passages that
 answer the question.
@@ -106,3 +110,63 @@ def read_window(
             continue
         accepted.append(ReadQuote(text=quote, span=span))
     return ReadResult(tuple(accepted), tuple(rejected), proposal.budget)
+
+
+@dataclass(frozen=True)
+class SourceReadResult:
+    quotes: tuple[ReadQuote, ...]  # spans are offsets in the whole source
+    rejected: tuple[str, ...]
+    windows_read: int
+    windows_total: int
+    budget: Budget
+
+
+def window_starts(length: int) -> list[int]:
+    """Start offsets covering `length` characters; each window overlaps the last."""
+    step = WINDOW_CHARS - OVERLAP_CHARS
+    return list(range(0, max(length - OVERLAP_CHARS, 1), step))
+
+
+def read_source(
+    question: str,
+    source_text: str,
+    *,
+    client: LLMClient,
+    budget: Budget,
+    max_windows: int = MAX_WINDOWS,
+) -> SourceReadResult:
+    """Read a source window by window: to the end, to a limit, or until the budget ends.
+
+    Each window is one reader call, charged to `budget`. When the budget is spent, the
+    run keeps what it has and records a gap.
+    """
+    starts = window_starts(len(source_text))
+    quotes: dict[tuple[int, int], ReadQuote] = {}
+    rejected: list[str] = []
+    read = 0
+    for start in starts[:max_windows]:
+        window = source_text[start : start + WINDOW_CHARS]
+        try:
+            result = read_window(question, window, client=client, budget=budget)
+        except BudgetExceeded as error:
+            rejected.append(f"budget reached after {read} of {len(starts)} windows")
+            return SourceReadResult(
+                tuple(quotes.values()),
+                tuple(rejected),
+                read,
+                len(starts),
+                error.budget or budget,
+            )
+        budget = result.budget
+        read += 1
+        for quote in result.quotes:
+            span = CharSpan(start=quote.span.start + start, end=quote.span.end + start)
+            quotes.setdefault((span.start, span.end), ReadQuote(quote.text, span))
+        rejected.extend(result.rejected)
+    if len(starts) > max_windows:
+        rejected.append(
+            f"{len(starts) - max_windows} windows not read (limit {max_windows})"
+        )
+    return SourceReadResult(
+        tuple(quotes.values()), tuple(rejected), read, len(starts), budget
+    )

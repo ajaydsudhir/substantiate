@@ -3,8 +3,15 @@
 from decimal import Decimal
 from typing import Any
 
-from substantiate.agents.reader import QuoteSet, read_window
-from substantiate.domain.budget import Budget, Limits, Usage
+from substantiate.agents.reader import (
+    OVERLAP_CHARS,
+    WINDOW_CHARS,
+    QuoteSet,
+    read_source,
+    read_window,
+    window_starts,
+)
+from substantiate.domain.budget import Budget, BudgetExceeded, Limits, Usage
 from substantiate.llm.types import LLMError, LLMResult
 
 WINDOW = "Revenue grew 12% in 2025.\nNet income was flat."
@@ -111,3 +118,84 @@ def test_blank_window_makes_no_call() -> None:
 
     assert result.quotes == ()
     assert client.prompts == []
+
+
+class MarkerClient:
+    """Quotes every marker that appears in the window it is shown; counts its calls."""
+
+    def __init__(self, markers: list[str], *, stop_after: int | None = None) -> None:
+        self.markers = markers
+        self.stop_after = stop_after
+        self.calls = 0
+
+    def generate(
+        self,
+        *,
+        prompt: str,
+        schema: type,
+        tier: Any,
+        budget: Budget,
+        images: Any = (),
+        allowed_providers: Any = None,
+    ) -> LLMResult[Any]:
+        self.calls += 1
+        if self.stop_after is not None and self.calls > self.stop_after:
+            raise BudgetExceeded("tokens", 1, 0, budget=budget)
+        found = [m for m in self.markers if m in prompt]
+        output = QuoteSet.model_validate({"quotes": [{"text": m} for m in found]})
+        return LLMResult(output=output, model="fake", usage=Usage(), budget=budget)
+
+
+def _pages(count: int) -> str:
+    # 300 pages of about 3000 characters each, with three markers far apart.
+    pages = [f"Page {n}. " + "filler text. " * 250 for n in range(1, count + 1)]
+    pages[49] += " MARK-ONE states the cap."
+    pages[149] += " MARK-TWO states the floor."
+    pages[249] += " MARK-THREE states the date."
+    return "\n".join(pages)
+
+
+def test_long_source_is_read_in_overlapping_windows_with_source_offsets() -> None:
+    source = _pages(300)
+    markers = [
+        "MARK-ONE states the cap.",
+        "MARK-TWO states the floor.",
+        "MARK-THREE states the date.",
+    ]
+    client = MarkerClient(markers)
+
+    result = read_source(
+        "What are the limits?", source, client=client, budget=_budget()
+    )
+
+    assert result.windows_read == result.windows_total == client.calls
+    assert result.windows_total == len(window_starts(len(source)))
+    assert sorted(q.text for q in result.quotes) == sorted(markers)
+    for quote in result.quotes:
+        assert source[quote.span.start : quote.span.end] == quote.text
+    assert result.rejected == ()
+
+
+def test_budget_stop_keeps_quotes_found_so_far_and_records_a_gap() -> None:
+    source = _pages(300)
+    client = MarkerClient(["MARK-ONE states the cap."], stop_after=5)
+
+    result = read_source("q", source, client=client, budget=_budget())
+
+    assert result.windows_read == 5
+    assert result.windows_total > 5
+    assert result.rejected == (
+        f"budget reached after 5 of {result.windows_total} windows",
+    )
+
+
+def test_window_starts_cover_the_text_and_overlap() -> None:
+    assert window_starts(0) == [0]
+    assert window_starts(6000) == [0]
+    starts = window_starts(20_000)
+    assert starts[0] == 0
+    assert all(
+        b - a == WINDOW_CHARS - OVERLAP_CHARS
+        for a, b in zip(starts, starts[1:], strict=False)
+    )
+    assert starts[-1] + WINDOW_CHARS >= 20_000
