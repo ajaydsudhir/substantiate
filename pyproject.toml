@@ -9,7 +9,10 @@ authors = [
     { name = "Ajay D. Sudhir", email = "ajaydsudhir@gmail.com" }
 ]
 requires-python = ">=3.14.10"
-dependencies = []
+dependencies = [
+    "python-docx>=1.2.0",
+    "python-pptx>=1.0.2",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.14,<0.14.0"]

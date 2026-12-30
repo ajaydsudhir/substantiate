@@ -4933,6 +4933,10 @@ name = "substantiate"
 version = "0.1.0"
 source = { editable = "." }
 default-groups = ["app", "dev"]
+dependencies = [
+    { name = "python-docx" },
+    { name = "python-pptx" },
+]
 
 [package.dev-dependencies]
 app = [
@@ -4980,6 +4984,10 @@ ml = [
 ]
 
 [package.metadata]
+requires-dist = [
+    { name = "python-docx", specifier = ">=1.2.0" },
+    { name = "python-pptx", specifier = ">=1.0.2" },
+]
 
 [package.metadata.requires-dev]
 app = [
