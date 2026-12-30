@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "metrics": {
+    "citation_pass_rate": {"direction": "min", "limit": null},
+    "unsupported_claim_rate": {"direction": "max", "limit": null},
+    "quote_check_failure_rate": {"direction": "max", "limit": null},
+    "cost_per_question_usd": {"direction": "max", "limit": null},
+    "latency_p95_seconds": {"direction": "max", "limit": null}
+  }
+}
