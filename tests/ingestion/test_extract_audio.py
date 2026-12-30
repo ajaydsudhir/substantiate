@@ -48,6 +48,8 @@ def test_ffmpeg_extracts_a_wav_track_from_a_generated_video() -> None:
             "libx264",
             "-c:a",
             "aac",
+            "-movflags",
+            "frag_keyframe+empty_moov",
             "-f",
             "mp4",
             "pipe:1",
