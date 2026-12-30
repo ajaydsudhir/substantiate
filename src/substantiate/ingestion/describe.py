@@ -32,6 +32,14 @@ PROMPT = (
     "with any numbers exactly as printed. If the image is unreadable, say so."
 )
 _VISION_PREFIX = "vision:"
+OCR_PROMPT_VERSION = "image-ocr-v1"
+OCR_PROMPT = (
+    "Transcribe all text that is readable in the image, exactly as printed, keeping "
+    "line breaks. Do not describe the image. If there is no text, return an empty "
+    "string."
+)
+_OCR_PREFIX = "vision-ocr:"
+NO_TEXT = "No readable text in the image."
 
 
 class FigureDescription(BaseModel):
@@ -39,6 +47,12 @@ class FigureDescription(BaseModel):
 
     kind: Literal["chart", "table", "diagram", "photo", "other"]
     description: str = Field(min_length=1, max_length=1200)
+
+
+class ImageText(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(default="", max_length=8000)
 
 
 def _modality(kind: str) -> Modality:
@@ -50,10 +64,14 @@ def _modality(kind: str) -> Modality:
 
 
 def _stored_description(session: Session, figure_id: UUID) -> Evidence | None:
+    return _stored_child(session, figure_id, _VISION_PREFIX)
+
+
+def _stored_child(session: Session, parent_id: UUID, prefix: str) -> Evidence | None:
     row = session.scalars(
         select(EvidenceRow).where(
-            EvidenceRow.parent_element_id == figure_id,
-            EvidenceRow.extraction_method.startswith(_VISION_PREFIX),
+            EvidenceRow.parent_element_id == parent_id,
+            EvidenceRow.extraction_method.startswith(prefix),
         )
     ).first()
     if row is None:
@@ -101,6 +119,51 @@ def describe_figure(
         bbox=figure.bbox,
         extraction_method=f"{_VISION_PREFIX}{result.model}:{PROMPT_VERSION}",
         content_hash=content_hash(description.description),
+    )
+    stored, _ = EvidenceRepository(session).get_or_add(child)
+    session.flush()
+    return stored
+
+
+def read_image_text(
+    session: Session,
+    *,
+    image_id: UUID,
+    image_bytes: bytes,
+    client: LLMClient,
+    budget: Budget,
+) -> Evidence:
+    """Return the stored OCR text of an image, creating it if absent.
+
+    An image with no text stores NO_TEXT, so the call is not repeated. Budget and
+    malformed-output errors behave as in describe_figure.
+    """
+    cached = _stored_child(session, image_id, _OCR_PREFIX)
+    if cached is not None:
+        return cached
+
+    image = EvidenceRepository(session).get(image_id)
+    if image is None:
+        raise LookupError(f"no evidence row with id {image_id}")
+
+    result = client.generate(
+        prompt=OCR_PROMPT,
+        schema=ImageText,
+        tier=Tier.VISION,
+        budget=budget,
+        images=(image_bytes,),
+    )
+    text = result.output.text.strip() or NO_TEXT
+    child = Evidence(
+        id=uuid4(),
+        source_id=image.source_id,
+        parent_element_id=image.id,
+        content=text,
+        modality=Modality.TEXT,
+        location=image.location,
+        bbox=image.bbox,
+        extraction_method=f"{_OCR_PREFIX}{result.model}:{OCR_PROMPT_VERSION}",
+        content_hash=content_hash(text),
     )
     stored, _ = EvidenceRepository(session).get_or_add(child)
     session.flush()
