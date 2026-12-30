@@ -702,6 +702,35 @@
         "type": "object"
       },
       "JsonValue": {},
+      "KeyStatusOut": {
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "variable": {
+            "title": "Variable",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variable",
+          "configured"
+        ],
+        "title": "KeyStatusOut",
+        "type": "object"
+      },
       "LocationOut": {
         "additionalProperties": false,
         "properties": {
@@ -1150,6 +1179,30 @@
           "credibility_rationale"
         ],
         "title": "SourceOut",
+        "type": "object"
+      },
+      "SourceStatusOut": {
+        "properties": {
+          "add_ons": {
+            "items": {
+              "$ref": "#/components/schemas/KeyStatusOut"
+            },
+            "title": "Add Ons",
+            "type": "array"
+          },
+          "base": {
+            "items": {
+              "$ref": "#/components/schemas/KeyStatusOut"
+            },
+            "title": "Base",
+            "type": "array"
+          }
+        },
+        "required": [
+          "base",
+          "add_ons"
+        ],
+        "title": "SourceStatusOut",
         "type": "object"
       },
       "TraceEventOut": {
@@ -2074,6 +2127,55 @@
         "summary": "Ask",
         "tags": [
           "investigations"
+        ]
+      }
+    },
+    "/v1/sources/status": {
+      "get": {
+        "operationId": "sources_status_v1_sources_status_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sources Status",
+        "tags": [
+          "sources"
         ]
       }
     }

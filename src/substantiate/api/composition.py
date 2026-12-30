@@ -71,6 +71,7 @@ from substantiate.retrieval.providers.registry import ProviderEntry, ProviderReg
 from substantiate.retrieval.providers.semantic_scholar import SemanticScholarProvider
 from substantiate.retrieval.providers.tavily import TavilyProvider
 from substantiate.settings import Settings
+from substantiate.sources.registry import configured_variables
 from substantiate.storage.engine import make_engine
 from substantiate.storage.orm import EMBEDDING_DIMENSION, EvidenceRow, SourceRow
 from substantiate.storage.repositories import EvidenceRepository
@@ -558,6 +559,7 @@ def production_app() -> FastAPI:
         engine,
         runner=build_run_investigation(settings, engine),
         key_check=build_key_check(settings),
+        configured_keys=configured_variables(settings),
         page_store=PageStore(settings.page_store_dir),
         api_keys=keys,
         cors_origins=settings.origin_list(),

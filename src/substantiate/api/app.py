@@ -31,6 +31,7 @@ from substantiate.api.security import (
 )
 from substantiate.api.service import InvestigationService, RunInvestigation
 from substantiate.api.sessions import router as sessions_router
+from substantiate.api.sources import router as sources_router
 from substantiate.api.tracing import RequestIdMiddleware
 from substantiate.ingestion.page_store import PageStore
 from substantiate.logging_setup import configure_logging
@@ -89,6 +90,7 @@ def create_app(
     store: ReadStore | None = None,
     replay: ReplayStore | None = None,
     key_check: KeyCheck | None = None,
+    configured_keys: frozenset[str] = frozenset(),
 ) -> FastAPI:
     """Without an engine, routes that need the database answer 503. `store` defaults to
     the SQL store on `engine`. With `replay`, the app serves recorded investigations
@@ -125,6 +127,8 @@ def create_app(
     app.state.cost_cap_usd = investigation_cost_cap_usd
     app.state.kill_switch = kill_switch
     app.state.key_check = key_check
+    # Variable names with a value on the server (never the values); see api/sources.py.
+    app.state.configured_keys = frozenset(configured_keys)
     app.state.rate_limiter = (
         RateLimiter(limit=rate_limit_per_minute)
         if rate_limit_per_minute is not None
@@ -159,6 +163,7 @@ def create_app(
     app.include_router(investigations_router, prefix=API_PREFIX, dependencies=guarded)
     app.include_router(reading_router, prefix=API_PREFIX, dependencies=guarded)
     app.include_router(export_router, prefix=API_PREFIX, dependencies=guarded)
+    app.include_router(sources_router, prefix=API_PREFIX, dependencies=guarded)
     app.add_middleware(FrontendHeaders)
     # Static files only: no page holds a secret, and every data call carries X-API-Key.
     app.mount("/app", StaticFiles(directory=WEB_DIR, html=True), name="web")
