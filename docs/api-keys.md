@@ -16,7 +16,7 @@ Three kinds of source access exist:
 
 Rules:
 
-- Base keys are checked before any model call. A missing base key stops the run and names the variable.
+- Base keys are checked before a question starts. A missing base key refuses the question with `422` and names the variable. No run starts and nothing is charged.
 - An add-on key never changes answer status rules. It only adds sources.
 - Keys sent from the UI stay in the browser session. Keys in `.env` are server-side defaults.
 - Set a monthly spend limit on every paid account first.

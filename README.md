@@ -75,7 +75,7 @@ Substantiate uses three kinds of access. Full instructions for getting each key:
 
 Domains with add-on keys: finance, healthcare, law, government statistics, environment, sports, patents, datasets, code (rate limits), scholarly (rate limits and full text), web (alternatives). The full list is in `docs/api-keys.md`.
 
-Keys can also be entered in the frontend under **Settings → Provider keys**. They are sent with each run, stay in the browser session, and are never stored, logged or exported by the server.
+Keys can also be entered in the frontend under **Settings → Provider keys**. They are sent with each run, stay in the browser session, and are never stored, logged or exported by the server. **Settings → Key status** shows which base keys are set (in the tab or on the server) and which add-on sources are on. It shows names and on/off only, never values.
 
 ## Configuration and limits
 
@@ -107,7 +107,7 @@ With `just api` running:
 |---|---|---|
 | Liveness | `curl -s http://127.0.0.1:8000/v1/health` | `{"status":"ok"}` |
 | Auth gate | `curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/v1/sessions` | `401` |
-| Missing base key | Ask a question with no provider key | Status `failed`; failure names the variable |
+| Missing base key | Ask a question with no provider key | `422`; the detail names the missing variable; no run starts |
 | Smoke tests | `SMOKE_BASE_URL=http://127.0.0.1:8000 uv run pytest tests/smoke -m smoke` | 4 passed, 1 skipped |
 
 With `just replay` running, create a session and ask the recorded question. Expected: `answered`, status `outdated`, confidence `medium`.
