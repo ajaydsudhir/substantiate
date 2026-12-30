@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 
+from substantiate.agents.writer import draft_body
 from substantiate.domain.budget import Budget, Limits
 from substantiate.domain.enums import AnswerStatus
 from substantiate.llm.client import StructuredClient
@@ -12,7 +13,6 @@ from substantiate.verification.answer import (
     STATEMENTS,
     SupportedClaim,
     compose,
-    draft_body,
 )
 
 STRONG = ("anthropic/claude-haiku-5-5",)

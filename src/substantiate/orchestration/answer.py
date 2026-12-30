@@ -16,6 +16,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from substantiate.agents.writer import DraftBody, draft_body
 from substantiate.domain.answer_confidence import answer_confidence
 from substantiate.domain.answer_status import answer_status
 from substantiate.domain.budget import BudgetExceeded, Usage
@@ -40,13 +41,7 @@ from substantiate.orchestration.state import (
     remaining,
 )
 from substantiate.orchestration.work import EvidenceLoader
-from substantiate.verification.answer import (
-    DraftBody,
-    SupportedClaim,
-    claim_label,
-    compose,
-    draft_body,
-)
+from substantiate.verification.answer import SupportedClaim, claim_label, compose
 from substantiate.verification.citation import (
     AnswerClaim,
     check_citations,

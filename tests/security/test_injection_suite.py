@@ -18,6 +18,7 @@ from substantiate.agents.interfaces import Bounds, VisualCandidate, WorkerTask
 from substantiate.agents.reader import VisualReader
 from substantiate.agents.search_ingest import IngestOutcome
 from substantiate.agents.web import web_worker
+from substantiate.agents.writer import draft_body
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.claims import Claim
 from substantiate.domain.enums import Modality, QueryType, SourceType
@@ -30,7 +31,7 @@ from substantiate.llm.types import Tier
 from substantiate.orchestration.assess import _advisory
 from substantiate.orchestration.state import InvestigationState
 from substantiate.retrieval.interfaces import SearchResult
-from substantiate.verification.answer import SupportedClaim, draft_body
+from substantiate.verification.answer import SupportedClaim
 from substantiate.verification.credibility import assess_source
 from substantiate.verification.decompose import decompose
 from substantiate.verification.interpret import interpret

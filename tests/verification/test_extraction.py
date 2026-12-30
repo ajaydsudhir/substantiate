@@ -2,6 +2,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
+from substantiate.agents.writer import MAX_PASSAGES, CandidateSet
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.claims import Claim
 from substantiate.domain.enums import (
@@ -13,8 +14,6 @@ from substantiate.domain.enums import (
 from substantiate.domain.evidence import Evidence, content_hash
 from substantiate.llm.types import LLMError, LLMResult, MalformedOutputError
 from substantiate.verification.extraction import (
-    MAX_PASSAGES,
-    CandidateSet,
     Extraction,
     candidate_status,
     extract_claims,
