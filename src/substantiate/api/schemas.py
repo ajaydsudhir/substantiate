@@ -359,6 +359,8 @@ class CitedEvidenceOut(_Out):
     origin: str
     source_type: str
     credibility_tier: str | None
+    # Why the tier was given (tiering rule or the model's rationale), shown on the card.
+    credibility_rationale: str | None
     published_on: date | None
     relationship_type: str
     verification_status: str
@@ -375,6 +377,7 @@ class CitedEvidenceOut(_Out):
             origin=view.source.origin,
             source_type=view.source.source_type,
             credibility_tier=view.source.credibility_tier,
+            credibility_rationale=view.source.credibility_rationale,
             published_on=view.source.published_on,
             relationship_type=relationship.relationship_type.value,
             verification_status=relationship.verification_status.value,

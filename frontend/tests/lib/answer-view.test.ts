@@ -15,6 +15,7 @@ const claim = (id: string, text: string, status = "supported"): AnswerClaim => (
       origin: id === "b" ? "https://arxiv.org/abs/2" : "https://example.org/a",
       source_type: "preprint",
       credibility_tier: "secondary",
+      credibility_rationale: null,
       published_on: null,
       relationship_type: "supports",
       verification_status: "supported",

@@ -9,6 +9,7 @@ function cited(evidenceId: string, origin: string, display: string): CitedEviden
     origin,
     source_type: "preprint",
     credibility_tier: "primary",
+    credibility_rationale: null,
     published_on: null,
     relationship_type: "supports",
     verification_status: "supported",

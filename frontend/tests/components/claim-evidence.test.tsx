@@ -11,6 +11,7 @@ function cited(id: string, relationship_type: string, origin: string): CitedEvid
     origin,
     source_type: "preprint",
     credibility_tier: "primary",
+    credibility_rationale: null,
     published_on: null,
     relationship_type,
     verification_status: "supported",

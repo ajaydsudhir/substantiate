@@ -1,5 +1,5 @@
 import type { AnswerClaim } from "../../api/types";
-import { RELATIONSHIP_LABEL } from "../../copy/strings";
+import { RELATIONSHIP_LABEL, TIER_LABEL } from "../../copy/strings";
 import { citedSourceText } from "../../lib/citation";
 import { conflictOf, relationCounts } from "../../lib/evidence";
 import { safeHref } from "../../lib/safe-link";
@@ -44,8 +44,12 @@ export function ClaimEvidenceCard({
               >
                 <p className="text-meta text-fg-subtle">
                   {item.display}
-                  {item.credibility_tier ? ` · ${item.credibility_tier}` : ""}
+                  {` · ${TIER_LABEL[item.credibility_tier ?? "unrated"] ?? "Source not rated"}`}
+                  {item.published_on ? ` · ${item.published_on}` : ""}
                 </p>
+                {item.credibility_rationale ? (
+                  <p className="text-dense text-fg-subtle">{item.credibility_rationale}</p>
+                ) : null}
                 <blockquote className="mt-1 border-l-2 border-border-strong pl-3 text-ui text-fg">
                   {item.excerpt}
                 </blockquote>

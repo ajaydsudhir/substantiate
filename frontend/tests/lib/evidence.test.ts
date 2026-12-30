@@ -11,6 +11,7 @@ function cited(id: string, relationship_type: string): CitedEvidence {
     origin: "https://example.org/paper",
     source_type: "preprint",
     credibility_tier: "primary",
+    credibility_rationale: null,
     published_on: "2020-01-02T00:00:00Z",
     relationship_type,
     verification_status: "supported",

@@ -44,6 +44,7 @@ export const CitedEvidenceSchema = z.object({
   origin: text,
   source_type: text,
   credibility_tier: nullableText,
+  credibility_rationale: nullableText,
   published_on: nullableText,
   relationship_type: text,
   verification_status: text,

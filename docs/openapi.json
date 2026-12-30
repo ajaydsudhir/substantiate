@@ -214,6 +214,17 @@
         "additionalProperties": false,
         "description": "One supporting passage a claim cites, with the verdict that cites it.",
         "properties": {
+          "credibility_rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credibility Rationale"
+          },
           "credibility_tier": {
             "anyOf": [
               {
@@ -278,6 +289,7 @@
           "origin",
           "source_type",
           "credibility_tier",
+          "credibility_rationale",
           "published_on",
           "relationship_type",
           "verification_status",

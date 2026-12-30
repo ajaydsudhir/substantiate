@@ -30,6 +30,7 @@ export interface CitedEvidence {
   origin: string;
   source_type: string;
   credibility_tier: string | null;
+  credibility_rationale: string | null;
   published_on: string | null;
   relationship_type: string;
   verification_status: string;
