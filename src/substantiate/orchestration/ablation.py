@@ -11,6 +11,10 @@ caused by that part alone:
 - without the sufficiency rule: one round of search, then the answer. No refresh
   and no contradiction investigation.
 - without the contradiction node: the B5 wiring (investigate_contradictions=False).
+- without the scout: every text route is off; the visual reader still runs.
+
+Roles not removable: the Writer (it drafts the answer) and the citation check
+(deterministic, always on). The orchestrator is the graph itself.
 
 Names are the labels used in results files and in the report.
 """
@@ -55,6 +59,8 @@ CONFIGURATIONS: tuple[Ablation, ...] = (
     Ablation("no-web", workers=ALL_WORKERS - {"web"}),
     Ablation("no-scholarly", workers=ALL_WORKERS - {"scholarly"}),
     Ablation("no-multimodal", workers=ALL_WORKERS - {VISUAL_ROUTE}),
+    # Scout role removed: text search off, the visual reader still runs.
+    Ablation("no-scout", workers=frozenset({VISUAL_ROUTE})),
     Ablation("no-verifier", verifier=False),
     Ablation("no-sufficiency", sufficiency=False),
     Ablation("no-contradiction", contradiction=False),

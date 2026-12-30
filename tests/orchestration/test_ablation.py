@@ -261,10 +261,25 @@ def test_without_contradiction_node_investigate_is_not_wired(two_sources) -> Non
     assert "investigate" in full_graph.get_graph().nodes
 
 
+def test_without_scout_no_text_route_runs_and_the_visual_reader_does(
+    two_sources,
+) -> None:
+    workers, load = two_sources
+    config = next(c for c in ab.CONFIGURATIONS if c.name == "no-scout")
+
+    graph, _ = run(config, workers, load, FakeClient())
+
+    assert workers["scout"].route("web").calls == 0
+    assert workers["scout"].route("scholarly").calls == 0
+    nodes = set(graph.get_graph().nodes)
+    assert "scout" not in nodes
+    assert "reader" in nodes
+
+
 def test_ablation_names_are_unique_and_lookup_works() -> None:
     names = [c.name for c in ab.CONFIGURATIONS]
 
-    assert len(names) == len(set(names)) == 7
+    assert len(names) == len(set(names)) == 8
     assert ab.by_name("no-verifier").verifier is False
     with pytest.raises(KeyError):
         ab.by_name("no-such-thing")
