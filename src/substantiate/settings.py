@@ -77,6 +77,11 @@ class Settings(BaseSettings):
     # Spending limits for one investigation. The gateway stops the run at the cap.
     investigation_cost_cap_usd: Decimal = Field(default=Decimal("0.50"), gt=0)
     investigation_iterations: int = Field(default=3, ge=1)
+    # Odds multipliers per source tier in ranking; 1.0 is neutral (retrieval/fusion.py).
+    tier_weight_primary: float = Field(default=1.0, gt=0)
+    tier_weight_secondary: float = Field(default=0.8, gt=0)
+    tier_weight_tertiary: float = Field(default=0.6, gt=0)
+    tier_weight_unrated: float = Field(default=0.5, gt=0)
     # Cap for a question in low-cost mode (the UI toggle). Never above the normal cap.
     low_cost_cap_usd: Decimal = Field(default=Decimal("0.10"), gt=0)
     # Search requests one run's reviewer may make after a pause (ADR 0018). When the

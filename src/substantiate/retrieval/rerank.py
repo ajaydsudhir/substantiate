@@ -7,11 +7,14 @@ the model and needs the optional `ml` group (sentence-transformers, PyTorch).
 """
 
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Protocol
+from uuid import UUID
 
 import structlog
 
+from substantiate.domain.enums import SourceTier
+from substantiate.retrieval.fusion import TierWeights, tier_adjusted_logit
 from substantiate.retrieval.interfaces import Hit
 
 RERANKER_MODEL = "BAAI/bge-reranker-v2-m3"
@@ -28,8 +31,16 @@ class PairScorer(Protocol):
 class ScoringReranker:
     name = "cross-encoder"
 
-    def __init__(self, scorer: PairScorer) -> None:
+    def __init__(
+        self,
+        scorer: PairScorer,
+        *,
+        tier_of: Callable[[UUID], SourceTier] | None = None,
+        weights: TierWeights | None = None,
+    ) -> None:
         self._scorer = scorer
+        self._tier_of = tier_of
+        self._weights = weights or TierWeights()
 
     def rerank(self, query: str, candidates: Sequence[Hit], k: int) -> list[Hit]:
         if k < 1:
@@ -45,15 +56,21 @@ class ScoringReranker:
                 f"scorer returned {len(scores)} scores for {len(candidates)} pairs"
             )
         log.info("rerank_done", pairs=len(pairs), seconds=round(seconds, 3))
-        ranked = sorted(
-            zip(candidates, scores, strict=True),
-            key=lambda pair: pair[1],
-            reverse=True,
-        )
+        adjusted = [
+            (candidate, self._ranking_logit(candidate.evidence_id, logit))
+            for candidate, logit in zip(candidates, scores, strict=True)
+        ]
+        adjusted.sort(key=lambda pair: pair[1], reverse=True)
         return [
             Hit(evidence_id=candidate.evidence_id, content=candidate.content, score=s)
-            for candidate, s in ranked[:k]
+            for candidate, s in adjusted[:k]
         ]
+
+    def _ranking_logit(self, evidence_id: UUID, logit: float) -> float:
+        # Without a tier lookup the order is the scorer's, as before.
+        if self._tier_of is None:
+            return logit
+        return tier_adjusted_logit(logit, self._tier_of(evidence_id), self._weights)
 
 
 class CrossEncoderScorer:
