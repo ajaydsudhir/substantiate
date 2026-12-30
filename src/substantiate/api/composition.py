@@ -218,7 +218,8 @@ def _workers(
         limit=WEB_IMAGE_LIMIT,
     )
     live_web = web_worker(search=search, ingest=ingest, bounds=bounds)
-    stored = _StoredHybrid(engine, embedder, _lazy_reranker())
+    reranker = _lazy_reranker() if settings.reranker_enabled else None
+    stored = _StoredHybrid(engine, embedder, reranker)
     return {
         "web": KnowledgeFirstWorker(
             retriever=stored,

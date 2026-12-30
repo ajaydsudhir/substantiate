@@ -66,3 +66,14 @@ def test_low_cost_cap_defaults_to_ten_cents() -> None:
     )
 
     assert settings.low_cost_cap_usd == Decimal("0.10")
+
+
+def test_reranker_is_on_by_default_and_can_be_turned_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost/substantiate")
+    monkeypatch.delenv("RERANKER_ENABLED", raising=False)
+    assert Settings(_env_file=None).reranker_enabled is True
+
+    monkeypatch.setenv("RERANKER_ENABLED", "false")
+    assert Settings(_env_file=None).reranker_enabled is False

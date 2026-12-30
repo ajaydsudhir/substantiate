@@ -15,9 +15,9 @@ typecheck:
 test: web-build
     uv run pytest --ignore=tests/smoke
 
-# Start local Postgres (see compose.yaml)
+# Start local Postgres only (see compose.yaml). MLflow is optional: `docker compose --profile mlflow up -d`
 up:
-    docker compose up -d
+    docker compose up -d postgres
 
 # Stop local services
 down:

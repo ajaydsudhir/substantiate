@@ -62,8 +62,11 @@ flowchart TD
 ```bash
 git clone https://github.com/ajaydsudhir/substantiate.git
 cd substantiate
-uv sync                       # app and dev groups; the ml group (torch) is not installed
+uv sync                       # app and dev groups
+uv sync --group ml            # required for live questions: torch, sentence-transformers, docling (large)
 ```
+
+Replay mode (step 5) needs only `uv sync`. Live questions need the `ml` group: without it the embedding model cannot load, and every knowledge-base and scholarly worker fails with `ModuleNotFoundError`.
 
 ### 2. Configure `.env`
 
@@ -85,7 +88,7 @@ The API refuses to start without `API_KEYS`.
 ### 3. Start Postgres and migrate
 
 ```bash
-just up                       # Postgres (pgvector) and the mlflow database, in Docker
+just up                       # Postgres (pgvector), in Docker. MLflow is optional (see Low-memory runs)
 just migrate                  # apply database migrations
 ```
 
@@ -106,6 +109,24 @@ just replay                   # http://127.0.0.1:8001/app/
 ```
 
 Use the recorded question: *Do dense retrievers beat BM25 zero-shot on new, out-of-domain retrieval datasets without tuning?*
+
+### Low-memory runs
+
+Peak resident memory of the Python process, measured on this Linux machine (CPU only):
+
+| Mode | Peak RAM |
+|---|---|
+| `just replay` (no torch, no database) | about 0.45 GB |
+| `just api`, first live question, default settings | about 4.0 GB |
+| `just api` with `RERANKER_ENABLED=false` in `.env` | about 2.3 GB |
+
+The live figure is the Qwen3 embedder (about 2.3 GB with torch) plus the bge reranker (about 1.7 GB, loaded on the first question that searches stored evidence). Set `RERANKER_ENABLED=false` to drop the reranker. Retrieval then ranks by the fused BM25 and dense order, so answers may change. Docling PDF ingestion is the heaviest path and was not measured.
+
+To keep the machine responsive:
+
+- `just up` starts Postgres only. MLflow (evaluation tracking, not used by the app) starts with `docker compose --profile mlflow up -d`.
+- Close other large applications and browser tabs before a live question.
+- Use `just replay` when you only need to see the app.
 
 ### Keys and spending
 

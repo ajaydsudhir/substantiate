@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     page_store_dir: Path = Path("data/pages")
     # Embeddings for ingested pages: "cpu" on demo hosts, "cuda" on the dev GPU.
     embedding_device: str = "cpu"
+    # Cross-encoder reranker, loaded on CPU at the first stored-evidence lookup. It adds
+    # about 1.7 GB of RAM. False skips it; retrieval then keeps the fused order.
+    reranker_enabled: bool = True
     # Spending limits for one investigation. The gateway stops the run at the cap.
     investigation_cost_cap_usd: Decimal = Field(default=Decimal("0.50"), gt=0)
     investigation_iterations: int = Field(default=3, ge=1)

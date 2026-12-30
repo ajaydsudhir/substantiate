@@ -16,7 +16,10 @@ services:
       timeout: 5s
       retries: 10
 
+  # Experiment tracking for evaluation runs only; the app does not use it. Off by default
+  # to save RAM. Start with: docker compose --profile mlflow up -d
   mlflow:
+    profiles: ["mlflow"]
     build: ./docker/mlflow
     command:
       - mlflow
