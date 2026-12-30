@@ -24,6 +24,33 @@ class Settings(BaseSettings):
     # Optional Semantic Scholar key. Without it the public pool is shared and may
     # refuse calls (429); a refused call is reported as a gap, the others still answer.
     semantic_scholar_api_key: SecretStr | None = None
+    # Add-on keys (docs/api-keys.md). Each one unlocks the sources of one domain.
+    # A source whose key is missing is skipped for the run and listed in the trace.
+    # Contact strings are identifiers sent in requests, not secrets.
+    sec_user_agent: str = ""  # SEC EDGAR requires "Name email"; no key is issued
+    unpaywall_email: str = ""  # Unpaywall lookups need a contact email
+    ncbi_api_key: SecretStr | None = None  # PubMed: higher rate limit
+    core_api_key: SecretStr | None = None  # CORE open-access full text
+    fred_api_key: SecretStr | None = None  # finance: macro series
+    alpha_vantage_api_key: SecretStr | None = None  # finance: market data
+    polygon_api_key: SecretStr | None = None  # finance: market data
+    fmp_api_key: SecretStr | None = None  # finance: fundamentals
+    courtlistener_token: SecretStr | None = None  # law: US case law
+    govinfo_api_key: SecretStr | None = None  # law: US statutes and regulations
+    census_api_key: SecretStr | None = None  # government statistics
+    bls_api_key: SecretStr | None = None  # labour statistics
+    noaa_cdo_token: SecretStr | None = None  # environment and climate
+    football_data_api_key: SecretStr | None = None  # sports
+    openfda_api_key: SecretStr | None = None  # healthcare: higher openFDA limit
+    epo_consumer_key: SecretStr | None = None  # patents (EPO OPS)
+    epo_consumer_secret: SecretStr | None = None  # patents (EPO OPS)
+    patentsview_api_key: SecretStr | None = None  # patents (verify issuance)
+    hf_token: SecretStr | None = None  # gated Hugging Face datasets
+    kaggle_username: str = ""  # datasets
+    kaggle_key: SecretStr | None = None  # datasets
+    zenodo_token: SecretStr | None = None  # research datasets
+    brave_api_key: SecretStr | None = None  # second web search provider
+    exa_api_key: SecretStr | None = None  # third web search provider
     # Where page images and figure crops are stored; the API serves them from here.
     page_store_dir: Path = Path("data/pages")
     # Embeddings for ingested pages: "cpu" on demo hosts, "cuda" on the dev GPU.
