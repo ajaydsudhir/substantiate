@@ -1,6 +1,6 @@
 import type { InvestigationDetail } from "../api/types";
 
-export interface KnowledgeItem {
+interface KnowledgeItem {
   evidenceId: string;
   excerpt: string;
   claims: string[];

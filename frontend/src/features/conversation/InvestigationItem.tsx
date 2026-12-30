@@ -20,7 +20,7 @@ import { isActive, runStateOf, type RunState } from "../../lib/run-state";
 import { useNow } from "../../lib/use-now";
 import { useLayout } from "../../state/layout";
 
-export function costText(detail: InvestigationDetail): string {
+function costText(detail: InvestigationDetail): string {
   const spent = formatUsd(detail.spent_usd);
   const cap = formatUsd(detail.cost_cap_usd);
   if (!spent) return "Cost not recorded";

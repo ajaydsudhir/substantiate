@@ -1,7 +1,7 @@
 import type { CitedEvidence, SourceOut } from "../api/types";
 
 /** Plain-text citation for the Copy citation action. */
-export function citationText(source: {
+function citationText(source: {
   display: string;
   origin: string;
   publishedOn: string | null;

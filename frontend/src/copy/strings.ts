@@ -11,16 +11,6 @@ export const ANSWER_STATUS: Record<string, string> = {
   none: "No answer: no evidence was found to support one.",
 };
 
-export const ANSWER_STATUS_LABEL: Record<string, string> = {
-  strong: "Strong",
-  limited: "Limited",
-  contradictory: "Contradictory",
-  outdated: "Outdated",
-  unreliable: "Unreliable",
-  insufficient: "Insufficient",
-  none: "No answer",
-};
-
 /** Verification labels (enum: VerificationStatus). `pending` is shown as Unverified. */
 export const VERIFICATION_LABEL: Record<string, string> = {
   pending: "Unverified",

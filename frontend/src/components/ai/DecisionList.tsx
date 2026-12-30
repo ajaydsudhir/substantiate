@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 
 /** Values as text. Objects and arrays are shown as JSON, so nothing is hidden or guessed. */
-export function formatValue(value: unknown): string {
+function formatValue(value: unknown): string {
   if (typeof value === "string") return value;
   if (value === null || value === undefined) return "null";
   return JSON.stringify(value);

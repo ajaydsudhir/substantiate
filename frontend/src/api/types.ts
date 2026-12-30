@@ -1,21 +1,7 @@
 // Shapes from docs/openapi.json (13 paths). Hand-written for Stage 3; Stage 9 generates
 // them and validates every response with Zod, with a test that fails on drift.
 
-export type InvestigationStatus = "running" | "awaiting_review" | "answered" | "failed";
-
-export interface SessionOut {
-  id: string;
-  status: string;
-  created_at: string;
-  last_seen_at: string;
-  closed_at: string | null;
-}
-
-export interface AskOut {
-  investigation_id: string;
-  session_id: string;
-  status: string;
-}
+type InvestigationStatus = "running" | "awaiting_review" | "answered" | "failed";
 
 export interface ProviderKeysIn {
   anthropic_api_key?: string;
@@ -33,7 +19,7 @@ export interface AskIn {
   source?: string;
 }
 
-export interface AnswerSentence {
+interface AnswerSentence {
   claim_id: string;
   text: string;
 }
@@ -124,7 +110,7 @@ export interface CandidateOut {
   excerpt: string;
 }
 
-export interface ReviewClaimOut {
+interface ReviewClaimOut {
   id: string;
   text: string;
   verification_status: string;
@@ -149,9 +135,4 @@ export type DecisionAction =
 export interface DecisionIn {
   actions: DecisionAction[];
   keys?: ProviderKeysIn | null;
-}
-
-export interface DecisionOut {
-  investigation_id: string;
-  status: "running";
 }
