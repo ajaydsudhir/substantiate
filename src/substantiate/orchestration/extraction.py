@@ -9,10 +9,13 @@ candidate stays pending, so assess reports it as a gap and dispatch searches aga
 Only claims written from retrieved passages reach the answer (ADR 0017).
 """
 
+from collections.abc import Callable
 from typing import Any
 from uuid import UUID
 
+from substantiate.domain.enums import SourceTier
 from substantiate.domain.investigation import Stage
+from substantiate.domain.tiering import assign_tier
 from substantiate.llm.types import LLMClient
 from substantiate.orchestration.assess import SUPPORTING
 from substantiate.orchestration.intake import Node, trace_event
@@ -23,6 +26,20 @@ from substantiate.orchestration.state import (
 )
 from substantiate.orchestration.work import EvidenceLoader, settle_claims
 from substantiate.verification.extraction import extract_claims
+
+
+def tier_lookup(state: InvestigationState) -> Callable[[UUID], SourceTier]:
+    """Tier of each evidence's source. A passage with no known source counts as
+    primary: the conflict then stays a contradiction, as it was before tiers."""
+    sources = state.get("sources", {})
+
+    def tier_of(evidence_id: UUID) -> SourceTier:
+        facts = sources.get(evidence_id)
+        if facts is None:
+            return SourceTier.PRIMARY
+        return assign_tier(facts.source_type, facts.origin).tier
+
+    return tier_of
 
 
 def extract_node(
@@ -80,7 +97,12 @@ def extract_node(
                 gaps.append(f"no passage text found for question {question.id}")
                 continue
             result = extract_claims(
-                question, passages, client=client, budget=budget, judge=judge
+                question,
+                passages,
+                client=client,
+                budget=budget,
+                judge=judge,
+                tier_of=tier_lookup(state),
             )
             budget = result.budget
             gaps.extend(result.gaps)

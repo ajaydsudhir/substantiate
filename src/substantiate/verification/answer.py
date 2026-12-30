@@ -100,12 +100,19 @@ def compose(
     body: str | None,
     gaps: Sequence[str],
     notes: Sequence[str] = (),
+    disputes: Sequence[str] = (),
 ) -> str:
-    """Status statement first, then the body (not for `none`), then reviewer notes,
-    then the gaps. Notes say what a person confirmed; they never change the status."""
+    """Status statement first, then the body (not for `none`), then disputes by sources
+    of lower tier, then reviewer notes, then the gaps. Notes say what a person
+    confirmed; disputes and notes never change the status."""
     parts = [STATEMENTS[status]]
     if status is not AnswerStatus.NONE and body:
         parts.append(body.strip())
+    if disputes:
+        parts.append(
+            "Disputed by a source of lower tier:\n"
+            + "\n".join(f"- {d}" for d in disputes)
+        )
     if notes:
         parts.append("Reviewer confirmed:\n" + "\n".join(f"- {note}" for note in notes))
     if gaps:

@@ -10,7 +10,7 @@ The citation check of every claim feeds the draft check, so the sufficiency rule
 the status use real citations instead of the placeholders the assess node uses.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -20,7 +20,7 @@ from substantiate.domain.answer_confidence import answer_confidence
 from substantiate.domain.answer_status import answer_status
 from substantiate.domain.budget import BudgetExceeded, Usage
 from substantiate.domain.claims import Claim, EvidenceRelationship
-from substantiate.domain.enums import VerificationStatus
+from substantiate.domain.enums import RelationshipType, SourceTier, VerificationStatus
 from substantiate.domain.investigation import Stage
 from substantiate.domain.sufficiency import (
     ClaimState,
@@ -28,12 +28,14 @@ from substantiate.domain.sufficiency import (
     SufficiencyState,
     assess_sufficiency,
 )
+from substantiate.domain.tiering import assign_tier
 from substantiate.llm.types import LLMClient, LLMError
 from substantiate.orchestration.assess import SUPPORTING, claim_state, loop_state
 from substantiate.orchestration.intake import Node, trace_event
 from substantiate.orchestration.state import (
     BudgetExhausted,
     InvestigationState,
+    SourceFacts,
     question_ids,
     remaining,
 )
@@ -159,6 +161,33 @@ def _at_the_end(
     )
 
 
+def dispute_lines(
+    accepted: Sequence[Claim],
+    relationships: Sequence[EvidenceRelationship],
+    sources: Mapping[UUID, SourceFacts],
+) -> list[str]:
+    """One line per contradicting source below primary tier.
+
+    The primary source decides the status (5.3). The answer still names who disagrees.
+    """
+    lines: list[str] = []
+    for claim in accepted:
+        for rel in relationships:
+            if (
+                rel.claim_id != claim.id
+                or rel.relationship_type is not RelationshipType.CONTRADICTS
+            ):
+                continue
+            facts = sources.get(rel.evidence_id)
+            if facts is None:
+                continue
+            tier = assign_tier(facts.source_type, facts.origin).tier
+            if tier is SourceTier.PRIMARY:
+                continue
+            lines.append(f"{facts.origin} ({tier.value}) disagrees with: {claim.text}")
+    return lines
+
+
 def answer_node(
     *, today: Callable[[], date], client: LLMClient, load: EvidenceLoader
 ) -> Node:
@@ -219,9 +248,10 @@ def answer_node(
 
         confirmed = set(state.get("confirmed", []))
         notes = [c.text for c in claims if c.id in confirmed and c.id not in questions]
+        disputes = dispute_lines(accepted, relationships, state.get("sources", {}))
         return {
             "answer_status": status.value,
-            "answer": compose(status, body, gaps, notes),
+            "answer": compose(status, body, gaps, notes, disputes),
             "answer_claim_ids": [c.id for c in accepted],
             "answer_confidence": answer_confidence(sufficiency.claims, len(gaps)).value,
             "spent": spent,
