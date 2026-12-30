@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     database_url: str
     # Search. Without a key the web search reports a gap; the app still starts.
     tavily_api_key: SecretStr | None = None
+    # Model keys (base, ADR 0022). Read from .env here so they reach runs that the
+    # process environment does not cover; LiteLLM still reads the environment.
+    openai_api_key: SecretStr | None = None
+    anthropic_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
     tavily_credit_cap: float = Field(default=20.0, ge=0)
     # Optional read-only GitHub token. Without it GitHub allows 60 requests an hour
     # per IP, too few for the release and docs lookups; with it, 5,000 an hour.

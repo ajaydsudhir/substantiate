@@ -1,7 +1,7 @@
 """Application factory. Routes are added by the modules that own them."""
 
 import threading
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable, Mapping
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from pathlib import Path
@@ -68,6 +68,10 @@ async def _validation_error(_request: Request, error: Exception) -> JSONResponse
     return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
 
 
+# Checks the base keys of a request before an ask starts a run. Raises MissingKeyError.
+KeyCheck = Callable[[Mapping[str, str]], None]
+
+
 def create_app(
     engine: Engine | None = None,
     *,
@@ -84,6 +88,7 @@ def create_app(
     api_docs: bool = False,
     store: ReadStore | None = None,
     replay: ReplayStore | None = None,
+    key_check: KeyCheck | None = None,
 ) -> FastAPI:
     """Without an engine, routes that need the database answer 503. `store` defaults to
     the SQL store on `engine`. With `replay`, the app serves recorded investigations
@@ -119,6 +124,7 @@ def create_app(
     app.state.admission = threading.Lock()
     app.state.cost_cap_usd = investigation_cost_cap_usd
     app.state.kill_switch = kill_switch
+    app.state.key_check = key_check
     app.state.rate_limiter = (
         RateLimiter(limit=rate_limit_per_minute)
         if rate_limit_per_minute is not None

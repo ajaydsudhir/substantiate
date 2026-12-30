@@ -28,7 +28,7 @@ from substantiate.agents.visual_sources import stored_visual_candidates
 from substantiate.agents.web import web_worker
 from substantiate.agents.web_images import PNG_TYPE, WebImages, make_image_ingest
 from substantiate.agents.web_ingest import make_web_ingest
-from substantiate.api.app import create_app
+from substantiate.api.app import KeyCheck, create_app
 from substantiate.api.replay import ReplaySettings, ReplayStore
 from substantiate.api.service import RunInvestigation
 from substantiate.domain.budget import Limits
@@ -38,7 +38,12 @@ from substantiate.ingestion.addresses import public_only
 from substantiate.ingestion.fetcher import Fetcher
 from substantiate.ingestion.page_store import PageStore, PageStoreError
 from substantiate.llm.client import StructuredClient
-from substantiate.llm.keys import configured_providers, usable_tiers
+from substantiate.llm.keys import (
+    MissingKeyError,
+    configured_providers,
+    missing_base_keys,
+    usable_tiers,
+)
 from substantiate.llm.litellm_completer import LiteLLMCompleter
 from substantiate.llm.retry import RetryingCompleter
 from substantiate.llm.tiers import load_tier_models, low_cost_tier_models
@@ -399,12 +404,43 @@ def run_cap_usd(settings: Settings, *, low_cost: bool) -> Decimal:
     return min(settings.investigation_cost_cap_usd, settings.low_cost_cap_usd)
 
 
+def _settings_keys(settings: Settings) -> dict[str, str]:
+    """Provider name -> key value for the base keys set in settings (.env)."""
+    pairs = {
+        "openai": settings.openai_api_key,
+        "anthropic": settings.anthropic_api_key,
+        "gemini": settings.gemini_api_key,
+        "tavily": settings.tavily_api_key,
+    }
+    return {
+        name: secret.get_secret_value()
+        for name, secret in pairs.items()
+        if secret is not None and secret.get_secret_value()
+    }
+
+
+def build_key_check(settings: Settings) -> KeyCheck:
+    """Refuses an ask before a run starts when a base key is missing from the request,
+    settings and environment. Raises MissingKeyError, which names variables only."""
+    from_settings = _settings_keys(settings)
+
+    def check(supplied: Mapping[str, str]) -> None:
+        missing = missing_base_keys(
+            {**from_settings, **supplied}, configured_providers(os.environ)
+        )
+        if missing:
+            raise MissingKeyError(missing)
+
+    return check
+
+
 def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigation:
     """The runner the API uses. Each call builds a graph for that session's history."""
     models = load_tier_models()
     load = evidence_loader(engine)
     store = PageStore(settings.page_store_dir)
     embedder = _embedder(settings.embedding_device)
+    from_settings = _settings_keys(settings)
 
     def run(
         investigation_id: UUID,
@@ -425,7 +461,8 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
         # A resumed run keeps the mode it started in, whatever this call says.
         if resume is not None:
             low_cost = bool(resume.get("low_cost"))
-        supplied = dict(keys or {})
+        # Request keys win over the keys in settings, for this run only.
+        supplied = {**from_settings, **dict(keys or {})}
         # Low-cost: cheap models only, no vision worker, one iteration, lower cap.
         # A tier with no model whose key is set stops the run before any call.
         tiers = usable_tiers(
@@ -520,6 +557,7 @@ def production_app() -> FastAPI:
     return create_app(
         engine,
         runner=build_run_investigation(settings, engine),
+        key_check=build_key_check(settings),
         page_store=PageStore(settings.page_store_dir),
         api_keys=keys,
         cors_origins=settings.origin_list(),

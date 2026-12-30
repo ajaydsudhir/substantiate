@@ -36,6 +36,7 @@ from substantiate.api.service import (
     SessionNotFound,
 )
 from substantiate.domain.investigation import InvestigationRecord
+from substantiate.llm.keys import MissingKeyError
 from substantiate.orchestration.decisions import DecisionRefused
 from substantiate.orchestration.state import question_ids
 from substantiate.storage.views import EvidenceView
@@ -80,6 +81,13 @@ async def ask(session_id: UUID, body: AskIn, now: Now, request: Request) -> AskO
         raise HTTPException(status_code=503, detail="investigations are paused")
     if request.app.state.replay is not None:
         return _replay_ask(request.app.state.replay, session_id, body.query)
+    key_check = request.app.state.key_check
+    if key_check is not None:
+        # Before accept: a refused ask reserves no spend and creates no investigation.
+        try:
+            key_check(body.keys.supplied() if body.keys else {})
+        except MissingKeyError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
     service = get_service(request)
     try:
         investigation_id = await asyncio.to_thread(

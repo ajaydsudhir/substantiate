@@ -19,6 +19,13 @@ PROVIDER_ENV: Final[Mapping[str, str]] = {
 }
 
 
+# Base keys are mandatory (ADR 0022): every model provider and the web search key.
+BASE_KEYS: Final[Mapping[str, str]] = {
+    **PROVIDER_ENV,
+    "tavily": "TAVILY_API_KEY",
+}
+
+
 class MissingKeyError(Exception):
     """No key for a tier. The message names the variables; it never holds a value."""
 
@@ -35,6 +42,17 @@ def provider_of(model: str) -> str:
 def configured_providers(environ: Mapping[str, str]) -> frozenset[str]:
     """The providers whose key is set in the environment (.env)."""
     return frozenset(p for p, var in PROVIDER_ENV.items() if environ.get(var))
+
+
+def missing_base_keys(
+    supplied: Mapping[str, str], configured: frozenset[str]
+) -> tuple[str, ...]:
+    """Base-key variables with no value from the request, settings or environment.
+    A fallback provider does not replace a missing base key."""
+    available = frozenset(supplied) | configured
+    return tuple(
+        var for provider, var in BASE_KEYS.items() if provider not in available
+    )
 
 
 def usable_tiers(
