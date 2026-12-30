@@ -18,6 +18,7 @@ from substantiate.domain.enums import (
     VerificationStatus,
 )
 from substantiate.domain.evidence import Evidence
+from substantiate.domain.spans import Span
 from substantiate.llm.guards import neutralise
 from substantiate.llm.types import (
     LLMClient,
@@ -121,6 +122,8 @@ def verify_pair(
     budget: Budget,
     tier: Tier = Tier.CHEAP,
     evidence_first: bool = False,
+    text: str | None = None,
+    span: Span | None = None,
 ) -> tuple[EvidenceRelationship, Budget]:
     """Classify one pair. Raises VerificationFailed if no valid verdict is produced.
 
@@ -129,7 +132,11 @@ def verify_pair(
     """
     try:
         result = client.generate(
-            prompt=build_prompt(claim, evidence, evidence_first=evidence_first),
+            prompt=build_text_prompt(
+                claim.text,
+                evidence.content if text is None else text,
+                evidence_first=evidence_first,
+            ),
             schema=RelationshipVerdict,
             tier=tier,
             budget=budget,
@@ -151,6 +158,7 @@ def verify_pair(
         verification_status=status_for(verdict.relationship_type),
         verifier_model=result.model,
         prompt_version=prompt_version_for(evidence_first=evidence_first),
+        span=span,
     )
     return relationship, result.budget
 

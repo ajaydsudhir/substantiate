@@ -13,6 +13,7 @@ from substantiate.domain.enums import (
     VerificationStatus,
 )
 from substantiate.domain.evidence import Evidence, content_hash
+from substantiate.domain.spans import CharSpan
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.fake import ScriptedCompleter
 from substantiate.llm.types import Tier
@@ -151,3 +152,33 @@ def test_evidence_first_prompt_puts_evidence_block_first_and_is_versioned() -> N
     prompt = completer.calls[0].prompt
     assert prompt.index("<evidence>") < prompt.index("<claim>")
     assert relationship.prompt_version == PROMPT_VERSION_EVIDENCE_FIRST
+
+
+def test_verdict_on_a_quote_judges_the_quote_and_keeps_its_span() -> None:
+    completer = ScriptedCompleter([verdict("partially_supports")])
+    quote = "The model reaches 91.2 percent accuracy."
+    span = CharSpan(start=0, end=len(quote))
+
+    relationship, _ = verify_pair(
+        claim(),
+        evidence(),
+        client=client_for(completer),
+        budget=budget(),
+        text=quote,
+        span=span,
+    )
+
+    assert relationship.span == span
+    prompt = completer.calls[0].prompt
+    assert quote in prompt
+    assert EVIDENCE_TEXT not in prompt
+
+
+def test_verdict_on_the_whole_passage_has_no_span() -> None:
+    completer = ScriptedCompleter([verdict("partially_supports")])
+
+    relationship, _ = verify_pair(
+        claim(), evidence(), client=client_for(completer), budget=budget()
+    )
+
+    assert relationship.span is None

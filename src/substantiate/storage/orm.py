@@ -225,6 +225,8 @@ class EvidenceRelationshipRow(Base):
     verification_status: Mapped[str] = mapped_column(Text)
     verifier_model: Mapped[str | None] = mapped_column(Text)
     prompt_version: Mapped[str | None] = mapped_column(Text)
+    span: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    span_kind: Mapped[str | None] = mapped_column(Text)
 
 
 class TraceEventRow(Base):

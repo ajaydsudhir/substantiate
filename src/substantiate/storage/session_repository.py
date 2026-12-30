@@ -354,6 +354,12 @@ class SessionRepository:
                 verification_status=relationship.verification_status.value,
                 verifier_model=relationship.verifier_model,
                 prompt_version=relationship.prompt_version,
+                span=relationship.span.model_dump(mode="json")
+                if relationship.span is not None
+                else None,
+                span_kind=relationship.span.kind
+                if relationship.span is not None
+                else None,
             )
         )
         self._session.flush()

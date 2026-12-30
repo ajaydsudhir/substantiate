@@ -10,6 +10,7 @@ from substantiate.domain.enums import (
     VerificationMethod,
     VerificationStatus,
 )
+from substantiate.domain.spans import Span
 
 
 class _Model(BaseModel):
@@ -55,6 +56,8 @@ class EvidenceRelationship(_Model):
     verification_status: VerificationStatus
     verifier_model: str | None = None
     prompt_version: str | None = None
+    # Where in the evidence the verdict was judged: the quoted span, when one exists.
+    span: Span | None = None
 
     @model_validator(mode="after")
     def check_model_provenance(self) -> Self:
