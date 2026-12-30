@@ -13,6 +13,7 @@ SESSION_TABLES = {
     "claims",
     "evidence_relationships",
     "trace_events",
+    "session_uploads",
 }
 
 

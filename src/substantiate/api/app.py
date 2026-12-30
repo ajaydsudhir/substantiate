@@ -94,6 +94,7 @@ def create_app(
     key_check: KeyCheck | None = None,
     configured_keys: frozenset[str] = frozenset(),
     upload_dir: Path | None = None,
+    upload_key: bytes | None = None,
     max_upload_bytes: int = 25 * 1024 * 1024,
 ) -> FastAPI:
     """Without an engine, routes that need the database answer 503. `store` defaults to
@@ -135,6 +136,7 @@ def create_app(
     app.state.configured_keys = frozenset(configured_keys)
     # None: uploads answer 503. The upload root holds files by content hash.
     app.state.upload_dir = upload_dir
+    app.state.upload_key = upload_key
     app.state.rate_limiter = (
         RateLimiter(limit=rate_limit_per_minute)
         if rate_limit_per_minute is not None

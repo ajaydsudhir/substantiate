@@ -35,6 +35,7 @@ from substantiate.domain.budget import Limits
 from substantiate.domain.enums import Modality, SourceType
 from substantiate.domain.evidence import Evidence
 from substantiate.ingestion.addresses import public_only
+from substantiate.ingestion.blob_cipher import load_key
 from substantiate.ingestion.fetcher import Fetcher
 from substantiate.ingestion.page_store import PageStore, PageStoreError
 from substantiate.llm.client import StructuredClient
@@ -555,12 +556,19 @@ def production_app() -> FastAPI:
             "See the Quick start in README.md."
         )
     engine = make_engine(settings.database_url)
+    # A malformed key stops the start here, not on the first upload.
+    upload_key = (
+        load_key(settings.substantiate_data_key.get_secret_value())
+        if settings.substantiate_data_key is not None
+        else None
+    )
     return create_app(
         engine,
         runner=build_run_investigation(settings, engine),
         key_check=build_key_check(settings),
         configured_keys=configured_variables(settings),
         upload_dir=settings.upload_dir,
+        upload_key=upload_key,
         max_upload_bytes=settings.max_upload_bytes,
         page_store=PageStore(settings.page_store_dir),
         api_keys=keys,

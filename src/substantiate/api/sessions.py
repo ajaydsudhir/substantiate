@@ -4,6 +4,7 @@ In replay mode (step 266) there is one fixed session. Opening it stores nothing,
 closing it changes nothing: it purges no investigation, because there are none to purge.
 """
 
+from pathlib import Path
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Request, status
@@ -13,6 +14,7 @@ from sqlalchemy.orm import Session
 from substantiate.api.deps import Now
 from substantiate.api.replay import REPLAY_SESSION_ID
 from substantiate.api.schemas import SessionClosedOut, SessionOut
+from substantiate.api.uploads import release_session_uploads
 from substantiate.storage.session_repository import SessionBusy, SessionRepository
 
 router = APIRouter(tags=["sessions"])
@@ -59,6 +61,10 @@ def close_session(
                 detail="a question is still running; close the session after it ends",
             ) from error
         db.commit()
+    upload_root = request.app.state.upload_dir
+    if upload_root is not None:
+        # After the commit: a blob is deleted only once no session refers to it.
+        release_session_uploads(_engine_of(request), Path(upload_root), session_id)
     return SessionClosedOut(
         id=session_id, status="closed", purged_investigations=purged
     )

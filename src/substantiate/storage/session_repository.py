@@ -28,6 +28,7 @@ from substantiate.storage.orm import (
     EvidenceRelationshipRow,
     InvestigationRow,
     SessionRow,
+    SessionUploadRow,
     TraceEventRow,
 )
 
@@ -466,6 +467,50 @@ class SessionRepository:
                 )
             )
         return claims
+
+    def link_upload(
+        self,
+        session_id: UUID,
+        sha256: str,
+        *,
+        filename: str,
+        kind: str,
+        size_bytes: int,
+        now: datetime,
+    ) -> bool:
+        """Attach an upload to a session. Returns False if it was already attached."""
+        if self._session.get(SessionUploadRow, (session_id, sha256)) is not None:
+            return False
+        self._session.add(
+            SessionUploadRow(
+                session_id=session_id,
+                sha256=sha256,
+                filename=filename,
+                kind=kind,
+                size_bytes=size_bytes,
+                created_at=now,
+            )
+        )
+        self._session.flush()
+        return True
+
+    def unlink_session_uploads(self, session_id: UUID) -> list[str]:
+        """Remove a session's upload references. Returns the hashes that no session
+        refers to any more: their blobs can go, once the blob lock is held."""
+        released = set(
+            self._session.scalars(
+                delete(SessionUploadRow)
+                .where(SessionUploadRow.session_id == session_id)
+                .returning(SessionUploadRow.sha256)
+            ).all()
+        )
+        return sorted(sha for sha in released if not self.upload_is_referenced(sha))
+
+    def upload_is_referenced(self, sha256: str) -> bool:
+        found = self._session.scalar(
+            select(SessionUploadRow.sha256).where(SessionUploadRow.sha256 == sha256)
+        )
+        return found is not None
 
     def purge(self, session_id: UUID) -> int:
         """Delete every investigation of one session, and everything under it.

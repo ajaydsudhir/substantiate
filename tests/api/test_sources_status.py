@@ -59,6 +59,8 @@ def test_every_add_on_is_a_setting() -> None:
 def test_every_key_setting_is_listed_as_base_or_add_on() -> None:
     # A new key added to Settings must appear in the status list, or the UI misses it.
     listed = set(BASE_KEYS.values()) | set(ADD_ONS)
+    # The upload encryption key is internal, not a provider or source key.
+    listed.add("SUBSTANTIATE_DATA_KEY")
     key_like = (
         name.upper()
         for name in Settings.model_fields

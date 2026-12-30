@@ -2218,6 +2218,16 @@
         "parameters": [
           {
             "in": "header",
+            "name": "X-Session-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Session-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
             "name": "X-Filename",
             "required": true,
             "schema": {

@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     page_store_dir: Path = Path("data/pages")
     # Uploaded files, stored once per content hash. Refused above the size cap.
     upload_dir: Path = Path("data/uploads")
+    # Encrypts uploads at rest (ADR 0025): 32 random bytes, base64url. Losing it
+    # makes stored uploads unreadable. How to generate one: docs/security (section 2).
+    substantiate_data_key: SecretStr | None = None
     max_upload_bytes: int = Field(default=25 * 1024 * 1024, gt=0)
     # Embeddings for ingested pages: "cpu" on demo hosts, "cuda" on the dev GPU.
     embedding_device: str = "cpu"

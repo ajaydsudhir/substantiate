@@ -18,6 +18,7 @@ from sqlalchemy import (
     Integer,
     MetaData,
     Numeric,
+    String,
     Text,
     UniqueConstraint,
     text,
@@ -238,3 +239,19 @@ class TraceEventRow(Base):
     stage: Mapped[str] = mapped_column(Text)
     decision: Mapped[dict[str, Any]] = mapped_column(JSONB)
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), default=Decimal(0))
+
+
+class SessionUploadRow(Base):
+    """An upload attached to one session. The bytes live in the blob store, once per
+    content hash; this row is the session's reference to them. Purge at close deletes
+    the rows, and the blob goes once no row refers to it."""
+
+    __tablename__ = "session_uploads"
+    __table_args__ = {"schema": SESSION}
+
+    session_id: Mapped[UUID] = mapped_column(primary_key=True, index=True)
+    sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    filename: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(16))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
