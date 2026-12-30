@@ -4,12 +4,18 @@ from uuid import NAMESPACE_URL, uuid5
 
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.claims import Claim
-from substantiate.domain.enums import Modality, RelationshipType, VerificationStatus
+from substantiate.domain.enums import (
+    Modality,
+    RelationshipType,
+    SourceTier,
+    VerificationStatus,
+)
 from substantiate.domain.evidence import Evidence, content_hash
 from substantiate.llm.types import LLMError, LLMResult, MalformedOutputError
 from substantiate.verification.extraction import (
     MAX_PASSAGES,
     CandidateSet,
+    Extraction,
     candidate_status,
     extract_claims,
 )
@@ -208,3 +214,75 @@ def test_candidate_status_needs_a_cited_support_and_marks_conflicts() -> None:
         is VerificationStatus.CONTRADICTED
     )
     assert candidate_status([RelationshipType.CONTRADICTS], []) is None
+
+
+def _conflict(
+    primary_text: str,
+    secondary_text: str,
+    verdict_of_primary: RelationshipType,
+    verdict_of_secondary: RelationshipType,
+) -> Extraction:
+    a, b = passage(primary_text), passage(secondary_text)
+    client = RoutingClient(
+        [{"text": primary_text, "passage_labels": ["P1", "P2"]}],
+        {a.content: verdict_of_primary, b.content: verdict_of_secondary},
+    )
+    tiers = {a.id: SourceTier.PRIMARY, b.id: SourceTier.SECONDARY}
+    return extract_claims(
+        question(), [a, b], client=client, budget=budget(), tier_of=tiers.__getitem__
+    )
+
+
+def test_primary_support_decides_over_a_secondary_contradiction() -> None:
+    result = _conflict(
+        "The house has 4 rooms.",
+        "The house has 5 rooms, per a blog.",
+        RelationshipType.SUPPORTS,
+        RelationshipType.CONTRADICTS,
+    )
+
+    (claim,) = result.claims
+    assert claim.verification_status is VerificationStatus.SUPPORTED
+    assert {r.relationship_type for r in result.relationships} == {
+        RelationshipType.SUPPORTS,
+        RelationshipType.CONTRADICTS,
+    }
+
+
+def test_primary_contradiction_still_marks_the_claim_contradicted() -> None:
+    result = _conflict(
+        "The house has 4 rooms.",
+        "The house has 5 rooms, per a blog.",
+        RelationshipType.CONTRADICTS,
+        RelationshipType.SUPPORTS,
+    )
+
+    (claim,) = result.claims
+    assert claim.verification_status is VerificationStatus.CONTRADICTED
+
+
+def test_without_tiers_the_conflict_rule_is_unchanged() -> None:
+    a, b = passage("The house has 4 rooms."), passage("The house has 5 rooms.")
+    client = RoutingClient(
+        [{"text": "The house has 4 rooms.", "passage_labels": ["P1", "P2"]}],
+        {a.content: RelationshipType.SUPPORTS, b.content: RelationshipType.CONTRADICTS},
+    )
+
+    (claim,) = run(client, [a, b]).claims
+
+    assert claim.verification_status is VerificationStatus.CONTRADICTED
+
+
+def test_status_demotes_a_conflict_only_for_primary_support() -> None:
+    sup, con = RelationshipType.SUPPORTS, RelationshipType.CONTRADICTS
+    demoted = candidate_status(
+        [sup], [sup, con], primary_support=True, primary_contradiction=False
+    )
+    kept = candidate_status(
+        [sup], [sup, con], primary_support=True, primary_contradiction=True
+    )
+    default = candidate_status([sup], [sup, con])
+
+    assert demoted is VerificationStatus.SUPPORTED
+    assert kept is VerificationStatus.CONTRADICTED
+    assert default is VerificationStatus.CONTRADICTED

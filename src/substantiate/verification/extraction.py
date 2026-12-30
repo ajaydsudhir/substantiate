@@ -25,6 +25,7 @@ from substantiate.domain.budget import Budget
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import (
     RelationshipType,
+    SourceTier,
     VerificationMethod,
     VerificationStatus,
 )
@@ -78,20 +79,53 @@ class Extraction:
     budget: Budget
 
 
+def _primary_flags(
+    verdicts: Sequence[EvidenceRelationship],
+    cited_ids: set[UUID],
+    tier_of: Callable[[UUID], SourceTier] | None,
+) -> tuple[bool, bool]:
+    """(a cited primary source supports, a primary source contradicts). Without tiers,
+    (False, True): no demotion, the old rule."""
+    if tier_of is None:
+        return False, True
+    primary_support = any(
+        v.relationship_type is RelationshipType.SUPPORTS
+        and v.evidence_id in cited_ids
+        and tier_of(v.evidence_id) is SourceTier.PRIMARY
+        for v in verdicts
+    )
+    primary_contradiction = any(
+        v.relationship_type is RelationshipType.CONTRADICTS
+        and tier_of(v.evidence_id) is SourceTier.PRIMARY
+        for v in verdicts
+    )
+    return primary_support, primary_contradiction
+
+
 def candidate_status(
-    cited: Iterable[RelationshipType], retrieved: Iterable[RelationshipType]
+    cited: Iterable[RelationshipType],
+    retrieved: Iterable[RelationshipType],
+    *,
+    primary_support: bool = False,
+    primary_contradiction: bool = True,
 ) -> VerificationStatus | None:
     """Status of a candidate claim, or None when it is rejected.
 
     Rejected: no cited passage supports it. Contradicted: a cited passage supports it
     and another retrieved passage contradicts it (kept as a conflict). Supported: a
     cited passage supports it and none contradicts it. Only verifier verdicts count.
+
+    Source tiers: when a primary source supports the claim and only non-primary
+    sources contradict it, the primary decides and the claim is supported. Both
+    sides stay as relationships. The defaults keep the rule without tier information.
     """
     if RelationshipType.SUPPORTS not in cited:
         return None
-    if RelationshipType.CONTRADICTS in retrieved:
-        return VerificationStatus.CONTRADICTED
-    return VerificationStatus.SUPPORTED
+    if RelationshipType.CONTRADICTS not in retrieved:
+        return VerificationStatus.SUPPORTED
+    if primary_support and not primary_contradiction:
+        return VerificationStatus.SUPPORTED
+    return VerificationStatus.CONTRADICTED
 
 
 def build_prompt(question: str, passages: Sequence[Evidence]) -> str:
@@ -110,6 +144,7 @@ def extract_claims(
     budget: Budget,
     make_id: Callable[[], UUID] = uuid4,
     judge: bool = True,
+    tier_of: Callable[[UUID], SourceTier] | None = None,
 ) -> Extraction:
     """Propose candidates for one question and keep those the verifier accepts.
 
@@ -196,7 +231,15 @@ def extract_claims(
         cited_types = [
             v.relationship_type for v in verdicts if v.evidence_id in cited_ids
         ]
-        status = candidate_status(cited_types, [v.relationship_type for v in verdicts])
+        primary_support, primary_contradiction = _primary_flags(
+            verdicts, cited_ids, tier_of
+        )
+        status = candidate_status(
+            cited_types,
+            [v.relationship_type for v in verdicts],
+            primary_support=primary_support,
+            primary_contradiction=primary_contradiction,
+        )
         if status is not None:
             claims.append(candidate.model_copy(update={"verification_status": status}))
             relationships.extend(verdicts)
