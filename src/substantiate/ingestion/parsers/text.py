@@ -18,6 +18,7 @@ _TABLE_SEPARATOR = re.compile(r"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$")
 
 class TextParser:
     kinds = frozenset({"text"})
+    extensions = frozenset({".txt", ".md", ".html", ".htm"})
 
     def parse(self, data: bytes, filename: str) -> list[Element]:
         name = filename.lower()

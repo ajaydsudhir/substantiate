@@ -29,6 +29,7 @@ _HEADING_STYLE = re.compile(r"^(?:Heading|Title)\s*(\d*)$")
 
 class OfficeParser:
     kinds = frozenset({"ooxml"})
+    extensions = frozenset({".docx", ".pptx"})
 
     def parse(self, data: bytes, filename: str) -> list[Element]:
         name = filename.lower()

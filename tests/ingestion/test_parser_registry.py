@@ -11,8 +11,11 @@ from substantiate.ingestion.parsers.registry import NoParser, ParserRegistry
 class FakeParser:
     """Returns fixed elements for one sniffed kind; records what it was given."""
 
-    def __init__(self, kind: str, elements: list[Element]) -> None:
+    def __init__(
+        self, kind: str, elements: list[Element], extension: str = ".txt"
+    ) -> None:
         self.kinds = frozenset({kind})
+        self.extensions = frozenset({extension})
         self._elements = elements
         self.seen: list[tuple[bytes, str]] = []
 
@@ -23,6 +26,7 @@ class FakeParser:
 
 class BrokenParser:
     kinds = frozenset({"text"})
+    extensions = frozenset({".txt"})
 
     def parse(self, data: bytes, filename: str) -> list[Element]:
         raise ValueError("cannot read this file")
@@ -49,11 +53,27 @@ def test_a_kind_with_no_parser_is_refused() -> None:
         registry.parse("pdf", b"%PDF-", "paper.pdf")
 
 
-def test_two_parsers_for_one_kind_are_refused_at_registration() -> None:
-    with pytest.raises(ValueError, match="text"):
+def test_two_parsers_for_one_kind_and_extension_are_refused_at_registration() -> None:
+    with pytest.raises(ValueError, match="'text' '.txt'"):
         ParserRegistry(
             [FakeParser("text", [_text("a")]), FakeParser("text", [_text("b")])]
         )
+
+
+def test_one_kind_can_have_parsers_for_different_extensions() -> None:
+    csv_parser = FakeParser("text", [_text("csv row")], extension=".csv")
+    txt_parser = FakeParser("text", [_text("txt row")], extension=".txt")
+    registry = ParserRegistry([csv_parser, txt_parser])
+
+    assert [e.text for e in registry.parse("text", b"x", "a.csv")] == ["csv row"]
+    assert [e.text for e in registry.parse("text", b"x", "a.TXT")] == ["txt row"]
+
+
+def test_an_extension_with_no_parser_is_refused() -> None:
+    registry = ParserRegistry([FakeParser("text", [_text("x")], extension=".csv")])
+
+    with pytest.raises(NoParser, match=r"'\.json'"):
+        registry.parse("text", b"{}", "data.json")
 
 
 def test_a_parser_error_is_reported_as_a_parse_error() -> None:

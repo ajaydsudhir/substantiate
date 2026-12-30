@@ -1,5 +1,6 @@
 """Dispatch an upload to the parser for its sniffed kind, and check what it returns."""
 
+import os
 from collections.abc import Iterable
 
 from substantiate.ingestion.elements import Element
@@ -12,17 +13,22 @@ class NoParser(Exception):
 
 class ParserRegistry:
     def __init__(self, parsers: Iterable[Parser]) -> None:
-        self._by_kind: dict[str, Parser] = {}
+        self._by_pair: dict[tuple[str, str], Parser] = {}
         for parser in parsers:
             for kind in parser.kinds:
-                if kind in self._by_kind:
-                    raise ValueError(f"two parsers registered for kind {kind!r}")
-                self._by_kind[kind] = parser
+                for extension in parser.extensions:
+                    pair = (kind, extension)
+                    if pair in self._by_pair:
+                        raise ValueError(
+                            f"two parsers registered for {kind!r} {extension!r}"
+                        )
+                    self._by_pair[pair] = parser
 
     def parse(self, kind: str, data: bytes, filename: str) -> list[Element]:
-        parser = self._by_kind.get(kind)
+        extension = os.path.splitext(filename.lower())[1]
+        parser = self._by_pair.get((kind, extension))
         if parser is None:
-            raise NoParser(f"no parser for kind {kind!r}")
+            raise NoParser(f"no parser for kind {kind!r} and extension {extension!r}")
         try:
             elements = parser.parse(data, filename)
         except ParseError:

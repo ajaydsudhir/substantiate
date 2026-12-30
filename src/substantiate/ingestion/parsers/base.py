@@ -14,12 +14,16 @@ class ParseError(Exception):
 class Parser(Protocol):
     """Turns the bytes of one upload into elements.
 
-    `kinds` are the sniffed kinds this parser handles (sniff.py). A parser returns a
-    flat list: a child element names its parent by list index, which must point to an
-    earlier element. Each element has a modality and text, and its location fields
-    (page, section, bbox, cells, image path) say where it came from.
+    `kinds` are the sniffed kinds this parser handles (sniff.py). `extensions` are the
+    lowercase filename extensions it accepts, such as ".csv". The registry dispatches
+    on the (kind, extension) pair, so one kind can have several parsers.
+
+    A parser returns a flat list: a child element names its parent by list index,
+    which must point to an earlier element. Each element has a modality and text, and
+    its location fields (page, section, bbox, cells, image path) say where it came from.
     """
 
     kinds: frozenset[str]
+    extensions: frozenset[str]
 
     def parse(self, data: bytes, filename: str) -> list[Element]: ...
