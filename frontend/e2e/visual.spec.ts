@@ -34,3 +34,17 @@ test("the start screen, light theme, 360 px", async ({ page }) => {
   await signIn(page);
   await expect(page).toHaveScreenshot("start-light-360.png", SNAPSHOT_OPTIONS);
 });
+
+test("settings with key status, light theme, 1280 px", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "substantiate.theme",
+      JSON.stringify({ state: { mode: "light" }, version: 0 }),
+    );
+  });
+  await signIn(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Key status" })).toBeVisible();
+  await expect(page).toHaveScreenshot("settings-light-1280.png", SNAPSHOT_OPTIONS);
+});
