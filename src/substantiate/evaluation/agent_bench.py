@@ -249,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
                 "scout": Scout(
                     {name: RetrieverWorker(name, hybrid, k=K) for name in TEXT_ROUTES}
                 ),
-                "multimodal": RetrieverWorker("multimodal", hybrid, k=K),
+                "reader": RetrieverWorker("multimodal", hybrid, k=K),
             }
 
         built: list[tuple[str, Any]] = [

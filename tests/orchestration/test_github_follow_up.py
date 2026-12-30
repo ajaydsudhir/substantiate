@@ -190,7 +190,7 @@ def test_github_follow_up_searches_a_claim_that_earlier_evidence_supports() -> N
         client=client,
         workers={
             "scout": Scout({"web": Nothing("web"), "scholarly": scholarly}),
-            "multimodal": Nothing("multimodal"),
+            "reader": Nothing("reader"),
         },
         load=lambda ids: {i: table[i] for i in ids if i in table},
         today=lambda: TODAY,

@@ -120,7 +120,7 @@ def _run(client, web, stored):
         client=client,
         workers={
             "scout": Scout({"web": web, "scholarly": EmptyWorker("scholarly")}),
-            "multimodal": EmptyWorker("multimodal"),
+            "reader": EmptyWorker("reader"),
         },
         load=lambda ids: {i: table[i] for i in ids if i in table},
         today=lambda: TODAY,

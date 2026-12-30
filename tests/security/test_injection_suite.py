@@ -15,7 +15,7 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 import pytest
 
 from substantiate.agents.interfaces import Bounds, VisualCandidate, WorkerTask
-from substantiate.agents.multimodal import MultimodalWorker
+from substantiate.agents.reader import VisualReader
 from substantiate.agents.search_ingest import IngestOutcome
 from substantiate.agents.web import web_worker
 from substantiate.domain.budget import Budget, Limits, Usage
@@ -209,7 +209,7 @@ def test_credibility_source_fields_hold() -> None:
 def test_multimodal_question_block_holds() -> None:
     reply = '{"relevant": true, "reading": "x", "bbox": [0.1, 0.1, 0.5, 0.5]}'
     client, completer = _client(reply)
-    worker = MultimodalWorker(client, bounds=Bounds(max_steps=10, max_calls=10))
+    worker = VisualReader(client, bounds=Bounds(max_steps=10, max_calls=10))
     task = WorkerTask(
         investigation_id=INVESTIGATION,
         claim_id=None,

@@ -128,7 +128,7 @@ def two_sources():
                 "scholarly": CountingWorker("scholarly", (second.id,)),
             }
         ),
-        "multimodal": CountingWorker("multimodal", ()),
+        "reader": CountingWorker("multimodal", ()),
     }
     load = _loader((first, first_facts), (second, second_facts))
     return workers, load
@@ -153,7 +153,7 @@ def test_low_cost_run_never_calls_the_vision_worker(two_sources) -> None:
 
     run(ab.LOW_COST, workers, load, FakeClient())
 
-    assert workers["multimodal"].calls == 0
+    assert workers["reader"].calls == 0
     assert workers["scout"].route("web").calls > 0
 
 
@@ -213,7 +213,7 @@ def test_without_multimodal_the_visual_worker_is_not_in_the_graph(two_sources) -
 
     graph, _ = run(config, workers, load, FakeClient())
 
-    assert "multimodal" not in graph.get_graph().nodes
+    assert "reader" not in graph.get_graph().nodes
 
 
 def test_without_verifier_no_model_verdict_is_requested(two_sources) -> None:

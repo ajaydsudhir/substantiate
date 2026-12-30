@@ -97,7 +97,7 @@ def test_b6_investigates_a_contradiction_and_says_so_in_the_answer() -> None:
         client=client,
         workers={
             "scout": Scout({"web": web, "scholarly": scholarly}),
-            "multimodal": FixtureWorker("multimodal", ()),
+            "reader": FixtureWorker("reader", ()),
         },
         load=lambda ids: {eid: table[eid] for eid in ids if eid in table},
         today=lambda: TODAY,

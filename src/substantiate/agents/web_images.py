@@ -43,7 +43,7 @@ class ImageIngest(Protocol):
 
 @dataclass(frozen=True)
 class WebImages:
-    """Callable for `MultimodalWorker(web=...)`: query -> (candidates, gaps)."""
+    """Callable for `VisualReader(web=...)`: query -> (candidates, gaps)."""
 
     search: ImageSearch
     fetcher: PageFetcher

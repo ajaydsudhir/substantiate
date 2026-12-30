@@ -123,7 +123,7 @@ def _run(
                     "scholarly": FixtureWorker("scholarly", scholarly),
                 }
             ),
-            "multimodal": FixtureWorker("multimodal", ()),
+            "reader": FixtureWorker("reader", ()),
         },
         load=lambda ids: {eid: table[eid] for eid in ids if eid in table},
         today=lambda: TODAY,

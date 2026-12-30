@@ -3,7 +3,7 @@ from decimal import Decimal
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from substantiate.agents.interfaces import Bounds, VisualCandidate, WorkerTask
-from substantiate.agents.multimodal import MultimodalWorker, VisualReading
+from substantiate.agents.reader import VisualReader, VisualReading
 from substantiate.domain.budget import Budget, Limits
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.fake import ScriptedCompleter
@@ -46,7 +46,7 @@ def _worker(replies, *, max_attempts: int = 1, max_calls: int = 10):
         models={Tier.VISION: VISION},
         max_attempts=max_attempts,
     )
-    worker = MultimodalWorker(client, bounds=Bounds(max_steps=50, max_calls=max_calls))
+    worker = VisualReader(client, bounds=Bounds(max_steps=50, max_calls=max_calls))
     return worker, completer
 
 
@@ -70,7 +70,7 @@ def test_relevant_images_are_kept_with_their_box_and_reading() -> None:
     )
     run = worker.run(_task(*_candidates("p1", "p2")), budget=_budget())
 
-    assert run.bundle.worker == "multimodal"
+    assert run.bundle.worker == "reader"
     assert run.bundle.evidence_ids == (_id("p1"),)
     assert run.findings[0].evidence_id == _id("p1")
     assert run.findings[0].bbox == (0.1, 0.2, 0.5, 0.3)
@@ -166,7 +166,7 @@ def _web_worker(replies, web, *, max_calls: int = 10):
         models={Tier.VISION: VISION},
         max_attempts=1,
     )
-    worker = MultimodalWorker(
+    worker = VisualReader(
         client, bounds=Bounds(max_steps=50, max_calls=max_calls), web=web
     )
     return worker, completer

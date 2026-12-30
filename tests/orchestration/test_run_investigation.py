@@ -8,7 +8,7 @@ from substantiate.agents.interfaces import (
     WorkerRun,
     WorkerTask,
 )
-from substantiate.agents.multimodal import MultimodalWorker
+from substantiate.agents.reader import VisualReader
 from substantiate.agents.scout import Scout
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.enums import (
@@ -118,7 +118,7 @@ def _workers(web: tuple[UUID, ...], scholarly: tuple[UUID, ...]):
                 "scholarly": FixedWorker("scholarly", scholarly),
             }
         ),
-        "multimodal": FixedWorker("multimodal", ()),
+        "reader": FixedWorker("reader", ()),
     }
 
 
@@ -287,7 +287,7 @@ def test_visual_worker_runs_for_every_claim_and_its_finding_is_verified() -> Non
                 "scholarly": FixedWorker("scholarly", ()),
             }
         ),
-        "multimodal": MultimodalWorker(
+        "reader": VisualReader(
             vision_client, bounds=Bounds(max_steps=10, max_calls=10)
         ),
     }

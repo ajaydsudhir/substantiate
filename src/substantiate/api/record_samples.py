@@ -35,7 +35,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from substantiate.agents.interfaces import Bounds
-from substantiate.agents.multimodal import MultimodalWorker
+from substantiate.agents.reader import VisualReader
 from substantiate.agents.retriever_worker import RetrieverWorker
 from substantiate.agents.scout import Scout
 from substantiate.agents.visual_sources import stored_visual_candidates
@@ -219,7 +219,7 @@ def sample_runner(
                         "scholarly": RetrieverWorker("scholarly", retriever, k=K),
                     }
                 ),
-                "multimodal": MultimodalWorker(
+                "reader": VisualReader(
                     client,
                     bounds=Bounds(
                         max_steps=VISUAL_MAX_STEPS, max_calls=VISUAL_MAX_CALLS

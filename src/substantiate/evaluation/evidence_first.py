@@ -289,7 +289,7 @@ def pipeline_runner(corpus: Sequence[CorpusItem], client: StructuredClient) -> R
                 "scholarly": RetrieverWorker("scholarly", retriever, k=K),
             }
         ),
-        "multimodal": NoVisualWorker(),
+        "reader": NoVisualWorker(),
     }
     graph = build_graph(
         client=client,

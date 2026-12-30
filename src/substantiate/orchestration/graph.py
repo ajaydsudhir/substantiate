@@ -42,7 +42,8 @@ from substantiate.orchestration.contradiction import (
 from substantiate.orchestration.dispatch import (
     ASSESS_NODE,
     SCOUT_NODE,
-    VISUAL_WORKER,
+    VISUAL_NODE,
+    VISUAL_ROUTE,
     dispatch_for,
     plan_node,
 )
@@ -68,7 +69,7 @@ from substantiate.orchestration.work import (
 VERIFY_NODE = "verify"
 EXTRACT_NODE = "extract"
 REUSE_NODE = "reuse"
-WORKER_NAMES: tuple[str, ...] = (SCOUT_NODE, VISUAL_WORKER)
+WORKER_NAMES: tuple[str, ...] = (SCOUT_NODE, VISUAL_NODE)
 
 
 def route_start(state: InvestigationState) -> str:
@@ -147,10 +148,10 @@ def build_graph(
         raise TypeError(f"the {SCOUT_NODE} node needs a Scout")
     routes = tuple(r for r in TEXT_ROUTES if r in ablation.workers)
     enabled = [SCOUT_NODE] if routes else []
-    if VISUAL_WORKER in ablation.workers:
-        enabled.append(VISUAL_WORKER)
+    if VISUAL_ROUTE in ablation.workers:
+        enabled.append(VISUAL_NODE)
     # Ablation removes routes, not the node: the Scout runs with the routes left on.
-    runners: dict[str, Worker] = {VISUAL_WORKER: workers[VISUAL_WORKER]}
+    runners: dict[str, Worker] = {VISUAL_NODE: workers[VISUAL_NODE]}
     if routes:
         runners[SCOUT_NODE] = scout.only(routes)
     web_on = "web" in ablation.workers
@@ -172,7 +173,7 @@ def build_graph(
             name,
             worker_node(
                 runners[name],
-                visual_for=visual_for if name == VISUAL_WORKER else None,
+                visual_for=visual_for if name == VISUAL_NODE else None,
             ),
         )
     verify = verify_node(client, load) if ablation.verifier else accept_node(load)

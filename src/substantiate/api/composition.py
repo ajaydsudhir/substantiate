@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from substantiate.agents.github_tools import GitHubReleaseAndDocsLookup
 from substantiate.agents.interfaces import Bounds, Worker
 from substantiate.agents.knowledge_base import KnowledgeFirstWorker
-from substantiate.agents.multimodal import MultimodalWorker
+from substantiate.agents.reader import VisualReader
 from substantiate.agents.scholarly import (
     make_abstract_ingest,
     scholarly_ingest,
@@ -270,7 +270,7 @@ def _workers(
                 ),
             }
         ),
-        "multimodal": MultimodalWorker(
+        "reader": VisualReader(
             llm,
             bounds=Bounds(max_steps=VISUAL_MAX_STEPS, max_calls=VISUAL_MAX_CALLS),
             web=web_images,

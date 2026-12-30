@@ -141,7 +141,7 @@ def test_drafting_happens_after_retrieval_and_extraction() -> None:
                 "scholarly": LoggedWorker("scholarly", log, (second.id,)),
             }
         ),
-        "multimodal": LoggedWorker("multimodal", log, ()),
+        "reader": LoggedWorker("reader", log, ()),
     }
     table = {first.id: first, second.id: second}
     graph = build_graph(

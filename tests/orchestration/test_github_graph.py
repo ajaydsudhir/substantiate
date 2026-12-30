@@ -113,7 +113,7 @@ def test_a_found_repository_has_its_release_and_docs_ingested_in_the_graph() -> 
         client=client,
         workers={
             "scout": Scout({"web": EmptyWorker("web"), "scholarly": scholarly}),
-            "multimodal": EmptyWorker("multimodal"),
+            "reader": EmptyWorker("reader"),
         },
         load=lambda ids: {},
         today=lambda: TODAY,

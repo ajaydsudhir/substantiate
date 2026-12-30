@@ -346,12 +346,12 @@ def test_round_runs_workers_then_verify_exactly_once() -> None:
             )
         ),
     )
-    _add_node(graph, "multimodal", worker_node(FakeWorker("multimodal", ())))
+    _add_node(graph, "reader", worker_node(FakeWorker("reader", ())))
     graph.add_node("verify", counted_verify)
     graph.add_node(ASSESS_NODE, lambda state: {})
     graph.add_edge(START, "plan")
-    graph.add_conditional_edges("plan", dispatch, ["scout", "multimodal", ASSESS_NODE])
-    for worker in ("scout", "multimodal"):
+    graph.add_conditional_edges("plan", dispatch, ["scout", "reader", ASSESS_NODE])
+    for worker in ("scout", "reader"):
         graph.add_edge(worker, "verify")
     graph.add_edge("verify", ASSESS_NODE)
     graph.add_edge(ASSESS_NODE, END)
@@ -386,12 +386,12 @@ def test_one_failed_worker_does_not_stop_the_round() -> None:
             )
         ),
     )
-    _add_node(graph, "multimodal", worker_node(FakeWorker("multimodal", ())))
+    _add_node(graph, "reader", worker_node(FakeWorker("reader", ())))
     _add_node(graph, "verify", verify_node(client, store))
     graph.add_node(ASSESS_NODE, lambda state: {})
     graph.add_edge(START, "plan")
-    graph.add_conditional_edges("plan", dispatch, ["scout", "multimodal", ASSESS_NODE])
-    for worker in ("scout", "multimodal"):
+    graph.add_conditional_edges("plan", dispatch, ["scout", "reader", ASSESS_NODE])
+    for worker in ("scout", "reader"):
         graph.add_edge(worker, "verify")
     graph.add_edge("verify", ASSESS_NODE)
     graph.add_edge(ASSESS_NODE, END)

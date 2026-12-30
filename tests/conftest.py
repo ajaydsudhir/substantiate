@@ -242,7 +242,7 @@ def _runner(
                         "scholarly": StoredWorker("scholarly", (ids[1],)),
                     }
                 ),
-                "multimodal": StoredWorker("multimodal", ()),
+                "reader": StoredWorker("reader", ()),
             },
             load=evidence_loader(engine),
             today=lambda: TODAY,

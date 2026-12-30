@@ -84,7 +84,7 @@ def test_run_stops_at_the_call_limit_and_the_answer_says_so() -> None:
                     "scholarly": FixtureWorker("scholarly", ()),
                 }
             ),
-            "multimodal": FixtureWorker("multimodal", ()),
+            "reader": FixtureWorker("reader", ()),
         },
         load=lambda ids: {evidence.id: (evidence, facts)} if evidence.id in ids else {},
         today=lambda: TODAY,

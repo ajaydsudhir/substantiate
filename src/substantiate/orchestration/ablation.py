@@ -18,10 +18,10 @@ Names are the labels used in results files and in the report.
 from dataclasses import dataclass
 
 from substantiate.agents.scout import TEXT_ROUTES
-from substantiate.orchestration.dispatch import VISUAL_WORKER
+from substantiate.orchestration.dispatch import VISUAL_ROUTE
 
 # Ablation names are the Scout routes and the visual worker (see agents.scout).
-ALL_WORKERS = frozenset({*TEXT_ROUTES, VISUAL_WORKER})
+ALL_WORKERS = frozenset({*TEXT_ROUTES, VISUAL_ROUTE})
 
 
 @dataclass(frozen=True)
@@ -54,7 +54,7 @@ CONFIGURATIONS: tuple[Ablation, ...] = (
     FULL,
     Ablation("no-web", workers=ALL_WORKERS - {"web"}),
     Ablation("no-scholarly", workers=ALL_WORKERS - {"scholarly"}),
-    Ablation("no-multimodal", workers=ALL_WORKERS - {VISUAL_WORKER}),
+    Ablation("no-multimodal", workers=ALL_WORKERS - {VISUAL_ROUTE}),
     Ablation("no-verifier", verifier=False),
     Ablation("no-sufficiency", sufficiency=False),
     Ablation("no-contradiction", contradiction=False),

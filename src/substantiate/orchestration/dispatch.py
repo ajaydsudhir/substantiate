@@ -32,7 +32,9 @@ from substantiate.orchestration.state import (
 
 # The Scout node runs the text routes (web, scholarly); see agents.scout.
 SCOUT_NODE: Final = SCOUT_NAME
-VISUAL_WORKER: Final = "multimodal"
+# The visual node runs the Reader's vision tool; the ablation route keeps the old name.
+VISUAL_NODE: Final = "reader"
+VISUAL_ROUTE: Final = "multimodal"
 # A claim is open until verified. An insufficient claim is searched again only in the
 # retry round (sufficiency rule, 1), so it is open in that round alone.
 OPEN_STATUSES: Final = frozenset({VerificationStatus.PENDING})
@@ -42,7 +44,7 @@ ASSESS_NODE: Final = "assess"
 
 def workers_for(claim: Claim) -> tuple[str, ...]:
     # Every claim: a stored figure or table, or a web image, can substantiate any claim.
-    return (SCOUT_NODE, VISUAL_WORKER)
+    return (SCOUT_NODE, VISUAL_NODE)
 
 
 def open_claims(state: InvestigationState, round_number: int) -> list[Claim]:
@@ -147,7 +149,7 @@ def _times(budget: Budget, count: int) -> Budget:
     )
 
 
-ALL_WORKERS: Final = frozenset({SCOUT_NODE, VISUAL_WORKER})
+ALL_WORKERS: Final = frozenset({SCOUT_NODE, VISUAL_NODE})
 
 # Conditional edge out of plan for the full system (see dispatch_for).
 dispatch = dispatch_for(ALL_WORKERS)

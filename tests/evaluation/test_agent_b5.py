@@ -99,7 +99,7 @@ def test_b5_uses_separate_workers_and_answers_the_fixture() -> None:
             "scout": Scout(
                 {"web": web, "scholarly": FixtureWorker("scholarly", (second.id,))}
             ),
-            "multimodal": FixtureWorker("multimodal", ()),
+            "reader": FixtureWorker("reader", ()),
         },
         load=lambda ids: {eid: table[eid] for eid in ids if eid in table},
         today=lambda: TODAY,

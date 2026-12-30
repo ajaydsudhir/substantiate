@@ -103,7 +103,7 @@ def _run(fake: FakeSemanticScholar, ingest: RecordingIngest) -> None:
         client=client,
         workers={
             "scout": Scout({"web": EmptyWorker("web"), "scholarly": scholarly}),
-            "multimodal": EmptyWorker("multimodal"),
+            "reader": EmptyWorker("reader"),
         },
         load=lambda ids: {},
         today=lambda: TODAY,

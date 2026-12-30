@@ -167,7 +167,7 @@ def _graph(calls: list[str]) -> Any:
                     "scholarly": Worker("scholarly", calls, (contradicting.id,)),
                 }
             ),
-            "multimodal": Worker("multimodal", calls, ()),
+            "reader": Worker("reader", calls, ()),
         },
         load=lambda ids: {eid: (table[eid], _facts()) for eid in ids if eid in table},
         today=lambda: TODAY,

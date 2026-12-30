@@ -7,7 +7,7 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 import pytest
 
 from substantiate.agents.interfaces import Bounds, VisualCandidate, WorkerTask
-from substantiate.agents.multimodal import MultimodalWorker
+from substantiate.agents.reader import VisualReader
 from substantiate.agents.scholarly import scholarly_worker
 from substantiate.agents.search_ingest import IngestOutcome
 from substantiate.agents.web import web_worker
@@ -148,7 +148,7 @@ def test_multimodal_step_limit_stops_reads() -> None:
     candidates = tuple(
         VisualCandidate(evidence_id=uuid4(), image=bytes([i])) for i in range(3)
     )
-    worker = MultimodalWorker(client, bounds=Bounds(max_steps=2, max_calls=10))
+    worker = VisualReader(client, bounds=Bounds(max_steps=2, max_calls=10))
     run = worker.run(
         WorkerTask(
             investigation_id=uuid4(),
@@ -170,7 +170,7 @@ def test_multimodal_call_limit_stops_reads() -> None:
     candidates = tuple(
         VisualCandidate(evidence_id=uuid4(), image=bytes([i])) for i in range(3)
     )
-    worker = MultimodalWorker(client, bounds=Bounds(max_steps=10, max_calls=1))
+    worker = VisualReader(client, bounds=Bounds(max_steps=10, max_calls=1))
     run = worker.run(
         WorkerTask(
             investigation_id=uuid4(),
