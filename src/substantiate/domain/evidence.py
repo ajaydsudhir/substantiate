@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from substantiate.domain.enums import Modality, SourceType
-from substantiate.domain.spans import BoundingBox, Span
+from substantiate.domain.spans import BoundingBox
 
 _HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
@@ -33,6 +33,9 @@ class Source(_Model):
     publisher: str | None = None
     published_on: date | None = None
     version: str | None = None
+    snapshot_sha256: str | None = Field(
+        default=None, pattern=r"^[0-9a-f]{64}$", description="hash of the fetched bytes"
+    )
 
 
 class Location(_Model):
@@ -52,7 +55,6 @@ class Evidence(_Model):
     modality: Modality
     location: Location = Location()
     bbox: BoundingBox | None = None
-    span: Span | None = None
     extraction_method: str = Field(min_length=1)
     content_hash: str
 

@@ -1,13 +1,10 @@
 """Span types: validation per kind, JSON round trip, and the span on Evidence."""
 
 from typing import Any
-from uuid import uuid4
 
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from substantiate.domain.enums import Modality
-from substantiate.domain.evidence import Evidence, content_hash
 from substantiate.domain.spans import (
     BoundingBox,
     CellSpan,
@@ -74,31 +71,3 @@ def test_unknown_kind_is_refused_by_the_union() -> None:
 def test_extra_fields_are_refused() -> None:
     with pytest.raises(ValidationError):
         SPAN.validate_python({"kind": "char", "start": 0, "end": 3, "extra": True})
-
-
-def test_evidence_carries_a_span_and_keeps_it_through_json() -> None:
-    text = "Latency fell by 12 percent."
-    evidence = Evidence(
-        id=uuid4(),
-        source_id=uuid4(),
-        content=text,
-        modality=Modality.TEXT,
-        extraction_method="test",
-        content_hash=content_hash(text),
-        span=CharSpan(start=0, end=len(text)),
-    )
-    restored = Evidence.model_validate_json(evidence.model_dump_json())
-    assert restored.span == CharSpan(start=0, end=len(text))
-
-
-def test_evidence_without_a_span_is_still_valid() -> None:
-    text = "Plain."
-    evidence = Evidence(
-        id=uuid4(),
-        source_id=uuid4(),
-        content=text,
-        modality=Modality.TEXT,
-        extraction_method="test",
-        content_hash=content_hash(text),
-    )
-    assert evidence.span is None

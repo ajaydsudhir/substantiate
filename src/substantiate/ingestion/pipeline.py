@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from substantiate.domain.evidence import BoundingBox, Evidence, Location, Source
 from substantiate.domain.evidence import content_hash as hash_text
+from substantiate.domain.spans import CellSpan, LineSpan, PageBBoxSpan, Span
 from substantiate.ingestion.chunker import DEFAULT_MAX_CHARS, Unit, chunk
 from substantiate.ingestion.elements import Element
 from substantiate.ingestion.embedding import Embedder
@@ -50,6 +51,23 @@ def _bbox(unit: Unit) -> BoundingBox | None:
         )
     except ValidationError:
         return None  # degenerate parser boxes are dropped, not stored
+
+
+def _span(unit: Unit, elements: list[Element]) -> Span | None:
+    """The span of a place, from what its element knows. None when nothing is known."""
+    element = elements[unit.element_index]
+    box = _bbox(unit)
+    try:
+        if box is not None and unit.page is not None:
+            return PageBBoxSpan(page=unit.page, bbox=box)
+        if element.cell_range is not None:
+            return CellSpan(ref=element.cell_range)
+        if element.line_range is not None:
+            start, end = element.line_range
+            return LineSpan(start=start, end=end)
+    except ValidationError:
+        return None  # a malformed reference is not stored as a span
+    return None
 
 
 def _location(unit: Unit, elements: list[Element]) -> Location:
@@ -127,7 +145,12 @@ def ingest_elements(
     # all its locations. Re-ingesting the same source adds no places.
     for position, (unit, unit_id) in enumerate(zip(units, unit_ids, strict=True)):
         evidence.add_occurrence(
-            unit_id, stored_source.id, _location(unit, elements), position, _bbox(unit)
+            unit_id,
+            stored_source.id,
+            _location(unit, elements),
+            position,
+            _bbox(unit),
+            span=_span(unit, elements),
         )
 
     return IngestReport(

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from substantiate.domain.evidence import BoundingBox, Evidence, Location, Source
 from substantiate.domain.independence import lineage_key
+from substantiate.domain.spans import Span
 from substantiate.domain.tiering import assign_tier
 from substantiate.storage.orm import (
     EMBEDDING_DIMENSION,
@@ -27,6 +28,7 @@ def _source_from_row(row: SourceRow) -> Source:
             "publisher": row.publisher,
             "published_on": row.published_on,
             "version": row.version,
+            "snapshot_sha256": row.snapshot_sha256,
         }
     )
 
@@ -79,6 +81,7 @@ class SourceRepository:
                 publisher=source.publisher,
                 published_on=source.published_on,
                 version=source.version,
+                snapshot_sha256=source.snapshot_sha256,
                 credibility_tier=tier.tier.value,
                 credibility_rationale=tier.rationale,
             )
@@ -154,6 +157,7 @@ class EvidenceRepository:
         location: Location,
         position: int,
         bbox: BoundingBox | None,
+        span: Span | None = None,
     ) -> bool:
         """Record one place where stored evidence appears. True if newly recorded.
 
@@ -180,6 +184,8 @@ class EvidenceRepository:
                 location=place,
                 position=position,
                 bbox=_bbox_json(bbox),
+                span=span.model_dump(mode="json") if span is not None else None,
+                span_kind=span.kind if span is not None else None,
             )
         )
         self._session.flush()

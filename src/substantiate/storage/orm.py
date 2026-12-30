@@ -57,6 +57,7 @@ class SourceRow(Base):
     version: Mapped[str | None] = mapped_column(Text)
     credibility_tier: Mapped[str | None] = mapped_column(Text)
     credibility_rationale: Mapped[str | None] = mapped_column(Text)
+    snapshot_sha256: Mapped[str | None] = mapped_column(String(64))
 
 
 class EvidenceRow(Base):
@@ -134,6 +135,8 @@ class EvidenceOccurrenceRow(Base):
     # between runs, so a box in the key would add duplicate places on re-ingest.
     position: Mapped[int] = mapped_column(Integer)
     bbox: Mapped[dict[str, float] | None] = mapped_column(JSONB)
+    span: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    span_kind: Mapped[str | None] = mapped_column(Text)
 
 
 class DailySpendRow(Base):
