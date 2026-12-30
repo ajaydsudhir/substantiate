@@ -115,3 +115,16 @@ def test_empty_query_is_rejected_before_any_request() -> None:
 
     with pytest.raises(ValueError, match="at least one word"):
         provider.search("   ")
+
+
+def test_entries_carry_their_pdf_as_full_text() -> None:
+    feed = (
+        b'<feed xmlns="http://www.w3.org/2005/Atom">'
+        b"<entry><id>http://arxiv.org/abs/2501.00001v2</id>"
+        b"<title>A paper</title><summary>An abstract.</summary>"
+        b"<published>2025-01-02T00:00:00Z</published></entry></feed>"
+    )
+
+    (result,) = parse_feed(feed)
+
+    assert result.full_text_url == "https://arxiv.org/pdf/2501.00001"

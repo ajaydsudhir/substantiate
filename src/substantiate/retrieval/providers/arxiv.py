@@ -81,6 +81,7 @@ def parse_feed(body: bytes) -> list[SearchResult]:
                 source_type=SourceType.PREPRINT,
                 published_on=_date(_text(entry, "published")),
                 snippet=_squash(_text(entry, "summary")),
+                full_text_url=f"https://arxiv.org/pdf/{arxiv_id}",
             )
         )
     return results

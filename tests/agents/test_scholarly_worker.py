@@ -26,7 +26,9 @@ def _budget() -> Budget:
     )
 
 
-def _paper(url: str, provider: str, origin: str) -> SearchResult:
+def _paper(
+    url: str, provider: str, origin: str, full_text: str | None = None
+) -> SearchResult:
     return SearchResult(
         provider=provider,
         title="paper",
@@ -35,6 +37,7 @@ def _paper(url: str, provider: str, origin: str) -> SearchResult:
         source_type=SourceType.PREPRINT,
         published_on=date(2025, 6, 1),
         snippet="",
+        full_text_url=full_text,
     )
 
 
@@ -72,6 +75,7 @@ def test_arxiv_abstract_is_fetched_as_pdf_and_other_urls_as_they_are() -> None:
                     "https://arxiv.org/abs/2501.00001v2",
                     "arxiv",
                     "arxiv:2501.00001",
+                    "https://arxiv.org/pdf/2501.00001",
                 )
             ]
         },
@@ -111,7 +115,16 @@ def test_arxiv_abstract_is_fetched_as_pdf_and_other_urls_as_they_are() -> None:
 
 def test_failing_provider_is_a_gap_and_other_providers_still_answer() -> None:
     arxiv = FakeSearchProvider(
-        {QUERY: [_paper("https://arxiv.org/abs/2501.00002", "arxiv", "arxiv:x")]},
+        {
+            QUERY: [
+                _paper(
+                    "https://arxiv.org/abs/2501.00002",
+                    "arxiv",
+                    "arxiv:x",
+                    "https://arxiv.org/pdf/2501.00002",
+                )
+            ]
+        },
         name="arxiv",
     )
     ingest = Ingest()
@@ -129,19 +142,11 @@ def test_failing_provider_is_a_gap_and_other_providers_still_answer() -> None:
     assert ingest.urls == ["https://arxiv.org/pdf/2501.00002"]
 
 
-def test_full_text_url_maps_only_arxiv_abstract_pages() -> None:
-    def result(url: str) -> SearchResult:
-        return _paper(url, "arxiv", "arxiv:x")
+def test_full_text_url_is_the_open_access_pdf_else_the_result_page() -> None:
+    with_pdf = _paper(
+        "https://journal.example/abc", "openalex", "x", "https://oa.example/a.pdf"
+    )
+    without = _paper("https://journal.example/abc", "openalex", "x")
 
-    assert full_text_url(result("https://arxiv.org/abs/2401.12345")) == (
-        "https://arxiv.org/pdf/2401.12345"
-    )
-    assert full_text_url(result("https://arxiv.org/abs/2401.12345v3")) == (
-        "https://arxiv.org/pdf/2401.12345"
-    )
-    assert full_text_url(result("https://arxiv.org/pdf/2401.12345")) == (
-        "https://arxiv.org/pdf/2401.12345"
-    )
-    assert full_text_url(result("https://example.org/abs/2401.12345")) == (
-        "https://example.org/abs/2401.12345"
-    )
+    assert full_text_url(with_pdf) == "https://oa.example/a.pdf"
+    assert full_text_url(without) == "https://journal.example/abc"

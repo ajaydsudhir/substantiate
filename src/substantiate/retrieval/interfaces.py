@@ -48,6 +48,9 @@ class SearchResult:
     source_type: SourceType
     published_on: date | None
     snippet: str
+    # Open-access PDF of the work, when the provider knows one. Preferred to the
+    # snippet (the abstract) as the text to read.
+    full_text_url: str | None = None
 
 
 @dataclass(frozen=True)

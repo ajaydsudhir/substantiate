@@ -26,7 +26,11 @@ from substantiate.retrieval.providers.base import (
 OPENALEX_URL = "https://api.openalex.org/works"
 SEARCH_CREDITS = 10.0
 MIN_INTERVAL_S = 0.1  # 10 requests a second, the keyless limit
-_SELECT = "id,doi,display_name,publication_date,type,primary_location,cited_by_count"
+# Root-level fields only: OpenAlex rejects nested selects such as open_access.is_oa.
+_SELECT = (
+    "id,doi,display_name,publication_date,type,primary_location,cited_by_count,"
+    "best_oa_location,abstract_inverted_index"
+)
 
 
 class OpenAlexProvider:
@@ -103,8 +107,30 @@ def _result(item: dict[str, Any]) -> SearchResult:
         origin=canonical_origin(str(doi or item.get("id"))),
         source_type=_source_type(item.get("type")),
         published_on=_date(item.get("publication_date")),
-        snippet="",
+        snippet=_abstract(item.get("abstract_inverted_index")),
+        full_text_url=_pdf_url(item.get("best_oa_location")),
     )
+
+
+def _abstract(index: object) -> str:
+    """Rebuild the abstract from OpenAlex's inverted index: word -> positions."""
+    if not isinstance(index, dict) or not index:
+        return ""
+    words = sorted(
+        (position, word)
+        for word, positions in index.items()
+        if isinstance(positions, list)
+        for position in positions
+        if isinstance(position, int)
+    )
+    return " ".join(word for _, word in words)
+
+
+def _pdf_url(location: object) -> str | None:
+    if not isinstance(location, dict):
+        return None
+    url = location.get("pdf_url")
+    return url if isinstance(url, str) and url.startswith("https://") else None
 
 
 def _source_type(kind: object) -> SourceType:

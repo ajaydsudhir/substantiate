@@ -2,31 +2,95 @@
 
 The registry gives the free providers (arXiv, Semantic Scholar, OpenAlex, Crossref,
 and GitHub search when configured) their call caps and failure isolation. A
-provider that fails becomes a gap; the others still answer. arXiv abstract pages
-are fetched as PDFs, the full text that the parser reads.
+provider that fails becomes a gap; the others still answer.
+
+A result's text, in order of preference: its open-access full text (a PDF), then
+its abstract, stored as `abstract_only` evidence. An abstract is used only when no
+full text exists or it cannot be read. Results without a full text and without an
+abstract fall back to their own page, as before.
 """
 
-import re
+from uuid import uuid4
+
+from sqlalchemy import Engine
+from sqlalchemy.orm import Session
 
 from substantiate.agents.interfaces import Bounds
 from substantiate.agents.search_ingest import (
     Ingest,
+    IngestError,
+    IngestOutcome,
     Lookup,
     SearchIngestWorker,
     SearchReply,
 )
+from substantiate.agents.web_ingest import evidence_ids_of
+from substantiate.domain.budget import Budget
+from substantiate.domain.enums import Modality, SourceType
+from substantiate.domain.evidence import Source
+from substantiate.ingestion.elements import Element
+from substantiate.ingestion.embedding import Embedder
+from substantiate.ingestion.fetcher import FetchError
+from substantiate.ingestion.pipeline import ingest_elements
 from substantiate.retrieval.interfaces import SearchResult
 from substantiate.retrieval.providers.registry import ProviderRegistry, RegistrySearch
 
-_ARXIV_ABSTRACT = re.compile(
-    r"^https?://arxiv\.org/abs/(\d{4}\.\d{4,5})(?:v\d+)?/?$", re.IGNORECASE
-)
+ABSTRACT_METHOD = "abstract_only"
+# Only papers have abstracts to read. A repository description is not one.
+_PAPER_TYPES = frozenset({SourceType.PREPRINT, SourceType.PEER_REVIEWED_PAPER})
 
 
 def full_text_url(result: SearchResult) -> str:
-    """The PDF of an arXiv paper. Every other URL is fetched as it is."""
-    match = _ARXIV_ABSTRACT.match(result.url.strip())
-    return f"https://arxiv.org/pdf/{match.group(1)}" if match else result.url
+    """The URL to read: the open-access PDF when known, else the result's own page."""
+    return result.full_text_url or result.url
+
+
+def scholarly_ingest(web: Ingest, abstracts: Ingest) -> Ingest:
+    """Read the full text first; fall back to the abstract; else the own page."""
+
+    def ingest(result: SearchResult, url: str, budget: Budget) -> IngestOutcome:
+        if result.full_text_url is None and _has_abstract(result):
+            return abstracts(result, url, budget)
+        try:
+            return web(result, url, budget)
+        except IngestError, FetchError:
+            if _has_abstract(result):
+                return abstracts(result, url, budget)
+            raise
+
+    return ingest
+
+
+def make_abstract_ingest(engine: Engine, embedder: Embedder) -> Ingest:
+    """Store a paper's abstract as one `abstract_only` evidence row. No model call."""
+
+    def ingest(result: SearchResult, _url: str, budget: Budget) -> IngestOutcome:
+        if not _has_abstract(result):
+            raise IngestError("no abstract")
+        source = Source(
+            id=uuid4(),
+            source_type=result.source_type,
+            origin=result.origin,
+            published_on=result.published_on,
+        )
+        element = Element(text=result.snippet, modality=Modality.TEXT)
+        with Session(engine) as db:
+            report = ingest_elements(
+                db,
+                source=source,
+                elements=[element],
+                extraction_method=ABSTRACT_METHOD,
+                embedder=embedder,
+            )
+            ids = evidence_ids_of(db, report.source_id)
+            db.commit()
+        return IngestOutcome(evidence_ids=ids, budget=budget)
+
+    return ingest
+
+
+def _has_abstract(result: SearchResult) -> bool:
+    return bool(result.snippet.strip()) and result.source_type in _PAPER_TYPES
 
 
 def _reply(outcome: RegistrySearch) -> SearchReply:

@@ -23,7 +23,11 @@ from substantiate.agents.github_tools import GitHubReleaseAndDocsLookup
 from substantiate.agents.interfaces import Bounds, Worker
 from substantiate.agents.knowledge_base import KnowledgeFirstWorker
 from substantiate.agents.multimodal import MultimodalWorker
-from substantiate.agents.scholarly import scholarly_worker
+from substantiate.agents.scholarly import (
+    make_abstract_ingest,
+    scholarly_ingest,
+    scholarly_worker,
+)
 from substantiate.agents.visual_sources import stored_visual_candidates
 from substantiate.agents.web import web_worker
 from substantiate.agents.web_images import PNG_TYPE, WebImages, make_image_ingest
@@ -226,6 +230,7 @@ def _workers(
         ),
     )
     registry = _scholarly_registry(settings, http, github)
+    scholarly_fetch = scholarly_ingest(ingest, make_abstract_ingest(engine, embedder))
     bounds = Bounds(max_steps=MAX_STEPS, max_calls=MAX_CALLS)
     # Images are fetched under the same robots, rate and address rules as pages,
     # but only PNG is accepted and each image is size-limited.
@@ -254,7 +259,7 @@ def _workers(
         ),
         "scholarly": scholarly_worker(
             registry=registry,
-            ingest=ingest,
+            ingest=scholarly_fetch,
             bounds=Bounds(max_steps=SCHOLARLY_MAX_STEPS, max_calls=SCHOLARLY_MAX_CALLS),
             lookups=(GitHubReleaseAndDocsLookup(github),),
         ),
@@ -266,7 +271,7 @@ def _workers(
         # The GitHub-only search for a follow-up run (see `run`).
         "github-scholarly": scholarly_worker(
             registry=ProviderRegistry([ProviderEntry(github)]),
-            ingest=ingest,
+            ingest=scholarly_fetch,
             bounds=Bounds(max_steps=SCHOLARLY_MAX_STEPS, max_calls=SCHOLARLY_MAX_CALLS),
             lookups=(GitHubReleaseAndDocsLookup(github),),
         ),

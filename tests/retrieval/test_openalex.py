@@ -164,3 +164,52 @@ def test_blank_query_and_bad_budget_header_are_rejected() -> None:
     )
     with pytest.raises(ProviderError, match="not a number"):
         bad.search("q")
+
+
+def test_open_access_pdf_and_abstract_are_mapped() -> None:
+    body = {
+        "results": [
+            {
+                "id": "https://openalex.org/W9",
+                "doi": None,
+                "display_name": "Open work",
+                "publication_date": "2024-01-02",
+                "type": "article",
+                "primary_location": {"landing_page_url": "https://j.example/w9"},
+                "best_oa_location": {"pdf_url": "https://oa.example/w9.pdf"},
+                "abstract_inverted_index": {"tool": [1], "A": [0], "works": [2]},
+            },
+            {
+                "id": "https://openalex.org/W10",
+                "display_name": "Closed work",
+                "type": "article",
+                "best_oa_location": None,
+                "abstract_inverted_index": None,
+            },
+        ]
+    }
+    provider = _provider(
+        httpx.MockTransport(lambda r: httpx.Response(200, json=body)),
+        CreditCap(100),
+    )
+
+    open_work, closed_work = provider.search("tool")
+
+    assert open_work.full_text_url == "https://oa.example/w9.pdf"
+    assert open_work.snippet == "A tool works"
+    assert closed_work.full_text_url is None
+    assert closed_work.snippet == ""
+
+
+def test_select_asks_only_for_root_level_fields() -> None:
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.params["select"])
+        return _ok()
+
+    _provider(httpx.MockTransport(handler), CreditCap(100)).search("tool")
+
+    assert "best_oa_location" in seen[0]
+    assert "abstract_inverted_index" in seen[0]
+    assert all("." not in field for field in seen[0].split(","))
