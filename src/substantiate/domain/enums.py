@@ -50,7 +50,16 @@ class Modality(StrEnum):
     TABLE = "table"
     FIGURE = "figure"
     CHART = "chart"
+    DIAGRAM = "diagram"
+    IMAGE = "image"
     CODE = "code"
+    STRUCTURED_RECORD = "structured_record"
+    SPREADSHEET_RANGE = "spreadsheet_range"
+    TRANSCRIPT = "transcript"
+    FILING_FACT = "filing_fact"
+    EMAIL = "email"
+    HEALTH_RECORD = "health_record"
+    # Kept beyond the plan's list: transcripts of audio and video use them (2.12).
     AUDIO = "audio"
     VIDEO = "video"
 
