@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from langgraph.graph import END, START, StateGraph
 
+from substantiate.agents.interfaces import SearchReason
 from substantiate.domain.budget import Limits, Usage
 from substantiate.domain.claims import Claim, RequiredEvidence
 from substantiate.domain.enums import Modality, VerificationStatus
@@ -166,3 +167,13 @@ def test_scout_share_counts_one_unit_per_route() -> None:
     assert isinstance(sends, list)
     calls = {s.node: s.arg["budget"].limits.max_calls for s in sends}
     assert calls == {"scout": 66, "reader": 33}
+
+
+def test_dispatch_marks_a_search_for_an_insufficient_claim_as_a_gap() -> None:
+    gap = _claim("gap", status=VerificationStatus.INSUFFICIENT)
+    open_claim = _claim("open")
+    sends = dispatch(_state(gap, open_claim))
+
+    assert isinstance(sends, list)
+    reasons = {s.arg["claim"].text: s.arg["reason"] for s in sends}
+    assert reasons == {"gap": SearchReason.GAP, "open": SearchReason.INITIAL}

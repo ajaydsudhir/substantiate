@@ -13,7 +13,7 @@ answer must not hide an unchecked contradiction.
 from decimal import Decimal
 from typing import Any
 
-from substantiate.agents.interfaces import Worker
+from substantiate.agents.interfaces import SearchReason, Worker
 from substantiate.domain.budget import Usage
 from substantiate.domain.claims import Claim
 from substantiate.domain.enums import VerificationStatus
@@ -42,7 +42,7 @@ def uninvestigated_contradictions(state: InvestigationState) -> list[Claim]:
 
 def investigate_node(worker: Worker) -> Node:
     """Run `worker` once for each contradicted claim not yet investigated."""
-    run_worker = worker_node(worker)
+    run_worker = worker_node(worker, reason=SearchReason.CONFLICT)
 
     def node(state: InvestigationState) -> dict[str, Any]:
         claims = uninvestigated_contradictions(state)

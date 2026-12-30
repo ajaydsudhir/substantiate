@@ -79,7 +79,7 @@ class Scout:
             investigation_id=task.investigation_id,
             worker=SCOUT_NAME,
             evidence_ids=tuple(dict.fromkeys(evidence)),
-            rationale=" ".join(rationales)[:RATIONALE_LIMIT] or "no source found",
+            rationale=(f"{task.reason}: " + " ".join(rationales))[:RATIONALE_LIMIT],
         )
         return WorkerRun(
             bundle=bundle,

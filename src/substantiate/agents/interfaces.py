@@ -7,6 +7,7 @@ orchestrator verifies and decides. This module has no LangGraph imports (ADR 000
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import Protocol
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -56,12 +57,23 @@ class VisualCandidate:
     image: bytes = field(repr=False)
 
 
+class SearchReason(StrEnum):
+    """Why a search runs (ADR 0028): the first search, a gap in the evidence, a conflict
+    between sources, or evidence older than the claim's period."""
+
+    INITIAL = "initial"
+    GAP = "gap"
+    CONFLICT = "conflict"
+    STALE = "stale"
+
+
 @dataclass(frozen=True)
 class WorkerTask:
     investigation_id: UUID
     claim_id: UUID | None
     query: str
     visual_candidates: tuple[VisualCandidate, ...] = ()
+    reason: SearchReason = SearchReason.INITIAL
 
     def __post_init__(self) -> None:
         if not self.query.strip():

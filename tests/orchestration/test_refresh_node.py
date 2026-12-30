@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
-from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.interfaces import SearchReason, WorkerRun, WorkerTask
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.claims import (
     Claim,
@@ -260,3 +260,13 @@ def test_short_corroboration_is_searched_once_then_routed_on() -> None:
     state = _merged(state, refresh_node(worker)(state))
     assert [call.claim_id for call in worker.calls] == [claim.id]
     assert route_after_followups(state) != REFRESH_NODE
+
+
+def test_refresh_search_is_a_stale_reason() -> None:
+    worker = CountingWorker()
+    state = _state(_claim(), published=OLD)
+    state = _merged(state, _assess(state))
+
+    refresh_node(worker)(state)
+
+    assert [call.reason for call in worker.calls] == [SearchReason.STALE]

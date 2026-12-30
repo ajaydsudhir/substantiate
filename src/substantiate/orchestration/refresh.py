@@ -15,7 +15,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from substantiate.agents.interfaces import Worker
+from substantiate.agents.interfaces import SearchReason, Worker
 from substantiate.domain.budget import Usage
 from substantiate.domain.claims import Claim
 from substantiate.domain.investigation import Stage
@@ -44,7 +44,7 @@ def stale_claims(state: InvestigationState) -> list[Claim]:
 
 def refresh_node(worker: Worker) -> Node:
     """Run `worker` once for each stale claim not yet refreshed."""
-    run_worker = worker_node(worker)
+    run_worker = worker_node(worker, reason=SearchReason.STALE)
 
     def node(state: InvestigationState) -> dict[str, Any]:
         claims = stale_claims(state)

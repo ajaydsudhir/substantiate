@@ -22,7 +22,12 @@ from uuid import UUID
 
 import structlog
 
-from substantiate.agents.interfaces import VisualCandidate, Worker, WorkerTask
+from substantiate.agents.interfaces import (
+    SearchReason,
+    VisualCandidate,
+    Worker,
+    WorkerTask,
+)
 from substantiate.domain.budget import Budget, BudgetExceeded, Usage
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import (
@@ -66,8 +71,17 @@ def _spent_before_failure(error: Exception, share: Budget) -> Usage:
     return Usage()
 
 
-def worker_node(worker: Worker, *, visual_for: VisualFor | None = None) -> PayloadNode:
-    """Node for one worker. Its payload comes from dispatch (`Send`)."""
+def worker_node(
+    worker: Worker,
+    *,
+    visual_for: VisualFor | None = None,
+    reason: SearchReason | None = None,
+) -> PayloadNode:
+    """Node for one worker. Its payload comes from dispatch (`Send`).
+
+    `reason` fixes the search reason for every task of this node (refresh and
+    conflict nodes); when None, the reason comes from the payload (dispatch).
+    """
 
     def node(payload: dict[str, Any]) -> dict[str, Any]:
         claim: Claim = payload["claim"]
@@ -78,6 +92,7 @@ def worker_node(worker: Worker, *, visual_for: VisualFor | None = None) -> Paylo
             claim_id=claim.id,
             query=f"{claim.text} {hint}".strip() if hint else claim.text,
             visual_candidates=visual_for(claim) if visual_for else (),
+            reason=reason or payload.get("reason", SearchReason.INITIAL),
         )
         try:
             run = worker.run(task, budget=share)

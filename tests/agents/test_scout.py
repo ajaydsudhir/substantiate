@@ -77,7 +77,9 @@ def test_routes_merge_into_one_scout_bundle() -> None:
     assert run.bundle.worker == "scout"
     assert run.bundle.evidence_ids == (a, b, c)  # order kept, duplicate b once
     assert run.stored == (a,)
-    assert run.bundle.rationale == "web: web found 2 scholarly: scholarly found 2"
+    assert (
+        run.bundle.rationale == "initial: web: web found 2 scholarly: scholarly found 2"
+    )
 
 
 def test_failing_route_becomes_a_gap_and_the_others_still_run() -> None:

@@ -17,6 +17,7 @@ from typing import Any, Final
 
 from langgraph.types import Send
 
+from substantiate.agents.interfaces import SearchReason
 from substantiate.agents.scout import SCOUT_NAME
 from substantiate.domain.budget import Budget, Limits
 from substantiate.domain.claims import Claim
@@ -126,6 +127,11 @@ def dispatch_for(
                     "claim": claim,
                     "budget": _times(unit, count),
                     "hint": state.get("search_hints", {}).get(claim.id, ""),
+                    "reason": (
+                        SearchReason.GAP
+                        if claim.verification_status is VerificationStatus.INSUFFICIENT
+                        else SearchReason.INITIAL
+                    ),
                 },
             )
             for (claim, worker), count in zip(pairs, units, strict=True)

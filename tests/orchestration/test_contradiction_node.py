@@ -1,7 +1,7 @@
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from substantiate.agents.interfaces import WorkerRun, WorkerTask
+from substantiate.agents.interfaces import SearchReason, WorkerRun, WorkerTask
 from substantiate.domain.budget import Budget, Limits, Usage
 from substantiate.domain.claims import Claim
 from substantiate.domain.enums import VerificationStatus
@@ -164,3 +164,12 @@ def test_route_after_investigation_uses_the_assess_outcome() -> None:
 
     stalled = _state([claim], outcome="stalled", investigated=[claim.id])
     assert route_after_investigation_check(stalled) == ANSWER_NODE
+
+
+def test_investigation_search_is_a_conflict_reason() -> None:
+    worker = CountingWorker()
+    state = _state([_claim(VerificationStatus.CONTRADICTED)])
+
+    investigate_node(worker)(state)
+
+    assert [call.reason for call in worker.calls] == [SearchReason.CONFLICT]
