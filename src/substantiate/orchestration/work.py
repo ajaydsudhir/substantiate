@@ -28,11 +28,13 @@ from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import (
     Modality,
     RelationshipType,
+    SourceTier,
     VerificationMethod,
     VerificationStatus,
 )
 from substantiate.domain.evidence import Evidence
 from substantiate.domain.investigation import Stage
+from substantiate.domain.tiering import assign_tier
 from substantiate.llm.types import LLMClient, LLMError
 from substantiate.orchestration.assess import SUPPORTING
 from substantiate.orchestration.intake import Node, trace_event
@@ -43,8 +45,8 @@ from substantiate.orchestration.state import (
     question_ids,
     remaining,
 )
+from substantiate.verification.acceptance import Judged, claim_status
 from substantiate.verification.cascade import verify_with_cascade
-from substantiate.verification.contradiction import Stance, detect
 from substantiate.verification.numeric import check_numbers
 from substantiate.verification.relationship import VerificationFailed
 
@@ -100,23 +102,11 @@ def worker_node(worker: Worker, *, visual_for: VisualFor | None = None) -> Paylo
     return node
 
 
-def claim_status(
-    relationships: Sequence[tuple[EvidenceRelationship, str]],
-) -> VerificationStatus:
-    """Status of one claim from its verdicts, each with the origin of its source."""
-    if not relationships:
-        return VerificationStatus.PENDING
-    report = detect(
-        Stance(origin, rel.relationship_type) for rel, origin in relationships
-    )
-    if report.contradicting_works:
-        return VerificationStatus.CONTRADICTED
-    statuses = {rel.verification_status for rel, _ in relationships}
-    if VerificationStatus.SUPPORTED in statuses:
-        return VerificationStatus.SUPPORTED
-    if VerificationStatus.PARTIALLY_SUPPORTED in statuses:
-        return VerificationStatus.PARTIALLY_SUPPORTED
-    return VerificationStatus.INSUFFICIENT
+def _judged(rel: EvidenceRelationship, facts: SourceFacts | None) -> Judged:
+    """A verdict with its source. An unknown source is primary (see Judged)."""
+    if facts is None:
+        return Judged(rel, f"unknown:{rel.evidence_id}", SourceTier.PRIMARY)
+    return Judged(rel, facts.origin, assign_tier(facts.source_type, facts.origin).tier)
 
 
 def settle_claims(
@@ -127,18 +117,18 @@ def settle_claims(
 ) -> list[Claim]:
     """Set each claim's status from its verdicts. Claims in `frozen` keep theirs
     (questions: only extraction makes them addressed)."""
-    origins = {eid: facts.origin for eid, (_, facts) in loaded.items()}
+    facts_of = {eid: facts for eid, (_, facts) in loaded.items()}
     updated: list[Claim] = []
     for claim in claims:
         if claim.id in frozen:
             updated.append(claim)
             continue
-        rels = [
-            (rel, origins.get(rel.evidence_id, f"unknown:{rel.evidence_id}"))
+        judged = [
+            _judged(rel, facts_of.get(rel.evidence_id))
             for rel in relationships
             if rel.claim_id == claim.id
         ]
-        status = claim_status(rels) if rels else claim.verification_status
+        status = claim_status(judged) if judged else claim.verification_status
         updated.append(claim.model_copy(update={"verification_status": status}))
     return updated
 

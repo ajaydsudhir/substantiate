@@ -12,6 +12,7 @@ from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import (
     Modality,
     RelationshipType,
+    SourceTier,
     SourceType,
     VerificationMethod,
     VerificationStatus,
@@ -29,10 +30,10 @@ from substantiate.orchestration.state import (
 )
 from substantiate.orchestration.work import (
     MAX_PAIRS_PER_CLAIM,
-    claim_status,
     verify_node,
     worker_node,
 )
+from substantiate.verification.acceptance import Judged, claim_status
 
 CHEAP = ("openai/gpt-6-luna",)
 QUERY = "does tool X support JSON output"
@@ -216,7 +217,7 @@ def _rel(kind: RelationshipType) -> EvidenceRelationship:
     ],
 )
 def test_claim_status_rules(verdicts, expected) -> None:
-    rels = [(_rel(kind), origin) for kind, origin in verdicts]
+    rels = [Judged(_rel(kind), origin, SourceTier.PRIMARY) for kind, origin in verdicts]
     assert claim_status(rels) is expected
 
 

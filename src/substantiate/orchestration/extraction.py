@@ -28,18 +28,20 @@ from substantiate.orchestration.work import EvidenceLoader, settle_claims
 from substantiate.verification.extraction import extract_claims
 
 
-def tier_lookup(state: InvestigationState) -> Callable[[UUID], SourceTier]:
-    """Tier of each evidence's source. A passage with no known source counts as
-    primary: the conflict then stays a contradiction, as it was before tiers."""
+def source_lookup(
+    state: InvestigationState,
+) -> Callable[[UUID], tuple[str, SourceTier]]:
+    """Origin and tier of each evidence's source. A passage with no known source gets
+    its own origin and counts as primary: a conflict with it stays a contradiction."""
     sources = state.get("sources", {})
 
-    def tier_of(evidence_id: UUID) -> SourceTier:
+    def source_of(evidence_id: UUID) -> tuple[str, SourceTier]:
         facts = sources.get(evidence_id)
         if facts is None:
-            return SourceTier.PRIMARY
-        return assign_tier(facts.source_type, facts.origin).tier
+            return f"unknown:{evidence_id}", SourceTier.PRIMARY
+        return facts.origin, assign_tier(facts.source_type, facts.origin).tier
 
-    return tier_of
+    return source_of
 
 
 def extract_node(
@@ -102,7 +104,7 @@ def extract_node(
                 client=client,
                 budget=budget,
                 judge=judge,
-                tier_of=tier_lookup(state),
+                source_of=source_lookup(state),
             )
             budget = result.budget
             gaps.extend(result.gaps)

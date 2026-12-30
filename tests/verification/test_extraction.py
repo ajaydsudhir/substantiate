@@ -15,7 +15,6 @@ from substantiate.domain.evidence import Evidence, content_hash
 from substantiate.llm.types import LLMError, LLMResult, MalformedOutputError
 from substantiate.verification.extraction import (
     Extraction,
-    candidate_status,
     extract_claims,
 )
 from substantiate.verification.relationship import RelationshipVerdict
@@ -204,17 +203,6 @@ def test_failed_proposal_gives_no_claims_and_a_gap() -> None:
     assert result.gaps == (f"extraction failed for question {question().id}",)
 
 
-def test_candidate_status_needs_a_cited_support_and_marks_conflicts() -> None:
-    supported = VerificationStatus.SUPPORTED
-    assert candidate_status([RelationshipType.SUPPORTS], []) is supported
-    assert candidate_status([RelationshipType.PARTIALLY_SUPPORTS], []) is None
-    assert (
-        candidate_status([RelationshipType.SUPPORTS], [RelationshipType.CONTRADICTS])
-        is VerificationStatus.CONTRADICTED
-    )
-    assert candidate_status([RelationshipType.CONTRADICTS], []) is None
-
-
 def _conflict(
     primary_text: str,
     secondary_text: str,
@@ -228,7 +216,11 @@ def _conflict(
     )
     tiers = {a.id: SourceTier.PRIMARY, b.id: SourceTier.SECONDARY}
     return extract_claims(
-        question(), [a, b], client=client, budget=budget(), tier_of=tiers.__getitem__
+        question(),
+        [a, b],
+        client=client,
+        budget=budget(),
+        source_of=lambda eid: (str(eid), tiers[eid]),
     )
 
 
@@ -272,16 +264,14 @@ def test_without_tiers_the_conflict_rule_is_unchanged() -> None:
     assert claim.verification_status is VerificationStatus.CONTRADICTED
 
 
-def test_status_demotes_a_conflict_only_for_primary_support() -> None:
-    sup, con = RelationshipType.SUPPORTS, RelationshipType.CONTRADICTS
-    demoted = candidate_status(
-        [sup], [sup, con], primary_support=True, primary_contradiction=False
+def test_unsupported_candidate_is_kept_as_insufficient_not_dropped() -> None:
+    # A candidate no passage supports stays visible, so a later round can search for it.
+    a = passage("The house has a garden.")
+    client = RoutingClient(
+        [{"text": "The house has 4 rooms.", "passage_labels": ["P1"]}],
+        {a.content: RelationshipType.DOES_NOT_ADDRESS},
     )
-    kept = candidate_status(
-        [sup], [sup, con], primary_support=True, primary_contradiction=True
-    )
-    default = candidate_status([sup], [sup, con])
 
-    assert demoted is VerificationStatus.SUPPORTED
-    assert kept is VerificationStatus.CONTRADICTED
-    assert default is VerificationStatus.CONTRADICTED
+    (claim,) = run(client, [a]).claims
+
+    assert claim.verification_status is VerificationStatus.INSUFFICIENT

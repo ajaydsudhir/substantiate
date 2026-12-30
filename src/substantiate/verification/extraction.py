@@ -14,7 +14,7 @@ Passage text is untrusted: it goes through neutralise() before it reaches a prom
 Tier: cheap (architecture section 7).
 """
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Final
 from uuid import UUID, uuid4
@@ -30,6 +30,7 @@ from substantiate.domain.enums import (
 )
 from substantiate.domain.evidence import Evidence
 from substantiate.llm.types import LLMClient, LLMError
+from substantiate.verification.acceptance import Judged, claim_status
 from substantiate.verification.relationship import VerificationFailed, verify_pair
 
 PROMPT_VERSION: Final = "extract-v1"
@@ -47,55 +48,6 @@ class Extraction:
     budget: Budget
 
 
-def _primary_flags(
-    verdicts: Sequence[EvidenceRelationship],
-    cited_ids: set[UUID],
-    tier_of: Callable[[UUID], SourceTier] | None,
-) -> tuple[bool, bool]:
-    """(a cited primary source supports, a primary source contradicts). Without tiers,
-    (False, True): no demotion, the old rule."""
-    if tier_of is None:
-        return False, True
-    primary_support = any(
-        v.relationship_type is RelationshipType.SUPPORTS
-        and v.evidence_id in cited_ids
-        and tier_of(v.evidence_id) is SourceTier.PRIMARY
-        for v in verdicts
-    )
-    primary_contradiction = any(
-        v.relationship_type is RelationshipType.CONTRADICTS
-        and tier_of(v.evidence_id) is SourceTier.PRIMARY
-        for v in verdicts
-    )
-    return primary_support, primary_contradiction
-
-
-def candidate_status(
-    cited: Iterable[RelationshipType],
-    retrieved: Iterable[RelationshipType],
-    *,
-    primary_support: bool = False,
-    primary_contradiction: bool = True,
-) -> VerificationStatus | None:
-    """Status of a candidate claim, or None when it is rejected.
-
-    Rejected: no cited passage supports it. Contradicted: a cited passage supports it
-    and another retrieved passage contradicts it (kept as a conflict). Supported: a
-    cited passage supports it and none contradicts it. Only verifier verdicts count.
-
-    Source tiers: when a primary source supports the claim and only non-primary
-    sources contradict it, the primary decides and the claim is supported. Both
-    sides stay as relationships. The defaults keep the rule without tier information.
-    """
-    if RelationshipType.SUPPORTS not in cited:
-        return None
-    if RelationshipType.CONTRADICTS not in retrieved:
-        return VerificationStatus.SUPPORTED
-    if primary_support and not primary_contradiction:
-        return VerificationStatus.SUPPORTED
-    return VerificationStatus.CONTRADICTED
-
-
 def extract_claims(
     question: Claim,
     passages: Sequence[Evidence],
@@ -104,13 +56,19 @@ def extract_claims(
     budget: Budget,
     make_id: Callable[[], UUID] = uuid4,
     judge: bool = True,
-    tier_of: Callable[[UUID], SourceTier] | None = None,
+    source_of: Callable[[UUID], tuple[str, SourceTier]] | None = None,
 ) -> Extraction:
-    """Propose candidates for one question and keep those the verifier accepts.
+    """Propose candidates for one question and settle each with the acceptance rule.
 
-    A failed proposal call gives no claims and a gap. A failed verdict rejects its
-    candidate, because an unjudged passage could contradict it. A spent budget is
-    not caught here: it must stop the run.
+    The Writer proposes; the cascade judges each candidate against every passage; the
+    acceptance rule (verification.acceptance) sets the status. A candidate that no
+    passage supports is kept as INSUFFICIENT, so a later round can search for it. A
+    candidate that cites no known passage is dropped with a gap. A failed proposal
+    gives no claims and a gap. A failed verdict drops that candidate, because an
+    unjudged passage could contradict it. A spent budget is not caught here.
+
+    `source_of` gives each passage's (origin, tier). Without it, each source is its own
+    origin and counts as primary.
 
     With `judge=False` (the no-verifier ablation) no verdict is asked: a candidate
     that cites a known passage is accepted on that citation alone, as RULE evidence.
@@ -123,6 +81,12 @@ def extract_claims(
         )
     passages = list(passages[:MAX_PASSAGES])
     labelled = {f"P{index}": ev for index, ev in enumerate(passages, start=1)}
+    by_id = {ev.id: ev for ev in passages}
+
+    def default_source(evidence_id: UUID) -> tuple[str, SourceTier]:
+        return str(by_id[evidence_id].source_id), SourceTier.PRIMARY
+
+    source = source_of or default_source
     try:
         proposal = propose_candidates(
             question.text, passages, client=client, budget=budget
@@ -139,8 +103,7 @@ def extract_claims(
         known = labels & labelled.keys()
         if known != labels:
             gaps.append(f"candidate cites an unknown passage: {draft.text[:60]}")
-        cited_ids = {labelled[label].id for label in known}
-        if not cited_ids:
+        if not known:
             continue
 
         candidate = Claim(
@@ -159,13 +122,13 @@ def extract_claims(
             relationships.extend(
                 EvidenceRelationship(
                     claim_id=candidate.id,
-                    evidence_id=evidence_id,
+                    evidence_id=labelled[label].id,
                     relationship_type=RelationshipType.SUPPORTS,
                     explanation=NO_JUDGE_EXPLANATION,
                     verification_method=VerificationMethod.RULE,
                     verification_status=VerificationStatus.SUPPORTED,
                 )
-                for evidence_id in cited_ids
+                for label in known
             )
             continue
 
@@ -185,20 +148,9 @@ def extract_claims(
             gaps.append(f"no verdict for candidate: {draft.text[:60]}")
             continue
 
-        cited_types = [
-            v.relationship_type for v in verdicts if v.evidence_id in cited_ids
-        ]
-        primary_support, primary_contradiction = _primary_flags(
-            verdicts, cited_ids, tier_of
-        )
-        status = candidate_status(
-            cited_types,
-            [v.relationship_type for v in verdicts],
-            primary_support=primary_support,
-            primary_contradiction=primary_contradiction,
-        )
-        if status is not None:
-            claims.append(candidate.model_copy(update={"verification_status": status}))
-            relationships.extend(verdicts)
+        judged = [Judged(verdict, *source(verdict.evidence_id)) for verdict in verdicts]
+        status = claim_status(judged)
+        claims.append(candidate.model_copy(update={"verification_status": status}))
+        relationships.extend(verdicts)
 
     return Extraction(tuple(claims), tuple(relationships), tuple(gaps), budget)
