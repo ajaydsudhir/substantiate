@@ -35,6 +35,15 @@ DECLARED: Final[dict[str, str]] = {
     ".xml": "text",
     ".eml": "text",
     ".mbox": "text",
+    ".mp3": "mp3",
+    ".wav": "wav",
+    ".ogg": "ogg",
+    ".flac": "flac",
+    ".m4a": "mp4",
+    ".mp4": "mp4",
+    ".mov": "mp4",
+    ".webm": "webm",
+    ".mkv": "webm",
     **dict.fromkeys(CODE_EXTENSIONS, "text"),
 }
 
@@ -63,6 +72,18 @@ def sniff(data: bytes) -> str:
         return "webp"
     if data.startswith(b"PK\x03\x04"):
         return "ooxml" if _has_ooxml_part(data) else "zip"
+    if data.startswith(b"RIFF") and data[8:12] == b"WAVE":
+        return "wav"
+    if data.startswith((b"ID3", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2")):
+        return "mp3"
+    if data.startswith(b"OggS"):
+        return "ogg"
+    if data.startswith(b"fLaC"):
+        return "flac"
+    if data[4:8] == b"ftyp":
+        return "mp4"
+    if data.startswith(b"\x1a\x45\xdf\xa3"):
+        return "webm"
     if _is_text(data):
         return "text"
     return "unknown"

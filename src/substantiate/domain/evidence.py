@@ -53,6 +53,9 @@ class Location(_Model):
     page: int | None = Field(default=None, ge=1)
     section: str | None = None
     image_path: str | None = None  # relative to the page store; resolved in ingestion
+    time_range: tuple[float, float] | None = (
+        None  # audio and video: seconds, start, end
+    )
 
 
 class Evidence(_Model):

@@ -51,6 +51,8 @@ class Modality(StrEnum):
     FIGURE = "figure"
     CHART = "chart"
     CODE = "code"
+    AUDIO = "audio"
+    VIDEO = "video"
 
 
 class AnswerStatus(StrEnum):

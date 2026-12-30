@@ -64,6 +64,11 @@ class Settings(BaseSettings):
     # makes stored uploads unreadable. How to generate one: docs/security (section 2).
     substantiate_data_key: SecretStr | None = None
     max_upload_bytes: int = Field(default=25 * 1024 * 1024, gt=0)
+    # Transcripts of audio and video (2.12). The model ID is confirmed by the live test
+    # (R4). The rate is an upper bound for budget checks; the quoted rates differ.
+    transcriber_model: str = "gemini-3.5-flash-lite"
+    transcriber_usd_per_minute: Decimal = Decimal("0.007")
+    transcriber_max_seconds: float = Field(default=3600, gt=0)
     # Embeddings for ingested pages: "cpu" on demo hosts, "cuda" on the dev GPU.
     embedding_device: str = "cpu"
     # Cross-encoder reranker, loaded on CPU at the first stored-evidence lookup. It adds
