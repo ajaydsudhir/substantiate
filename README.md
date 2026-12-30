@@ -2,129 +2,129 @@
 
 [![CI](https://github.com/ajaydsudhir/substantiate/actions/workflows/ci.yml/badge.svg)](https://github.com/ajaydsudhir/substantiate/actions/workflows/ci.yml)
 
-An evidence-centric, multimodal, agentic RAG system for technical questions. It answers only after it has found and checked the evidence. Each sentence of the answer links to the claim and the source passage it rests on. When the evidence is weak, outdated, contradictory or missing, the answer says so.
+An evidence-centric, multimodal, agentic RAG system for technical questions. It answers only after it has found and checked the evidence. Each sentence of an answer links to the claim and the source passage it rests on. When the evidence is weak, outdated, contradictory or missing, the answer says so.
 
-Status: `v0.1.0` is the first checkpoint: the whole pipeline runs through the API and the chat frontend, with baseline results. `v1.0.0` is in progress. The remaining evaluation, the self-hosted stack, the review panel and the known limitations are done. The public replay demo and the technical report are not done, and the release is not tagged yet. See [Roadmap](#roadmap).
+**Status:** `v0.1.0` is the first checkpoint. `v1.0.0` is in progress: the technical report, the public replay demo and the release tag are not done. See [Roadmap](#security-licences-roadmap).
 
 ## Contents
 
-- [How it works](#how-it-works)
-- [Quick start](#quick-start)
+- [What it does](#what-it-does)
+- [Run it locally](#run-it-locally)
+- [Check that it works](#check-that-it-works)
 - [Self-hosting](#self-hosting)
-- [Reproduce an experiment](#reproduce-an-experiment)
-- [Results](#results)
 - [API](#api)
-- [Architecture](#architecture)
-- [Decisions](#decisions)
-- [Development](#development)
+- [Architecture and decisions](#architecture-and-decisions)
+- [Development and CI](#development-and-ci)
+- [Results](#results)
 - [Known limitations](#known-limitations)
-- [Security](#security)
-- [Licences](#licences)
-- [Roadmap](#roadmap)
-- [Related work](#related-work)
+- [Security, licences, roadmap](#security-licences-roadmap)
 
-## How it works
+## What it does
 
-Conventional RAG retrieves passages and writes a fluent answer, without checking that the passages support it. This system treats that check as the main task. It does not answer from the model's memory. For each question it:
+Conventional RAG writes a fluent answer without checking that the passages support it. Substantiate treats that check as the main task. For each question it decomposes the query, retrieves stored and web evidence, verifies each claim against its passage, and drafts an answer from accepted claims only. Gaps, conflicts and outdated evidence trigger further bounded search or a pause for human review. A person cannot add evidence or raise the answer status.
 
-1. Interprets the query and decomposes it into investigation questions with their evidence requirements. No answer text is written here (ADR 0017).
-2. Checks the knowledge base for stored passages that answer each question.
-3. Searches the web and scholarly sources for what the knowledge base lacks, and ingests the HTML pages it can read. For visual questions it also reads the images a web image search returns. A PDF found on the web is not read at run time, so it is reported as a gap (see Known limitations).
-4. Verifies each claim-evidence pair for relationship (supports, contradicts, partially supports, contextualizes, does not address, insufficient information), source tier and date.
-5. Extracts candidate claims from the retrieved passages. A candidate is accepted only when its cited passage supports it. A candidate that another retrieved passage contradicts is kept as a contradicted claim.
-6. Applies a rule-based sufficiency check. Missing or outdated evidence leads to another search. Conflicting evidence leads to a bounded investigation.
-7. Pauses at fixed decision points (conflicting evidence, or insufficient evidence with budget left) for a person, who may choose evidence, ask for more search or confirm sufficiency (ADR 0018). A person cannot add evidence the system did not find, change a verifier label or raise the answer status.
-8. Drafts the answer from accepted claims only. A sentence that cites no accepted claim is removed.
-9. Shows each sentence with links to its claim and evidence, and states what could not be established.
+**Answer states:** Strong, Limited, Contradictory, Outdated, Unreliable, Insufficient, None. The confidence shown with a status follows a documented rule over verified counts, independent sources, contradictions and gaps; no free-form score is invented.
 
-Three bounded worker agents search: a web worker (Tavily, fetch), a scholarly and code worker (arXiv, Semantic Scholar, OpenAlex, Crossref, GitHub) and a multimodal worker that reads tables and figures, called only when a claim needs that kind of evidence. An orchestrator runs the investigation on LangGraph. The schemas and decision rules live in a framework-independent package.
+**Evidence and multimodal data.** Evidence is stored at the smallest traceable unit: a passage, a table with its context, a figure with its caption, or a page region with a bounding box. Stored ViDoRe documents have page regions and boxes, and table evidence opens its page image. Web pages contribute passages and tables; web images are stored whole, without a box. The multimodal worker reads table and figure evidence when a claim needs it.
 
 ```mermaid
 flowchart TD
-    q["User question"] --> int["Interpret and decompose<br/>into questions, no answer text"]
-    int --> kb["Knowledge base<br/>stored passages checked first"]
-    kb --> plan["Plan: dispatch questions"]
-    plan --> web["Web worker<br/>Tavily, fetch, ingest"]
-    plan --> sch["Scholarly and code worker<br/>arXiv, OpenAlex, GitHub"]
-    plan --> mm["Multimodal worker<br/>tables and figures, when needed"]
-    web --> ver["Verify each claim-evidence pair<br/>relationship, source tier, date"]
+    q["Question"] --> int["Decompose into questions"]
+    int --> kb["Knowledge base"]
+    kb --> plan["Plan and dispatch"]
+    plan --> web["Web worker: Tavily, HTML fetch"]
+    plan --> sch["Scholarly and code worker: arXiv, OpenAlex, GitHub"]
+    plan --> mm["Multimodal worker: tables and figures"]
+    web --> ver["Verify claim-evidence pairs"]
     sch --> ver
     mm --> ver
-    ver --> ext["Extract candidate claims<br/>from retrieved passages only"]
+    ver --> ext["Extract candidate claims"]
     ext --> suff{"Sufficiency rule"}
     suff -->|"gaps, budget left"| plan
-    suff -->|"conflict"| inv["Investigate: bounded search"]
-    suff -->|"outdated"| ref["Refresh: newer sources"]
-    inv --> ver
-    ref --> ver
-    suff -->|"decision point"| rev["Human review: run paused<br/>until a person decides"]
-    suff -->|"sufficient, or limits reached"| draft["Draft answer from accepted claims"]
-    draft --> out["Answer: every sentence links to its evidence,<br/>or says what could not be established"]
+    suff -->|"conflict or outdated"| plan
+    suff -->|"decision point"| rev["Human review: run paused"]
+    rev --> ver
+    suff -->|"sufficient or limits reached"| draft["Draft answer from accepted claims"]
 ```
 
-**Answer states.** The answer status is one of these. The system reports no invented confidence score. The confidence shown with the status comes from a documented rule over verified counts, independent sources, contradictions and gaps.
+## Run it locally
 
-| Evidence state | Response |
+### Prerequisites
+
+- Git
+- Docker with Compose
+- [uv](https://docs.astral.sh/uv/) (installs Python 3.14 for you)
+- [just](https://just.systems/)
+- Node.js 22 and npm (the chat frontend is built with Vite; `frontend/.nvmrc` pins Node 22)
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/ajaydsudhir/substantiate.git
+cd substantiate
+uv sync                       # app and dev groups; the ml group (torch) is not installed
+```
+
+### 2. Configure `.env`
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env`:
+
+| Variable | Value |
 |---|---|
-| Strong | A supported conclusion |
-| Limited | A qualified conclusion |
-| Contradictory | The competing findings and why they differ |
-| Outdated | The age of the evidence, plus a search for newer sources |
-| Unreliable | The reliability concerns |
-| Insufficient | What cannot be established |
-| None | A statement that no reliable answer can be given |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Your choice. Used by the local Postgres container |
+| `DATABASE_URL` | `postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@127.0.0.1:5432/<POSTGRES_DB>` for local runs |
+| `API_KEYS` | Your access key, at least 32 characters, comma-separated for several. Generate one: `python -c "import secrets; print(secrets.token_urlsafe(32))"` |
+| Provider keys | Optional for setup and tests. Needed to ask live questions (see [Keys and spending](#keys-and-spending)) |
 
-**Evidence.** Evidence is stored at the smallest traceable unit: a passage, a table with its context, a figure with its caption, or a page region with a box. Stored ViDoRe documents have page regions and boxes. Web pages have passages and tables. Web images are stored whole, without a box. Each source records its type, origin, publisher, date, version, lineage and a credibility tier with a stated rationale. Credibility is assessed separately from evidence quality. Each answer comes with an inspectable record of its claims, evidence, relationships and trace.
+The API refuses to start without `API_KEYS`.
 
-## Quick start
-
-Requirements: Docker with Compose, `uv` (it installs Python 3.14), and `just`.
+### 3. Start Postgres and migrate
 
 ```bash
-git clone <repository-url> substantiate && cd substantiate
-uv sync                       # app and dev dependency groups
-cp .env.example .env          # set POSTGRES_* and API_KEYS (see Keys below)
-just up                       # Postgres with pgvector and the mlflow database
+just up                       # Postgres (pgvector) and the mlflow database, in Docker
 just migrate                  # apply database migrations
-just api                      # API and chat frontend on http://127.0.0.1:8000/app/
 ```
 
-Open `http://127.0.0.1:8000/app/`:
-
-1. Enter your `API_KEYS` value in **Access key**.
-2. Type a question and press **Send**. The answer shows its status, the claims, a trace and the cost. **Low-cost mode** uses the cheap model only, with lower limits.
-3. Click a claim marker (the number after a sentence) to open its source passage. Tables and figures open the page image.
-
-A run that needs a missing provider key stops before any model call and names the variable.
-
-**Try it without keys.** The replay mode serves recorded investigations. It makes no model or search calls and needs no database:
+### 4. Run the app
 
 ```bash
-just replay                   # http://127.0.0.1:8001/app/ (recorded questions only)
+just api                      # http://127.0.0.1:8000/app/
 ```
 
-![Answer, claims and trace, with the status bar and cost](assets/screenshots/replay-answer.png)
+Open `http://127.0.0.1:8000/app/`, enter your `API_KEYS` value under **Access key**, type a question and press **Send**. The answer shows its status, claims, trace and cost. Click a claim marker (the number after a sentence) to open its source passage; tables and figures open the page image.
 
-![Evidence view with the source page image](assets/screenshots/replay-evidence.png)
+### 5. Or try it without keys
+
+Replay mode serves recorded investigations. It makes no model or search calls and needs no database:
+
+```bash
+just replay                   # http://127.0.0.1:8001/app/
+```
+
+Use the recorded question: *Do dense retrievers beat BM25 zero-shot on new, out-of-domain retrieval datasets without tuning?*
 
 ### Keys and spending
 
-You pay providers with your own keys. Set a monthly spend limit on each account before you add its key.
+You pay providers with your own keys. Set a monthly spend limit on each account first.
 
 | Variable | Used for | Needed |
 |---|---|---|
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Local Postgres | Yes |
-| `API_KEYS` | Your access key for the API, at least 32 characters. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"` | Yes |
-| `OPENAI_API_KEY` | Cheap tier, and the fallback of the strong tier | Yes, for questions |
-| `ANTHROPIC_API_KEY` | Strong tier | Yes, for questions |
-| `GEMINI_API_KEY` | Vision tier for tables and figures | Yes, for multimodal questions |
+| `OPENAI_API_KEY` | Cheap tier, and fallback of the strong tier | For live questions |
+| `ANTHROPIC_API_KEY` | Strong tier | For live questions |
+| `GEMINI_API_KEY` | Vision tier for tables and figures | For multimodal live questions |
 | `TAVILY_API_KEY` | Live web search. Without it, each search reports a gap | Recommended |
-| `GITHUB_TOKEN`, `SEMANTIC_SCHOLAR_API_KEY` | Higher rate limits for GitHub and Semantic Scholar | Optional |
+| `GITHUB_TOKEN`, `SEMANTIC_SCHOLAR_API_KEY` | Higher rate limits | Optional |
 | `HF_TOKEN` | Gated benchmark downloads | Only for those datasets |
 
-Keys can also be entered in the chat frontend under **Settings → Provider keys → Save keys**. The status then reads "Saved for this tab": the keys stay in the browser session only. A key sent in a request replaces the one in `.env` for that run only. The server does not store, log, trace or export it. Send keys only over HTTPS.
+A live run whose key is missing stops before any model call and names the variable, for example `missing key: set OPENAI_API_KEY in the request or in .env`.
 
-Spending limits, set in `src/substantiate/settings.py` and overridable in `.env`:
+Keys can also be entered in the frontend under **Settings → Provider keys → Save keys**. They are sent with each run, stay in the browser session only and are never stored, logged or exported by the server.
+
+Spending limits (`src/substantiate/settings.py`, overridable in `.env`):
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -133,250 +133,237 @@ Spending limits, set in `src/substantiate/settings.py` and overridable in `.env`
 | `KILL_SWITCH` | `false` | `true` refuses every new question with `503` |
 | `RATE_LIMIT_PER_MINUTE` | 60 | Requests per key per minute |
 
+## Check that it works
+
+Run these with the API from step 4 running (`just api`) unless noted.
+
+| Check | Command | Expected |
+|---|---|---|
+| Liveness | `curl -s http://127.0.0.1:8000/v1/health` | `{"status":"ok"}` |
+| Auth gate | `curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/v1/sessions` | `401` |
+| Chat frontend | open `http://127.0.0.1:8000/app/` | Access gate, then the workspace |
+| Missing key | ask a question with no provider key set | status `failed`, `failure` names the missing variable |
+| Smoke checks | `SMOKE_BASE_URL=http://127.0.0.1:8000 uv run pytest tests/smoke -m smoke` | 4 passed, 1 skipped (question check needs a provider key) |
+| Replay answer | with `just replay` running: create a session, ask the recorded question | `answered`, status `outdated`, confidence `medium` |
+| Multimodal evidence | `GET /v1/evidence/{evidence_id}/image` for a table claim in replay | `200`, `image/png` |
+
+Automated checks:
+
+```bash
+just lint                     # ruff, format check, import contracts
+just typecheck                # ty
+SUBSTANTIATE_TEST_DATABASE_URL=postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@127.0.0.1:5432/substantiate_test just test
+```
+
+Create `substantiate_test` in the local Postgres first (`docker compose exec postgres psql -U <POSTGRES_USER> -d postgres -c "CREATE DATABASE substantiate_test;"`). The test fixture drops and recreates the `persistent` and `session` schemas in that database. Never point it at a development database.
+
+Frontend:
+
+```bash
+cd frontend
+npm ci
+npm run lint && npm run typecheck && npm test
+npm run build && npm run budget
+```
+
+End-to-end and visual tests run in the Playwright image that CI uses, so the screenshots match. They need the replay API on port 8011 running on the host first:
+
+```bash
+(cd frontend && npm run build) && (cd . && uv run uvicorn substantiate.api.composition:replay_app --factory --host 127.0.0.1 --port 8011 &)
+docker run --rm --network host -v "$PWD":/work -w /work/frontend \
+  mcr.microsoft.com/playwright:v1.66.1-noble \
+  bash -lc 'npm ci && npx playwright test --project=chromium'
+```
+
+Stop the background server afterwards. Default tests never call live providers.
+
+Live provider tests spend money and are skipped by default (`uv run pytest -m live`).
+
 ## Self-hosting
 
-This runs the stack on your own machine or server: Postgres, the API with the chat frontend, and Caddy as the only public entry point. It needs Docker with Compose and enough disk for the images and the embedding model, which downloads on the first start. The sizes were not measured.
+This runs the stack on your own machine or server: Postgres, the API with the chat frontend, and Caddy as the only public entry point.
 
-1. Create `.env` with `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `API_KEYS`, and only the provider keys you use. Do not leave a key variable empty. Optionally set `DEMO_DOMAIN` to a domain whose DNS points at the machine. Without it, Caddy serves `localhost` with its internal certificate, and browsers warn.
-2. Start the stack. Always pass the production file, because the default file is for development:
+1. Create `.env` as above, with only the provider keys you use. Optionally set `DEMO_DOMAIN` to a domain whose DNS points at the machine. Without it, Caddy serves `localhost` with an internal certificate and browsers warn.
+2. Start the production stack. Always pass the production file:
 
    ```bash
    docker compose -f compose.prod.yaml up -d --build
    docker compose -f compose.prod.yaml ps
    ```
 
-3. Open `https://localhost/app/` (or `https://<DEMO_DOMAIN>/app/`). `GET /v1/health` returns `{"status":"ok"}` without a key.
+3. Open `https://localhost/app/` (or `https://<DEMO_DOMAIN>/app/`).
 
-Only Caddy publishes ports 80 and 443. For a public domain, ports 80 and 443 must be open to the internet, so that Caddy can get its certificate.
-
-- Every data route needs `X-API-Key`. A wrong key returns `401`. Ten failed checks per client address per minute are blocked.
-- The interactive docs and `/openapi.json` are off in this stack (`API_DOCS` is false).
-- To change a setting, edit `.env` and run `docker compose -f compose.prod.yaml up -d app`.
-- Stop the stack with `docker compose -f compose.prod.yaml down`. This keeps the data.
-- **Irreversible:** `docker compose -f compose.prod.yaml down -v` also deletes the database, the sessions and the page images.
-- Update with `git pull` and `docker compose -f compose.prod.yaml up -d --build`. Migrations run at start.
+- Only Caddy publishes ports 80 and 443. A public domain needs both ports open so Caddy can get its certificate.
+- The interactive docs and `/openapi.json` are off (`API_DOCS` is false).
+- Change a setting: edit `.env`, then `docker compose -f compose.prod.yaml up -d app`.
+- Stop: `docker compose -f compose.prod.yaml down` keeps the data.
+- **Irreversible:** `docker compose -f compose.prod.yaml down -v` also deletes the database, sessions and page images.
+- Update: `git pull`, then `docker compose -f compose.prod.yaml up -d --build`. Migrations run at start.
 
 ## Reproduce an experiment
 
-This reproduces the SciFact check: the evidence-first pipeline and the closed-book baseline B0 on 20 SciFact dev claims. It needs `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` in `.env`, and costs about USD 0.06 at the models listed below.
+The SciFact check compares the evidence-first pipeline with the closed-book baseline B0 on 20 dev claims. It needs `OPENAI_API_KEY` and `ANTHROPIC_API_KEY`, and costs about USD 0.06.
 
-1. Download the data. Files already present are skipped:
+```bash
+just data scifact             # download; present files are skipped
+uv run python -m substantiate.evaluation.evidence_first --dataset scifact --cap-usd 0.10 --out data/runs/reproduce-scifact
+```
 
-   ```bash
-   just data scifact
-   ```
+The run stops at the cap; run the same command again to resume. Read `data/runs/reproduce-scifact/summary.json`. Model outputs vary, so expect rates to move by a question or two out of 20.
 
-2. Run the experiment with a spend cap. This experiment reads SciFact directly and builds its corpus in memory, so ingestion is not needed:
-
-   ```bash
-   uv run python -m substantiate.evaluation.evidence_first --dataset scifact --cap-usd 0.10 --out data/runs/reproduce-scifact
-   ```
-
-   The run stops at the cap. If it is interrupted, run the same command again to resume.
-
-3. Read `data/runs/reproduce-scifact/summary.json`. Model outputs vary between runs, so expect the rates to move by a question or two out of 20. The recorded run and a later reproduction gave evidence-first answer rates of 0.95 and 0.90, with citation pass 1.00 in both.
-
-The ingestion job builds the ViDoRe and knowledge-base stores used by the other experiments: `uv run --group ml python -m substantiate.ingestion.job --dataset vidore-finance`, after `just up` and `just migrate`. It needs the `ml` group (see [Development](#development)).
-
-## Results
-
-Models come from `src/substantiate/llm/tiers.yaml`:
-
-| Role | Model |
-|---|---|
-| Cheap tier: extraction, routine verification | `openai/gpt-6-luna` |
-| Strong tier: drafting, disputed verifications | `anthropic/claude-haiku-5-5`, fallback `openai/gpt-6-luna` |
-| Vision tier: tables and figures | `gemini/gemini-3.5-flash-lite` (provisional, see the decisions table) |
-| Judge: grading only | `openai/gpt-6-luna` |
-
-| Dataset | Questions | Used for |
-|---|---|---|
-| ViDoRe V3, finance (dev) | 100 for B0 to B3, 10 for the agent variants B3 to B6 | Retrieval and verification baselines |
-| Gap set (30 verified items, AI/ML) | 30 | Evidence-first status and abstention |
-| SciFact (dev) | 20 | Grounding (no gold status) |
-| HotpotQA | 20 | Out-of-domain check, labelled |
-
-Variants: B0 closed-book, B2 hybrid RAG (BM25, dense, fusion, rerank), B3 hybrid with verification, B4 a single adaptive agent, B5 the orchestrator with workers, B6 B5 with a contradiction investigation. The evidence-first pipeline is compared with B0 on the gap set, SciFact and HotpotQA. Intervals are bootstrap intervals (seed 1).
-
-- **ViDoRe, 100 questions.** Accuracy: B0 0.11 (0.06 to 0.17), B2 0.36 (0.27 to 0.45), B3 0.27 (0.18 to 0.36). B3 minus B2 is −0.09 (−0.15 to −0.03). B3 abstains on 28 questions and has higher citation precision (0.60 against 0.34). Verification lowers accuracy on this set and raises citation precision.
-- **ViDoRe, agent variants.** B4 to B6 each stopped after 5 of 10 answers at their per-variant budget. They are not comparable with B3 and are not reported as results.
-- **Gap set, 30 items.** Evidence-first answered 28 and abstained on 2. Citation pass 1.00, no unsupported sentences. Status agreement with gold is 0.00 with the freshness rule on. With the rule off, agreement is 0.50 (0.33 to 0.67), below 0.60 for always answering `limited`. The rule-off run is from an earlier step and was not repeated.
-- **SciFact, 20 claims.** Evidence-first answer rate 0.90, citation pass 1.00. B0 answer rate 0.95.
-- **HotpotQA, 20 questions, out-of-domain.** Answer F1: evidence-first 0.046 (0.03 to 0.07), B0 0.095 (0.06 to 0.13). The closed-book baseline scores higher here. The cause is not checked.
-
-Cost per question: evidence-first about USD 0.002 to 0.007, B3 about USD 0.001, and the agent variants about USD 0.017.
+The ViDoRe and knowledge-base stores come from `uv run --group ml python -m substantiate.ingestion.job --dataset vidore-finance` (after `just up` and `just migrate`; needs the large `ml` group).
 
 ## API
 
-The API lives under `/v1`. The schema is in [docs/openapi.json](docs/openapi.json). CI regenerates it and fails when it is stale. Every route except `GET /v1/health` needs the `X-API-Key` header when `API_KEYS` is set.
+All routes live under `/v1`. The schema is in [docs/openapi.json](docs/openapi.json); a test fails when it is stale. Every route except `GET /v1/health` needs `X-API-Key` when `API_KEYS` is set. Investigation routes also need `X-Session-ID`.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/v1/health` | Liveness check. No key needed |
+| GET | `/v1/health` | Liveness. No key needed |
 | POST | `/v1/sessions` | Create a session |
 | DELETE | `/v1/sessions/{session_id}` | Close a session and purge its session data |
 | POST | `/v1/sessions/{session_id}/ask` | Ask a question; starts an investigation |
-| GET | `/v1/investigations/{investigation_id}` | Status, stage, answer with its sentences and claims, answer status and confidence, spend against the cap |
+| GET | `/v1/investigations/{investigation_id}` | Status, stage, answer with sentences and claims, status, confidence, spend |
 | GET | `/v1/investigations/{investigation_id}/events` | Server-sent progress events |
 | GET | `/v1/investigations/{investigation_id}/review` | The decision a paused run waits for |
-| POST | `/v1/investigations/{investigation_id}/decisions` | Send a person's decisions and resume the run |
+| POST | `/v1/investigations/{investigation_id}/decisions` | Send a person's decisions and resume |
 | GET | `/v1/investigations/{investigation_id}/claims` | Claims with verification status and evidence |
-| GET | `/v1/investigations/{investigation_id}/trace` | Trace events: stage, decision and cost for each step |
-| GET | `/v1/investigations/{investigation_id}/export` | The investigation record |
+| GET | `/v1/investigations/{investigation_id}/trace` | Trace events: stage, decision and cost per step |
+| GET | `/v1/investigations/{investigation_id}/export` | The investigation record (`format` parameter) |
 | GET | `/v1/evidence/{evidence_id}` | One evidence item with its source |
-| GET | `/v1/evidence/{evidence_id}/image` | The page image or figure crop of an evidence item |
+| GET | `/v1/evidence/{evidence_id}/image` | Page image or figure crop of an evidence item |
 
-The schema does not yet declare the `X-API-Key` security scheme, so generated clients will not send the header automatically.
+The schema does not yet declare the `X-API-Key` security scheme, so generated clients will not send the header.
 
-## Architecture
+## Architecture and decisions
 
 | Module | Responsibility |
 |---|---|
-| `domain` | Schemas, enums and pure rules: sufficiency, source independence, tiers, temporal relevance, answer status and budgets. Imports nothing from the other packages |
-| `llm` | The model gateway: LiteLLM behind our own `LLMClient`, structured output with validation and retry, per-call cost, budgets, record and replay, tier mapping. Only this package imports LiteLLM |
-| `ingestion` | Fetch (with address and denylist rules), parse (Docling), chunk, embed and index |
-| `retrieval` | BM25 (bm25s), dense vectors, filters, rank fusion, reranking, and the search providers |
-| `verification` | Claim-evidence relationships, source credibility, date checks, extraction of candidate claims |
-| `agents` | Worker definitions: prompts, tool sets, bounds. No LangGraph imports |
+| `domain` | Schemas, enums and pure rules: sufficiency, source independence, tiers, dates, answer status, budgets. Imports nothing from the other packages |
+| `llm` | Model gateway: LiteLLM behind our own `LLMClient`, validated structured output, per-call cost, budgets, record and replay. Only this package imports LiteLLM |
+| `ingestion` | Fetch (address and denylist rules), parse (Docling), chunk, embed, index |
+| `retrieval` | BM25, dense vectors, filters, rank fusion, reranking, search providers |
+| `verification` | Claim-evidence relationships, source credibility, date checks, candidate claims |
+| `agents` | Worker prompts, tools and bounds. No LangGraph imports |
 | `orchestration` | The LangGraph investigation. Only this package imports LangGraph |
-| `storage` | Postgres repositories with two schemas: `persistent` (sources, evidence, embeddings) and `session` (investigations, claims, relationships, trace). Closing a session deletes only session rows |
+| `storage` | Postgres with two schemas: `persistent` (sources, evidence, embeddings) and `session` (investigations, claims, trace). Closing a session deletes only session rows |
 | `api` | FastAPI routes, authentication, rate limits, export, replay |
-| `web` | The chat frontend: React, TypeScript and Vite (source in `frontend/`), built into `src/substantiate/web` at build time and served at `/app` |
+| `web` | Chat frontend in `frontend/` (React, TypeScript, Vite), built into `src/substantiate/web` and served at `/app` |
 | `evaluation` | Dataset adapters, runners, metrics, bootstrap intervals, reports |
 
-Import rules are checked in CI with import-linter. Fetched text and model output are untrusted input: model prompts pass through guards (`llm/guards.py`), and the verifier has no web access.
+Import rules are enforced by import-linter in CI. Fetched text and model output are untrusted: prompts pass through guards (`llm/guards.py`), and the verifier has no web access.
 
-## Decisions
+Design decisions are recorded as ADRs (kept on the author's machine). The ones that shape use:
 
-Each decision is recorded with its reasons in an architecture decision record. The records are kept on the author's machine and summarised here.
+| Decision | Status |
+|---|---|
+| LiteLLM behind our own `LLMClient`; budgets, record/replay and tiers are our code | Accepted |
+| Evidence-first answers; closed-book B0 kept for comparison | Accepted and implemented |
+| Human review only at fixed decision points; a person cannot raise the status or add evidence | Accepted and implemented |
+| Read-only replay of recorded investigations, with no database and no model calls | Accepted and implemented |
+| Vision tier Gemini 3.5 Flash-Lite | Provisional; the planned accuracy comparison has not run |
 
-| Decision | Status | Summary |
-|---|---|---|
-| Python 3.14 | Accepted | Spikes confirmed PyTorch and the key dependencies work on it |
-| LiteLLM behind our own `LLMClient` | Accepted | One call format, per-response cost. Budgets, record and replay, and tiers are our code |
-| Local model tier (vLLM) | Accepted, not wired | Kept as an optional Compose profile. Not in the tiers until a bake-off shows it is good enough |
-| Retrieval: Qwen3-Embedding-0.6B, bge-reranker-v2-m3, bm25s | Accepted | Chosen by recall and memory on a 6 GB GPU. Keyword search runs in the application, with no Postgres extension |
-| PDF parsing: Docling | Accepted | Marker ruled out for the public demo. PyMuPDF and MinerU excluded because of AGPL terms |
-| Benchmark labels mapped to supports and contradicts | Accepted | Mappings documented, lossy ones flagged, each dataset reported separately |
-| Vision tier: Gemini 3.5 Flash-Lite | Provisional | Replaced Gemini 2.5 Flash-Lite on 2026-12-28, when the old model was retired. The planned accuracy comparison has not run |
-| Verifier tiers: cheap `openai/gpt-6-luna`, strong `anthropic/claude-haiku-5-5` | Accepted | Chosen by a rule fixed before the comparison ran |
-| Workers as plain graph nodes | Accepted | The orchestrator owns all state |
-| Persistent and session schemas, de-duplicate by content hash and lineage | Accepted | Sources counted once per lineage, so copies do not look like corroboration |
-| Request tracing with structlog | Accepted | No MLflow or OpenTelemetry tracing in the service. MLflow tracks evaluation runs |
-| Licence policy for shipped dependencies | Accepted | No GPL or AGPL package in the shipped image. The check fails if one is added |
-| Local and self-hosted use only | Accepted | No paid hosted service. Users run the project with their own keys |
-| Evidence-first answers | Accepted and implemented | Claims are written only after retrieval and verification. Closed-book B0 stays as the comparison |
-| Human review at fixed decision points | Accepted and implemented | A person decides only at the decision points. A person cannot raise the status or add evidence |
-| Read-only replay | Accepted and implemented | Recorded investigations through the same routes and frontend, with no database and no model calls |
-| Custom chat frontend (Gradio removed) | Superseded | Plain HTML and JavaScript. Superseded by the frontend row below |
-| Frontend: Vite, React and TypeScript, served by the API at `/app/` | Accepted | Supersedes plain HTML and JavaScript. One origin with the API, typed contract, accessible primitives. Plan in `docs/frontend.md` |
-
-## Development
-
-Setup: `uv sync`, then `uv run pre-commit install` once per clone. The hooks run file checks, ruff, ty and secret detection before each commit.
+## Development and CI
 
 ```bash
-just lint        # ruff, ruff format check, import contracts
-just typecheck   # ty
-just test        # pytest
+uv run pre-commit install     # once per clone: file checks, ruff, ty, gitleaks before each commit
+just test                     # pytest (needs SUBSTANTIATE_TEST_DATABASE_URL for database tests)
+just openapi                  # regenerate docs/openapi.json after an API change
 ```
 
-The default install does not include the `ml` group (Docling, sentence-transformers, PyTorch). Tests that need it skip with `needs the ml dependency group`. Install it with `uv sync --group ml` when you work on ingestion or the embedding models. The download is large.
+Tests that need the `ml` group skip with `needs the ml dependency group`. Install it with `uv sync --group ml` when you work on ingestion or embeddings.
 
-**Database tests.** They are skipped unless `SUBSTANTIATE_TEST_DATABASE_URL` is set. Create a separate database in the local Postgres container, using your `POSTGRES_USER`:
+The CI workflow (`.github/workflows/ci.yml`) runs on every push and pull request:
 
-```bash
-docker compose exec postgres psql -U <POSTGRES_USER> -d postgres -c "CREATE DATABASE substantiate_test;"
-export SUBSTANTIATE_TEST_DATABASE_URL=postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@127.0.0.1:5432/substantiate_test
-just test
-```
+| Job | Checks |
+|---|---|
+| `frontend` | ESLint, Prettier, TypeScript, Vitest, production build, bundle budget |
+| `end-to-end` | Playwright end-to-end, accessibility and visual tests, in the Playwright image |
+| `quality` | Ruff lint and format, ty, import-linter, pytest against Postgres, smoke checks against the running API |
+| `supply-chain` | pip-audit of the shipped packages and the licence policy |
+| `secrets` | gitleaks over the full git history |
 
-**Warning:** the database fixture drops and recreates the `persistent` and `session` schemas in that database. It refuses any name without `test`, but never point the variable at your development database.
+## Results
 
-The `live` tests call real providers and spend money. They are skipped by default: `uv run pytest -m live`. `just openapi` regenerates `docs/openapi.json` after an API change.
+Models are set in `src/substantiate/llm/tiers.yaml`. Results come from dev subsets, one seed, with bootstrap intervals (seed 1). Full details are in the technical report, which is not yet published.
+
+| Dataset | Result |
+|---|---|
+| ViDoRe V3 finance, 100 questions | Accuracy: B0 0.11 (0.06 to 0.17), B2 0.36 (0.27 to 0.45), B3 0.27 (0.18 to 0.36). B3 abstains on 28 and has higher citation precision (0.60 vs 0.34) |
+| Gap set, 30 items (AI/ML) | Evidence-first answered 28, abstained on 2. Citation pass 1.00. Status agreement 0.00 with the freshness rule on, 0.50 with it off |
+| SciFact, 20 claims | Evidence-first answer rate 0.90, citation pass 1.00. B0 answer rate 0.95 |
+| HotpotQA, 20 questions (out of domain) | Answer F1: evidence-first 0.046, B0 0.095. The cause is not checked |
+
+Cost per question: evidence-first about USD 0.002 to 0.007, B3 about USD 0.001, agent variants about USD 0.017.
 
 ## Known limitations
 
 **Evidence and answers**
 
-- The answer is only as complete as the retrieved evidence. Thin retrieval gives more abstentions and qualified answers, not invented claims.
-- The citation check is automatic. It flags sentences with no supporting citation and citations that do not support their sentence. No person reviews it.
-- The numeric check adds a gap note to the answer when a supporting table lacks a number the claim states. The verdict does not change.
-- A claim gets at most one follow-up search, for outdated evidence or for too few independent sources.
-- Source credibility is rule-based. A model rationale is stored only for unrated sources.
-- The version check is not built. A claim that names a software version is not compared with the source's version.
-- Live search results change. A recorded investigation replays exactly, but it is one moment of the web.
-- **Web PDFs are not read at run time.** The web and scholarly workers ingest HTML only. A PDF raises a gap, so a claim that needs a paper's table or figure from the web is not made from it. Stored PDFs are read by the ingestion job, offline.
-- **Web images are whole images.** A figure found on the web is stored as one figure with its page as the source. It has no bounding box, so the claim can point to the image but not to a region of it.
-- **Sources are named by their origin.** The Sources chips and citations show the publisher if one is recorded, otherwise the origin, such as a URL or a dataset id. Sources have no human title field yet.
-- **No cancel.** A running investigation cannot be stopped from the API or the UI. It runs to its cap or its end.
+- The answer is only as complete as the retrieved evidence. Thin retrieval gives abstentions and qualified answers, not invented claims.
+- The citation and numeric checks are automatic. No person reviews them.
+- A claim gets at most one follow-up search.
+- Source credibility is rule-based. The version check is not built.
+- Live search results change. A recorded investigation replays exactly; it is one moment of the web.
+- **Web PDFs are not read at run time.** Web and scholarly workers ingest HTML only. A PDF raises a gap. Stored PDFs are read by the ingestion job, offline.
+- **Web images are whole images** with no bounding box, so a claim can cite the image but not a region of it.
+- **Sources are named by origin** (a URL or dataset id) unless a publisher is recorded. Sources have no human title yet.
+- **No cancel.** A running investigation cannot be stopped from the API or the UI.
 - **Sessions live in the tab.** The session list is not stored on the server, and there is no route to read a session back after a reload.
 
 **Evaluation**
 
-- Judge agreement with human labels is 48 of 50 (kappa 0.92), measured on a public labelled set. It is not measured on the variants' own answers, so every accuracy figure depends on that unmeasured agreement.
-- Accuracy rewards coverage of the gold answer. A correct but less complete answer counts as wrong.
-- The verifier and the judge are both `openai/gpt-6-luna` in the main configuration. Their agreement may partly reflect the shared model.
-- Verifier strictness moves the results. The strict and lenient readings of "supported" differ, so every rate names its reading.
-- The results use dev subsets: 100 questions for B0, B2 and B3, 10 for the agents, 20 to 30 for the other checks. Dev runs use one seed. Run-to-run variation is not measured.
-- The main results come from one domain, ViDoRe V3 finance. The HotpotQA result is out-of-domain.
-- The gap set has 30 items, checked by hand in one pass. The second pass on 10 items was not run, so agreement is not measured.
-- The final run did not complete the agent variants. The contradiction and temporal results and the open-web recording with live search are not in the final run.
-- Some costs are under-recorded: entailment checks have no per-item cost, and a paid call that returns no reply is not added to the budget. Recorded spend is a floor.
-- Not run: the paid vision-model comparison, the PaperQA2 external baseline, and the DocLayNet layout check. No live completion test exists for OpenAI or Gemini; the OpenAI live test only submits a batch. The Semantic Scholar live test was skipped: no key, and the shared pool refused the call.
-- Licences limit use. UniDoc-Bench is CC BY-NC with terms on GPT-4.1 outputs, and OmniDocBench is research-only. Scripts download these sets, and nothing is redistributed. QAMPARI and AVerImaTeC are not built because no primary licence was found.
+- Judge agreement with human labels is 48 of 50 (kappa 0.92), on a public labelled set, not on the variants' own answers.
+- Results use dev subsets and one seed; run-to-run variation is not measured. The main results come from one domain; HotpotQA is out of domain.
+- Some costs are under-recorded: a paid call with no reply is not added to the budget. Recorded spend is a floor.
+- Not run: the paid vision-model comparison, the PaperQA2 baseline, the DocLayNet layout check.
 
 **Human review**
 
-- Review needs a person. A run waits at each decision point until someone decides, so it can be slow.
-- A person can choose among evidence the system found, ask for more search (at most two requests per run by default) and confirm sufficiency. A person cannot add evidence, change a verifier label or raise the answer status.
-- A confirmed claim is marked as confirmed in the answer. The reviewer's confirmation is not verified evidence.
+- A run waits at each decision point until someone decides, so it can be slow.
+- A confirmed claim is marked as confirmed; the reviewer's confirmation is not verified evidence.
 - A paused run needs its provider keys sent again when it resumes.
 
 **Deployment**
 
-- No hosted service is provided. Users run the project locally or on their own server, with their own keys and spend limits.
+- No hosted service is provided. Users run the project with their own keys and spend limits.
 - Keys sent in a request must travel over HTTPS. The API does not refuse plain HTTP; the self-hosted stack serves HTTPS through Caddy.
-- With the default `localhost`, Caddy's certificate is internal, so browsers warn until the user trusts it. A public domain's HTTPS path has not been checked on a live domain.
-- The rate limits, the failed-key throttle, the admission lock and the daily cap hold within one API process.
+- With `localhost`, Caddy's certificate is internal and browsers warn. A public domain's HTTPS path has not been checked on a live domain.
+- Rate limits, the failed-key throttle, the admission lock and the daily cap hold within one API process.
 
 **Future work (after v1.0.0)**
 
-- ConflictBank and QAMPARI adapters: not built, because the licences are unclear or not found.
-- Table-structure metrics (GriTS, TEDS), once table quality is shown to limit the answers.
-- The visual late-interaction retriever on a capped cloud GPU over a larger corpus. The local measurement stands, and text fusion remains the ranking path.
-- A public replay demo on a free hosting space, and a hosted instance. Both need an owner decision.
-- Version checks for software claims, and evaluation sets outside AI/ML.
+- ConflictBank and QAMPARI adapters (licences unclear or not found).
+- Table-structure metrics (GriTS, TEDS).
+- A public replay demo on a free hosting space, and a hosted instance (owner decision).
+- Version checks for software claims.
 
-## Security
+## Security, licences, roadmap
 
-- Credentials stay in `.env`, which is git-ignored. A gitleaks pre-commit hook blocks commits that contain secrets. A full-history scan found no leaks.
-- API keys are compared in constant time. Failed key checks are throttled per client address.
-- Fetched pages are untrusted. Address rules and a denylist block private and unsafe targets, robots rules apply, and fetched text is passed to the models as data through guards.
-- The threat model, with assets, entry points, mitigations and residual risks, is in [docs/threat-model.md](docs/threat-model.md).
-- Vulnerabilities: see [SECURITY.md](SECURITY.md).
+**Security**
 
-## Licences
+- Credentials stay in `.env`, which is git-ignored. A gitleaks pre-commit hook and a CI job block committed secrets.
+- API keys are compared in constant time. Failed key checks are throttled per client address (10 per minute).
+- Fetched pages are untrusted: address rules and a denylist block private targets, robots rules apply, and fetched text reaches the models as data through guards.
+- Threat model: [docs/threat-model.md](docs/threat-model.md). Vulnerabilities: [SECURITY.md](SECURITY.md).
 
-Substantiate's code is MIT (see [LICENSE](LICENSE)).
+**Licences**
 
-- **Dependencies.** Most shipped packages are MIT, BSD or Apache-2.0. `psycopg` is LGPL-3.0, used unmodified as a library. Some packages are MPL-2.0 (file-level copyleft) and are not changed. The licence check runs in CI and fails on GPL or AGPL.
-- **Models.** The embedder and reranker are Apache-2.0. Docling's models are CDLA-Permissive-2.0 and Apache-2.0. Hosted models are used under each provider's terms.
-- **Datasets** are not redistributed. The download scripts fetch them from their hosts. Some sets carry non-commercial or research-only terms, and results on them are reported with those terms in mind.
+Code is MIT ([LICENSE](LICENSE)). The CI licence check fails on any GPL or AGPL shipped dependency. Datasets are not redistributed; some carry non-commercial or research-only terms.
 
-## Roadmap
+**Roadmap**
 
 | Milestone | Status |
 |---|---|
-| M0 to M6: scaffold, domain and storage, evaluation harness, ingestion, hybrid retrieval, verification, agentic orchestration | Done |
+| M0 to M6: scaffold, domain and storage, evaluation, ingestion, retrieval, verification, orchestration | Done |
 | M7: API and inspection UI (`v0.1.0`) | Done |
-| M8: remaining datasets, gap set, ablations and the full run | Done with recorded gaps (see Known limitations) |
+| M8: datasets, gap set, ablations and the full run | Done with recorded gaps |
 | M9: security and cost hardening | Done |
-| M10: documentation, technical report, public demo and `v1.0.0` release | In progress: this README and the self-hosting steps are done. The technical report, the public replay demo and the release are not done |
+| M10: documentation, technical report, public replay demo, `v1.0.0` | In progress: README and self-hosting done; report, demo and release not done |
 
 ## Related work
 
-PaperQA2, sufficient-context autoraters, SURE-RAG and TechRAG each cover part of this problem: cited answers from papers, sufficiency signals, set-level sufficiency and multimodal agentic retrieval. Claim-level verification, sufficiency gating and lineage-aware corroboration also exist in prior work. This project does not claim a new algorithm. It tests whether combining them under one inspectable evidence record improves verifiable answers, and at what cost, against baselines and a published reference system.
+PaperQA2, sufficient-context autoraters, SURE-RAG and TechRAG cover parts of this problem. Substantiate claims no new algorithm; it tests whether combining them under one inspectable evidence record improves verifiable answers, and at what cost.
 
 ## License
 
