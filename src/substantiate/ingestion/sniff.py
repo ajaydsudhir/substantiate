@@ -9,6 +9,8 @@ import io
 import zipfile
 from typing import Final
 
+from substantiate.ingestion.parsers.code import CODE_EXTENSIONS
+
 # Extension -> the sniffed kind it must match.
 DECLARED: Final[dict[str, str]] = {
     ".pdf": "pdf",
@@ -31,6 +33,7 @@ DECLARED: Final[dict[str, str]] = {
     ".yaml": "text",
     ".yml": "text",
     ".xml": "text",
+    **dict.fromkeys(CODE_EXTENSIONS, "text"),
 }
 
 # Office files are zip archives with this part; a plain zip has none.
