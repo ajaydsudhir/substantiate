@@ -1,12 +1,16 @@
 import type { EvidenceOut } from "../../../api/types";
 import { PageImage } from "../PageImage";
+import { CodeViewer } from "./code";
+import { FactView } from "./fact";
 import { TableViewer } from "./table";
+import { TreeView } from "./tree";
 
 /**
- * Which viewer shows a passage. Renderers for code, records and transcripts come in 10.5
- * and 10.6; until then those kinds show the passage text.
+ * Which viewer shows a passage. Transcript and legal-quote renderers come in 10.6; until then
+ * transcripts show the passage text.
  */
-export type ViewerKind = "passage" | "page" | "table" | "code" | "record" | "transcript";
+export type ViewerKind =
+  "passage" | "page" | "table" | "code" | "tree" | "fact" | "transcript";
 
 const KIND_BY_MODALITY: Record<string, ViewerKind> = {
   text: "passage",
@@ -18,9 +22,9 @@ const KIND_BY_MODALITY: Record<string, ViewerKind> = {
   table: "table",
   spreadsheet_range: "table",
   code: "code",
-  structured_record: "record",
-  filing_fact: "record",
-  health_record: "record",
+  structured_record: "tree",
+  filing_fact: "fact",
+  health_record: "tree",
   transcript: "transcript",
 };
 
@@ -29,17 +33,31 @@ export function viewerKind(modality: string): ViewerKind {
   return KIND_BY_MODALITY[modality] ?? "passage";
 }
 
-/** The stored passage with its page image. Table passages are shown as a grid. */
+function body(evidence: EvidenceOut) {
+  const { content, location, source } = evidence;
+  switch (viewerKind(evidence.modality)) {
+    case "table":
+      return <TableViewer content={content} />;
+    case "code":
+      return <CodeViewer content={content} section={location.section} />;
+    case "tree":
+      return <TreeView content={content} />;
+    case "fact":
+      return <FactView content={content} origin={source.origin} />;
+    default:
+      return (
+        <blockquote className="border-l-2 border-border-strong pl-3 text-ui text-fg whitespace-pre-wrap">
+          {content}
+        </blockquote>
+      );
+  }
+}
+
+/** The stored passage with its page image. Each kind has its own body. */
 export function EvidenceViewer({ evidence }: { evidence: EvidenceOut }) {
   return (
     <>
-      {viewerKind(evidence.modality) === "table" ? (
-        <TableViewer content={evidence.content} />
-      ) : (
-        <blockquote className="border-l-2 border-border-strong pl-3 text-ui text-fg whitespace-pre-wrap">
-          {evidence.content}
-        </blockquote>
-      )}
+      {body(evidence)}
       <PageImage evidence={evidence} />
     </>
   );

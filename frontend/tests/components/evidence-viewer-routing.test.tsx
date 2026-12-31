@@ -35,9 +35,9 @@ describe("viewerKind", () => {
     ["table", "table"],
     ["spreadsheet_range", "table"],
     ["code", "code"],
-    ["structured_record", "record"],
-    ["filing_fact", "record"],
-    ["health_record", "record"],
+    ["structured_record", "tree"],
+    ["filing_fact", "fact"],
+    ["health_record", "tree"],
     ["transcript", "transcript"],
   ])("sends %s to the %s viewer", (modality, kind) => {
     expect(viewerKind(modality)).toBe(kind);
