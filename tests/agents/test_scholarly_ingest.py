@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -11,8 +12,10 @@ from sqlalchemy.orm import Session
 
 from substantiate.agents.scholarly import (
     ABSTRACT_METHOD,
+    JATS_METHOD,
     RECORD_METHOD,
     make_abstract_ingest,
+    make_jats_ingest,
     scholarly_ingest,
 )
 from substantiate.agents.search_ingest import IngestError, IngestOutcome
@@ -190,3 +193,66 @@ def test_record_is_stored_once_as_structured_record_evidence(
         conn.execute(
             text("DELETE FROM persistent.evidence WHERE id = :i"), {"i": evidence_id}
         )
+
+
+_FIXTURE = Path(__file__).parent.parent / "retrieval" / "fixtures" / "pubmed"
+
+
+def _full_text_result() -> SearchResult:
+    return SearchResult(
+        provider="pubmed",
+        title="Paper",
+        url="https://pubmed.ncbi.nlm.nih.gov/1/",
+        origin="https://doi.org/10.1/x",
+        source_type=SourceType.PEER_REVIEWED_PAPER,
+        published_on=date(2024, 1, 1),
+        snippet="An abstract.",
+        full_text_xml=(_FIXTURE / "pmc_PMC10238539.xml").read_bytes(),
+    )
+
+
+def test_jats_full_text_is_read_before_the_abstract_or_page() -> None:
+    web, abstracts, jats = _Recorder(), _Recorder(), _Recorder()
+    ingest = scholarly_ingest(web, abstracts, jats)
+
+    ingest(_full_text_result(), "https://pubmed.ncbi.nlm.nih.gov/1/", _budget())
+
+    assert web.calls == []
+    assert abstracts.calls == []
+    assert jats.calls == ["https://pubmed.ncbi.nlm.nih.gov/1/"]
+
+
+def test_unreadable_jats_falls_back_to_the_abstract() -> None:
+    web, abstracts = _Recorder(), _Recorder()
+    jats = _Recorder(fail=IngestError("JATS body has no paragraphs"))
+    ingest = scholarly_ingest(web, abstracts, jats)
+
+    ingest(_full_text_result(), "https://pubmed.ncbi.nlm.nih.gov/1/", _budget())
+
+    assert len(jats.calls) == 1
+    assert abstracts.calls == ["https://pubmed.ncbi.nlm.nih.gov/1/"]
+
+
+def test_jats_paragraphs_are_stored_as_jats_full_text_evidence(
+    migrated_engine: Engine,
+) -> None:
+    ingest = make_jats_ingest(migrated_engine, _FakeEmbedder())
+
+    outcome = ingest(
+        _full_text_result(), "https://pubmed.ncbi.nlm.nih.gov/1/", _budget()
+    )
+
+    assert outcome.evidence_ids
+    methods: set[str] = set()
+    with Session(migrated_engine) as db:
+        for evidence_id in outcome.evidence_ids:
+            row = db.get(EvidenceRow, evidence_id)
+            assert row is not None
+            methods.add(row.extraction_method)
+    assert methods == {JATS_METHOD}
+    with migrated_engine.begin() as conn:
+        for evidence_id in outcome.evidence_ids:
+            conn.execute(
+                text("DELETE FROM persistent.evidence WHERE id = :i"),
+                {"i": evidence_id},
+            )

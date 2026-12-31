@@ -54,6 +54,9 @@ class SearchResult:
     # A structured record (a data value with its period and unit). When set, it is
     # stored as the evidence itself and no page is fetched.
     record_text: str | None = None
+    # Full text as JATS XML (PubMed Central, open access). Parsed into sections when
+    # ingested; a result that cannot be parsed falls back to its abstract.
+    full_text_xml: bytes | None = None
 
 
 @dataclass(frozen=True)

@@ -3,6 +3,9 @@
 import re
 import time
 from collections.abc import Callable
+from typing import Any
+
+import httpx
 
 
 class ProviderError(Exception):
@@ -92,3 +95,23 @@ def canonical_origin(origin: str) -> str:
     """
     match = _ARXIV_DOI.match(origin.strip())
     return f"arxiv:{match.group(1)}" if match else origin
+
+
+def fetch_bytes(
+    client: httpx.Client,
+    limiter: IntervalLimiter,
+    url: str,
+    params: dict[str, Any],
+    *,
+    label: str,
+) -> bytes:
+    """GET a body as bytes. Errors name the status or the exception type only: an
+    error message can carry a key-bearing URL, so it is never copied."""
+    limiter.wait()
+    try:
+        response = client.get(url, params=params)
+    except httpx.HTTPError as error:
+        raise ProviderError(f"{label} request failed: {type(error).__name__}") from None
+    if response.status_code >= 400:
+        raise ProviderError(f"{label} returned HTTP {response.status_code}")
+    return response.content

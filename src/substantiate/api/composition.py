@@ -27,6 +27,7 @@ from substantiate.agents.knowledge_base import KnowledgeFirstWorker
 from substantiate.agents.reader import VisualReader
 from substantiate.agents.scholarly import (
     make_abstract_ingest,
+    make_jats_ingest,
     scholarly_ingest,
     scholarly_worker,
 )
@@ -91,6 +92,7 @@ from substantiate.retrieval.providers.fred import FredProvider
 from substantiate.retrieval.providers.github import GitHubProvider
 from substantiate.retrieval.providers.openalex import OpenAlexProvider
 from substantiate.retrieval.providers.polygon import PolygonProvider
+from substantiate.retrieval.providers.pubmed import PubMedProvider
 from substantiate.retrieval.providers.registry import ProviderEntry, ProviderRegistry
 from substantiate.retrieval.providers.sec_edgar import SecEdgarProvider
 from substantiate.retrieval.providers.semantic_scholar import SemanticScholarProvider
@@ -154,11 +156,18 @@ def _scholarly_registry(
     settings: Settings, http: httpx.Client, github: GitHubProvider
 ) -> ProviderRegistry:
     s2_key = settings.semantic_scholar_api_key
+    ncbi_key = settings.ncbi_api_key
     return ProviderRegistry(
         [
             ProviderEntry(ArxivProvider(http)),
             ProviderEntry(OpenAlexProvider(http, cap=CreditCap(OPENALEX_CALL_CAP))),
             ProviderEntry(CrossrefProvider(http)),
+            ProviderEntry(
+                PubMedProvider(
+                    http,
+                    api_key=None if ncbi_key is None else ncbi_key.get_secret_value(),
+                )
+            ),
             ProviderEntry(
                 SemanticScholarProvider(
                     http,
@@ -290,7 +299,11 @@ def _workers(
         ),
     )
     registry = _scholarly_registry(settings, http, github)
-    scholarly_fetch = scholarly_ingest(ingest, make_abstract_ingest(engine, embedder))
+    scholarly_fetch = scholarly_ingest(
+        ingest,
+        make_abstract_ingest(engine, embedder),
+        make_jats_ingest(engine, embedder),
+    )
     bounds = Bounds(max_steps=MAX_STEPS, max_calls=MAX_CALLS)
     # Images are fetched under the same robots, rate and address rules as pages,
     # but only PNG is accepted and each image is size-limited.

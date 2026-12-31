@@ -31,12 +31,15 @@ from substantiate.domain.evidence import Source
 from substantiate.ingestion.elements import Element
 from substantiate.ingestion.embedding import Embedder
 from substantiate.ingestion.fetcher import FetchError
+from substantiate.ingestion.jats import parse_jats
+from substantiate.ingestion.parsers.base import ParseError
 from substantiate.ingestion.pipeline import ingest_elements
 from substantiate.retrieval.interfaces import SearchResult
 from substantiate.retrieval.providers.registry import ProviderRegistry, RegistrySearch
 
 ABSTRACT_METHOD = "abstract_only"
 RECORD_METHOD = "structured_record"
+JATS_METHOD = "jats_full_text"
 # Only papers have abstracts to read. A repository description is not one.
 _PAPER_TYPES = frozenset({SourceType.PREPRINT, SourceType.PEER_REVIEWED_PAPER})
 
@@ -46,12 +49,20 @@ def full_text_url(result: SearchResult) -> str:
     return result.full_text_url or result.url
 
 
-def scholarly_ingest(web: Ingest, abstracts: Ingest) -> Ingest:
-    """Read the full text first; fall back to the abstract; else the own page."""
+def scholarly_ingest(
+    web: Ingest, abstracts: Ingest, jats: Ingest | None = None
+) -> Ingest:
+    """Read the full text first (JATS when given, else its open-access PDF or page);
+    fall back to the abstract; else the own page."""
 
     def ingest(result: SearchResult, url: str, budget: Budget) -> IngestOutcome:
         if result.record_text is not None:
             return abstracts(result, url, budget)
+        if result.full_text_xml is not None and jats is not None:
+            try:
+                return jats(result, url, budget)
+            except IngestError:
+                pass
         if result.full_text_url is None and _has_abstract(result):
             return abstracts(result, url, budget)
         try:
@@ -95,6 +106,38 @@ def make_abstract_ingest(engine: Engine, embedder: Embedder) -> Ingest:
                 source=source,
                 elements=[element],
                 extraction_method=method,
+                embedder=embedder,
+            )
+            ids = evidence_ids_of(db, report.source_id)
+            db.commit()
+        return IngestOutcome(evidence_ids=ids, budget=budget)
+
+    return ingest
+
+
+def make_jats_ingest(engine: Engine, embedder: Embedder) -> Ingest:
+    """Store a JATS full text as one evidence row per body paragraph, each with its
+    section path. No model call. A text that cannot be parsed is an IngestError."""
+
+    def ingest(result: SearchResult, _url: str, budget: Budget) -> IngestOutcome:
+        if result.full_text_xml is None:
+            raise IngestError("no JATS full text")
+        try:
+            elements = parse_jats(result.full_text_xml)
+        except ParseError as error:
+            raise IngestError(str(error)) from None
+        source = Source(
+            id=uuid4(),
+            source_type=result.source_type,
+            origin=result.origin,
+            published_on=result.published_on,
+        )
+        with Session(engine) as db:
+            report = ingest_elements(
+                db,
+                source=source,
+                elements=elements,
+                extraction_method=JATS_METHOD,
                 embedder=embedder,
             )
             ids = evidence_ids_of(db, report.source_id)
