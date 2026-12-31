@@ -11,6 +11,7 @@ function evidence(modality: string): EvidenceOut {
     extraction_method: "test",
     location: { page: 3, section: "Results" },
     bbox: null,
+    span: null,
     source: {
       id: "s1",
       origin: "https://example.com/report",

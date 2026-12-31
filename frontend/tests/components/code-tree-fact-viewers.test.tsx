@@ -14,6 +14,7 @@ function evidence(modality: string, content: string, origin = "https://example.c
     extraction_method: "test",
     location: { page: null, section: "cell 1" },
     bbox: null,
+    span: null,
     source: {
       id: "s1",
       origin,

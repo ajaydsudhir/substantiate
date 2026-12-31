@@ -20,6 +20,7 @@ from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.investigation import InvestigationRecord, TraceEvent
 from substantiate.domain.review import ReviewAction
 from substantiate.domain.sessions import ResearchSession
+from substantiate.domain.spans import Span
 from substantiate.ingestion.page_store import PAGE_RENDER_SCALE
 from substantiate.orchestration.decisions import MAX_ACTIONS
 from substantiate.storage.views import EvidenceView
@@ -312,6 +313,8 @@ class EvidenceOut(_Out):
     extraction_method: str
     location: LocationOut
     bbox: BoundingBoxOut | None
+    # Where the passage sits in its source: cell or line range, page box or time range.
+    span: Span | None
     source: SourceOut
     image: ImageOut | None
 
@@ -341,6 +344,7 @@ class EvidenceOut(_Out):
             bbox=BoundingBoxOut(x0=box.x0, y0=box.y0, x1=box.x1, y1=box.y1)
             if box is not None
             else None,
+            span=view.span,
             source=SourceOut(
                 id=view.source.id,
                 origin=view.source.origin,

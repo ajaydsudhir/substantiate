@@ -104,6 +104,21 @@ export const BoundingBoxSchema = z.object({
   y1: z.number(),
 });
 
+/** Where a passage sits in its source. One variant per span kind the API can send. */
+export const SpanSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("char"), start: z.number().int(), end: z.number().int() }),
+  z.object({ kind: z.literal("cells"), ref: text }),
+  z.object({ kind: z.literal("json_pointer"), pointer: text }),
+  z.object({ kind: z.literal("xpath"), path: text }),
+  z.object({ kind: z.literal("lines"), start: z.number().int(), end: z.number().int() }),
+  z.object({
+    kind: z.literal("page_bbox"),
+    page: z.number().int(),
+    bbox: BoundingBoxSchema,
+  }),
+  z.object({ kind: z.literal("time"), start: z.number(), end: z.number() }),
+]);
+
 export const EvidenceSchema = z.object({
   id,
   content: text,
@@ -111,6 +126,7 @@ export const EvidenceSchema = z.object({
   extraction_method: text,
   location: z.object({ page: z.number().int().nullable(), section: nullableText }),
   bbox: BoundingBoxSchema.nullable(),
+  span: SpanSchema.nullable(),
   source: SourceSchema,
   image: z.object({ url: text, box_px: BoundingBoxSchema.nullable() }).nullable(),
 });

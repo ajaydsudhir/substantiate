@@ -91,9 +91,20 @@ export interface EvidenceOut {
   extraction_method: string;
   location: { page: number | null; section: string | null };
   bbox: BoundingBox | null;
+  span: Span | null;
   source: SourceOut;
   image: { url: string; box_px: BoundingBox | null } | null;
 }
+
+/** Where a passage sits in its source; `kind` tells the variant apart. */
+export type Span =
+  | { kind: "char"; start: number; end: number }
+  | { kind: "cells"; ref: string }
+  | { kind: "json_pointer"; pointer: string }
+  | { kind: "xpath"; path: string }
+  | { kind: "lines"; start: number; end: number }
+  | { kind: "page_bbox"; page: number; bbox: BoundingBox }
+  | { kind: "time"; start: number; end: number };
 
 /** One trace step. `decision` keys are not fixed: the view shows the keys that are present. */
 export interface TraceEvent {

@@ -133,6 +133,40 @@
         "title": "AskOut",
         "type": "object"
       },
+      "BoundingBox": {
+        "additionalProperties": false,
+        "description": "Page region in PDF points, origin at the top-left corner.",
+        "properties": {
+          "x0": {
+            "minimum": 0.0,
+            "title": "X0",
+            "type": "number"
+          },
+          "x1": {
+            "minimum": 0.0,
+            "title": "X1",
+            "type": "number"
+          },
+          "y0": {
+            "minimum": 0.0,
+            "title": "Y0",
+            "type": "number"
+          },
+          "y1": {
+            "minimum": 0.0,
+            "title": "Y1",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x0",
+          "y0",
+          "x1",
+          "y1"
+        ],
+        "title": "BoundingBox",
+        "type": "object"
+      },
       "BoundingBoxOut": {
         "additionalProperties": false,
         "properties": {
@@ -229,6 +263,55 @@
           "excerpt"
         ],
         "title": "CandidateOut",
+        "type": "object"
+      },
+      "CellSpan": {
+        "additionalProperties": false,
+        "description": "A cell or a rectangular block of cells, in A1 notation: \"B7\" or \"A2:C2\".",
+        "properties": {
+          "kind": {
+            "const": "cells",
+            "default": "cells",
+            "title": "Kind",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "title": "CellSpan",
+        "type": "object"
+      },
+      "CharSpan": {
+        "additionalProperties": false,
+        "description": "Characters [start, end) of a text source, counted in Python str indices.",
+        "properties": {
+          "end": {
+            "exclusiveMinimum": 0.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "char",
+            "default": "char",
+            "title": "Kind",
+            "type": "string"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "CharSpan",
         "type": "object"
       },
       "CitedEvidenceOut": {
@@ -524,6 +607,51 @@
           },
           "source": {
             "$ref": "#/components/schemas/SourceOut"
+          },
+          "span": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "cells": "#/components/schemas/CellSpan",
+                    "char": "#/components/schemas/CharSpan",
+                    "json_pointer": "#/components/schemas/JsonPointerSpan",
+                    "lines": "#/components/schemas/LineSpan",
+                    "page_bbox": "#/components/schemas/PageBBoxSpan",
+                    "time": "#/components/schemas/TimeSpan",
+                    "xpath": "#/components/schemas/XPathSpan"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CharSpan"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CellSpan"
+                  },
+                  {
+                    "$ref": "#/components/schemas/JsonPointerSpan"
+                  },
+                  {
+                    "$ref": "#/components/schemas/XPathSpan"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LineSpan"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PageBBoxSpan"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TimeSpan"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Span"
           }
         },
         "required": [
@@ -533,6 +661,7 @@
           "extraction_method",
           "location",
           "bbox",
+          "span",
           "source",
           "image"
         ],
@@ -735,6 +864,27 @@
         "title": "InvestigationDetailOut",
         "type": "object"
       },
+      "JsonPointerSpan": {
+        "additionalProperties": false,
+        "description": "A value in a JSON or YAML document, by RFC 6901 pointer; \"\" is the whole.",
+        "properties": {
+          "kind": {
+            "const": "json_pointer",
+            "default": "json_pointer",
+            "title": "Kind",
+            "type": "string"
+          },
+          "pointer": {
+            "title": "Pointer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pointer"
+        ],
+        "title": "JsonPointerSpan",
+        "type": "object"
+      },
       "JsonValue": {},
       "KeyStatusOut": {
         "properties": {
@@ -763,6 +913,34 @@
           "configured"
         ],
         "title": "KeyStatusOut",
+        "type": "object"
+      },
+      "LineSpan": {
+        "additionalProperties": false,
+        "description": "Lines start to end, inclusive, counted from 1.",
+        "properties": {
+          "end": {
+            "minimum": 1.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "lines",
+            "default": "lines",
+            "title": "Kind",
+            "type": "string"
+          },
+          "start": {
+            "minimum": 1.0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "LineSpan",
         "type": "object"
       },
       "LocationOut": {
@@ -796,6 +974,32 @@
           "section"
         ],
         "title": "LocationOut",
+        "type": "object"
+      },
+      "PageBBoxSpan": {
+        "additionalProperties": false,
+        "description": "A region of one PDF page, in points with the origin at the top-left corner.",
+        "properties": {
+          "bbox": {
+            "$ref": "#/components/schemas/BoundingBox"
+          },
+          "kind": {
+            "const": "page_bbox",
+            "default": "page_bbox",
+            "title": "Kind",
+            "type": "string"
+          },
+          "page": {
+            "minimum": 1.0,
+            "title": "Page",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "page",
+          "bbox"
+        ],
+        "title": "PageBBoxSpan",
         "type": "object"
       },
       "ProviderKeysIn": {
@@ -1239,6 +1443,34 @@
         "title": "SourceStatusOut",
         "type": "object"
       },
+      "TimeSpan": {
+        "additionalProperties": false,
+        "description": "A stretch of audio or video, in seconds from the start.",
+        "properties": {
+          "end": {
+            "minimum": 0.0,
+            "title": "End",
+            "type": "number"
+          },
+          "kind": {
+            "const": "time",
+            "default": "time",
+            "title": "Kind",
+            "type": "string"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "number"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "TimeSpan",
+        "type": "object"
+      },
       "TraceEventOut": {
         "additionalProperties": false,
         "properties": {
@@ -1342,6 +1574,27 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "XPathSpan": {
+        "additionalProperties": false,
+        "description": "An XML element or attribute: \"/catalog/book[2]/@id\"; positions start at 1.",
+        "properties": {
+          "kind": {
+            "const": "xpath",
+            "default": "xpath",
+            "title": "Kind",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "XPathSpan",
         "type": "object"
       }
     }

@@ -7,12 +7,16 @@ from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
+from pydantic import TypeAdapter
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from substantiate.domain.evidence import Evidence
-from substantiate.storage.orm import EvidenceRow, SourceRow
+from substantiate.domain.spans import Span, TimeSpan
+from substantiate.storage.orm import EvidenceOccurrenceRow, EvidenceRow, SourceRow
 from substantiate.storage.repositories import evidence_from_row
+
+_SPAN = TypeAdapter(Span)
 
 
 @dataclass(frozen=True)
@@ -30,6 +34,8 @@ class SourceView:
 class EvidenceView:
     evidence: Evidence
     source: SourceView
+    # The span of the first place that has one, else the time range of a media segment.
+    span: Span | None = None
 
 
 def evidence_view(db: Session, evidence_id: UUID) -> EvidenceView | None:
@@ -41,8 +47,10 @@ def evidence_view(db: Session, evidence_id: UUID) -> EvidenceView | None:
     if row is None:
         return None
     evidence_row, source_row = row
+    evidence = evidence_from_row(evidence_row)
     return EvidenceView(
-        evidence=evidence_from_row(evidence_row),
+        evidence=evidence,
+        span=_span_of(db, evidence_id, evidence.location.time_range),
         source=SourceView(
             id=source_row.id,
             origin=source_row.origin,
@@ -53,3 +61,28 @@ def evidence_view(db: Session, evidence_id: UUID) -> EvidenceView | None:
             credibility_rationale=source_row.credibility_rationale,
         ),
     )
+
+
+def _span_of(
+    db: Session, evidence_id: UUID, time_range: tuple[float, float] | None
+) -> Span | None:
+    """The span stored with the first place, else a time span from the segment's time.
+    A stored span that no longer validates is skipped, not served."""
+    stored = db.scalars(
+        select(EvidenceOccurrenceRow.span)
+        .where(
+            EvidenceOccurrenceRow.evidence_id == evidence_id,
+            EvidenceOccurrenceRow.span.is_not(None),
+        )
+        .order_by(EvidenceOccurrenceRow.position)
+    ).all()
+    for payload in stored:
+        try:
+            return _SPAN.validate_python(payload)
+        except ValueError:
+            continue
+    if time_range is not None:
+        start, end = time_range
+        if end > start >= 0:
+            return TimeSpan(start=start, end=end)
+    return None
