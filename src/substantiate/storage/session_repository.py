@@ -27,10 +27,13 @@ from substantiate.domain.sessions import ResearchSession
 from substantiate.storage.orm import (
     ClaimRow,
     DailySpendRow,
+    EvidenceOccurrenceRow,
     EvidenceRelationshipRow,
+    EvidenceRow,
     InvestigationRow,
     SessionRow,
     SessionUploadRow,
+    SourceRow,
     TraceEventRow,
 )
 
@@ -578,4 +581,33 @@ class SessionRepository:
             .where(InvestigationRow.session_id == session_id)
             .returning(InvestigationRow.id)
         ).all()
+        self._purge_scoped_content(session_id)
         return len(deleted)
+
+    def _purge_scoped_content(self, session_id: UUID) -> None:
+        """Delete one session's uploaded sources, their passages and their places.
+
+        Relationships are removed first: they point at evidence, and a session's
+        passages are referenced by no other scope. Parent and child passages go in
+        one statement, so the parent foreign key sees both gone at once.
+        """
+        session_evidence = select(EvidenceRow.id).where(
+            EvidenceRow.session_id == session_id
+        )
+        session_sources = select(SourceRow.id).where(SourceRow.session_id == session_id)
+        self._session.execute(
+            delete(EvidenceRelationshipRow).where(
+                EvidenceRelationshipRow.evidence_id.in_(session_evidence)
+            )
+        )
+        self._session.execute(
+            delete(EvidenceOccurrenceRow).where(
+                EvidenceOccurrenceRow.source_id.in_(session_sources)
+            )
+        )
+        self._session.execute(
+            delete(EvidenceRow).where(EvidenceRow.session_id == session_id)
+        )
+        self._session.execute(
+            delete(SourceRow).where(SourceRow.session_id == session_id)
+        )

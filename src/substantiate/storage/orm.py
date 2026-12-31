@@ -24,6 +24,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    Uuid,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -31,6 +32,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 PERSISTENT = "persistent"
 SESSION = "session"
+# Scope sentinel for global rows in the unique indexes; see the migration 3a9e4c2b7d18.
+NO_SESSION = "'00000000-0000-0000-0000-000000000000'::uuid"
 EMBEDDING_DIMENSION = 1024  # Qwen3-Embedding-0.6B, ADR 0005
 
 NAMING_CONVENTION = {
@@ -61,21 +64,27 @@ class SourceRow(Base):
     credibility_tier: Mapped[str | None] = mapped_column(Text)
     credibility_rationale: Mapped[str | None] = mapped_column(Text)
     snapshot_sha256: Mapped[str | None] = mapped_column(String(64))
+    # NULL: a global work. Set: an upload, seen only by that session and purged with it.
+    session_id: Mapped[UUID | None] = mapped_column(Uuid, index=True)
 
 
 class EvidenceRow(Base):
     __tablename__ = "evidence"
     __table_args__ = (
-        # Top-level passages are unique by content. A figure's description is unique
-        # only within its figure, so identical descriptions of two figures both store.
+        # Top-level passages are unique by content within one scope (global, or one
+        # session). A figure's description is unique only within its figure, so
+        # identical descriptions of two figures both store. NULL scope maps to a
+        # sentinel.
         Index(
             "uq_evidence_top_level_hash",
+            text(f"COALESCE(session_id, {NO_SESSION})"),
             "content_hash",
             unique=True,
             postgresql_where=text("parent_element_id IS NULL"),
         ),
         Index(
             "uq_evidence_child_hash",
+            text(f"COALESCE(session_id, {NO_SESSION})"),
             "parent_element_id",
             "content_hash",
             unique=True,
@@ -109,6 +118,7 @@ class EvidenceRow(Base):
     extraction_method: Mapped[str] = mapped_column(Text)
     content_hash: Mapped[str] = mapped_column(Text)
     embedding: Mapped[list[float] | None] = mapped_column(VECTOR(EMBEDDING_DIMENSION))
+    session_id: Mapped[UUID | None] = mapped_column(Uuid, index=True)
 
 
 class EvidenceOccurrenceRow(Base):

@@ -57,14 +57,20 @@ class SourceRepository:
         row = self._session.get(SourceRow, source_id)
         return _source_from_row(row) if row else None
 
-    def get_or_add(self, source: Source) -> tuple[Source, bool]:
+    def get_or_add(
+        self, source: Source, session_id: UUID | None = None
+    ) -> tuple[Source, bool]:
         """Return the stored source for this work, adding it if absent.
 
         The bool is True when a new row was added. The lineage key is unique,
         so spellings of one work (DOI URL and bare DOI, for example) are stored
-        once. The first copy wins.
+        once. The first copy wins. With `session_id` the work is a session's own
+        upload: its key carries the session, so it never matches a global work or
+        another session's copy.
         """
         key = lineage_key(source.origin)
+        if session_id is not None:
+            key = f"session:{session_id}:{key}"
         existing = self._session.scalar(
             select(SourceRow).where(SourceRow.lineage_key == key)
         )
@@ -84,6 +90,7 @@ class SourceRepository:
                 snapshot_sha256=source.snapshot_sha256,
                 credibility_tier=tier.tier.value,
                 credibility_rationale=tier.rationale,
+                session_id=session_id,
             )
         )
         self._session.flush()
@@ -98,21 +105,37 @@ class EvidenceRepository:
         row = self._session.get(EvidenceRow, evidence_id)
         return evidence_from_row(row) if row else None
 
-    def find_id(self, content_hash: str, parent_element_id: UUID | None) -> UUID | None:
-        """Id of the stored row with this hash under this parent (None: top level)."""
+    def find_id(
+        self,
+        content_hash: str,
+        parent_element_id: UUID | None,
+        session_id: UUID | None = None,
+    ) -> UUID | None:
+        """Id of the stored row with this hash under this parent (None: top level).
+
+        Only rows of the same scope match: global with None, one session with its id.
+        """
         same_parent = (
             EvidenceRow.parent_element_id.is_(None)
             if parent_element_id is None
             else EvidenceRow.parent_element_id == parent_element_id
         )
+        same_scope = (
+            EvidenceRow.session_id.is_(None)
+            if session_id is None
+            else EvidenceRow.session_id == session_id
+        )
         return self._session.scalar(
             select(EvidenceRow.id).where(
-                EvidenceRow.content_hash == content_hash, same_parent
+                EvidenceRow.content_hash == content_hash, same_parent, same_scope
             )
         )
 
     def get_or_add(
-        self, evidence: Evidence, embedding: Sequence[float] | None = None
+        self,
+        evidence: Evidence,
+        embedding: Sequence[float] | None = None,
+        session_id: UUID | None = None,
     ) -> tuple[Evidence, bool]:
         """Return the stored evidence with this content hash, adding it if absent.
 
@@ -127,7 +150,9 @@ class EvidenceRepository:
             raise ValueError(
                 f"embedding has {len(embedding)} values, expected {EMBEDDING_DIMENSION}"
             )
-        existing = self.find_id(evidence.content_hash, evidence.parent_element_id)
+        existing = self.find_id(
+            evidence.content_hash, evidence.parent_element_id, session_id
+        )
         if existing is not None:
             row = self._session.get(EvidenceRow, existing)
             assert row is not None  # the id was just read from this table
@@ -145,6 +170,7 @@ class EvidenceRepository:
                 extraction_method=evidence.extraction_method,
                 content_hash=evidence.content_hash,
                 embedding=list(embedding) if embedding is not None else None,
+                session_id=session_id,
             )
         )
         self._session.flush()

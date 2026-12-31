@@ -86,8 +86,13 @@ def ingest_elements(
     extraction_method: str,
     embedder: Embedder,
     max_chars: int = DEFAULT_MAX_CHARS,
+    session_id: UUID | None = None,
 ) -> IngestReport:
-    stored_source, source_created = SourceRepository(session).get_or_add(source)
+    """Store one source's passages. With `session_id` they are that session's uploads:
+    visible only to it and removed at its purge. Without, they are global."""
+    stored_source, source_created = SourceRepository(session).get_or_add(
+        source, session_id
+    )
     units = chunk(elements, max_chars=max_chars)
     evidence = EvidenceRepository(session)
 
@@ -109,7 +114,7 @@ def ingest_elements(
             unit_id = planned[key]
             reused += 1
         else:
-            existing = evidence.find_id(digest, parent_id)
+            existing = evidence.find_id(digest, parent_id, session_id)
             if existing is not None:
                 unit_id = existing
                 reused += 1
@@ -137,7 +142,7 @@ def ingest_elements(
             extraction_method=extraction_method,
             content_hash=digest,
         )
-        _, was_added = evidence.get_or_add(row, vector)
+        _, was_added = evidence.get_or_add(row, vector, session_id)
         if was_added:
             created += 1
 
