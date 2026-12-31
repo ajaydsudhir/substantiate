@@ -16,7 +16,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import structlog
-from sqlalchemy import Engine
+from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from substantiate.domain.budget import day_has_room
@@ -36,6 +36,9 @@ from substantiate.storage import jobs
 from substantiate.storage.session_repository import SessionRepository
 
 log = structlog.get_logger()
+
+# Transaction-scoped Postgres advisory lock taken by every admission (ADR 0024, 7.3).
+ADMISSION_LOCK_KEY = 7_301
 
 
 # Runs the graph for one question, or resumes a paused run when `resume` is passed.
@@ -108,6 +111,9 @@ class InvestigationService:
         """
         investigation_id = uuid4()
         with self._admission, Session(self._engine) as db:
+            # Every process admits runs one at a time, not only this one: the cap check
+            # reads the other processes' open runs. Released at commit.
+            db.execute(select(func.pg_advisory_xact_lock(ADMISSION_LOCK_KEY)))
             repo = SessionRepository(db)
             record = repo.get_session(session_id, for_update=True)
             if record is None:

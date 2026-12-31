@@ -156,6 +156,22 @@ class DailySpendRow(Base):
     )
 
 
+class RateHitRow(Base):
+    """One request counted against a rate-limit bucket (ADR 0024). The bucket is a
+    hash of the API key or client address, never the value itself. Rows older than the
+    window are pruned on the next hit for that bucket."""
+
+    __tablename__ = "rate_hits"
+    __table_args__ = (
+        Index("ix_rate_hits_bucket_at", "bucket", "at"),
+        {"schema": PERSISTENT},
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    bucket: Mapped[str] = mapped_column(String(64))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class SessionRow(Base):
     """One user session. Its investigations, claims and trace are purged on close."""
 

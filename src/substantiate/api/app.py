@@ -25,6 +25,7 @@ from substantiate.api.security import (
     AUTH_FAILURES_PER_MINUTE,
     BodySizeLimit,
     FrontendHeaders,
+    HitLimiter,
     RateLimiter,
     rate_limit,
     require_api_key,
@@ -36,8 +37,19 @@ from substantiate.api.tracing import RequestIdMiddleware
 from substantiate.api.uploads import router as uploads_router
 from substantiate.ingestion.page_store import PageStore
 from substantiate.logging_setup import configure_logging
+from substantiate.storage.rate_limits import PostgresRateLimiter
 
 API_PREFIX = "/v1"
+
+
+def _limiter(engine: Engine | None, limit: int) -> HitLimiter:
+    """Shared through Postgres when there is a database, so every API process counts
+    together. Without one (replay), the count stays in this process."""
+    if engine is None:
+        return RateLimiter(limit=limit)
+    return PostgresRateLimiter(engine, limit=limit)
+
+
 UPLOAD_PATH = f"{API_PREFIX}/uploads"
 
 
@@ -127,7 +139,7 @@ def create_app(
     app.state.clock = utc_now
     app.state.page_store = page_store
     app.state.api_keys = frozenset(api_keys)
-    app.state.auth_failures = RateLimiter(limit=AUTH_FAILURES_PER_MINUTE)
+    app.state.auth_failures = _limiter(engine, AUTH_FAILURES_PER_MINUTE)
     # Shared by asks and session closes, so the two cannot interleave.
     app.state.admission = threading.Lock()
     app.state.cost_cap_usd = investigation_cost_cap_usd
@@ -139,7 +151,7 @@ def create_app(
     app.state.upload_dir = upload_dir
     app.state.upload_key = upload_key
     app.state.rate_limiter = (
-        RateLimiter(limit=rate_limit_per_minute)
+        _limiter(engine, rate_limit_per_minute)
         if rate_limit_per_minute is not None
         else None
     )

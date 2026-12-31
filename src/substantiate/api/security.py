@@ -11,7 +11,7 @@ import math
 import time
 from collections import deque
 from collections.abc import Callable, Mapping
-from typing import Annotated
+from typing import Annotated, Protocol
 
 from fastapi import Header, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -22,6 +22,13 @@ API_KEY_HEADER = "X-API-Key"
 # Failed key checks per client address per minute. A correct key is never counted,
 # so a wrong key only blocks further guesses from the same address.
 AUTH_FAILURES_PER_MINUTE = 10
+
+
+class HitLimiter(Protocol):
+    """What the request checks need: None if allowed, else seconds to wait. Satisfied by
+    the in-process `RateLimiter` and by the Postgres-backed one (7.3)."""
+
+    def hit(self, bucket: str) -> float | None: ...
 
 
 def _client_address(request: Request) -> str:
@@ -43,7 +50,7 @@ def require_api_key(
         hmac.compare_digest(x_api_key.encode(), key.encode()) for key in keys
     ):
         return
-    failures: RateLimiter = request.app.state.auth_failures
+    failures: HitLimiter = request.app.state.auth_failures
     retry_after = failures.hit(_bucket(_client_address(request)))
     if retry_after is not None:
         raise HTTPException(
@@ -100,7 +107,7 @@ def rate_limit(
     In open mode the key header is ignored: any caller could change it to get a
     fresh bucket on every request.
     """
-    limiter: RateLimiter | None = request.app.state.rate_limiter
+    limiter: HitLimiter | None = request.app.state.rate_limiter
     if limiter is None:
         return
     keys: frozenset[str] = request.app.state.api_keys
