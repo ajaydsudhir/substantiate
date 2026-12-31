@@ -1,4 +1,5 @@
 import type { EvidenceOut } from "../../../api/types";
+import { PdfPassage } from "./pdf";
 import { PageImage } from "../PageImage";
 import { CodeViewer } from "./code";
 import { FactView } from "./fact";
@@ -71,7 +72,16 @@ export function EvidenceViewer({
   return (
     <>
       {body(evidence)}
-      <PageImage evidence={evidence} sessionId={sessionId} />
+      {evidence.source.document_url ? (
+        <PdfPassage
+          documentUrl={evidence.source.document_url}
+          sessionId={sessionId}
+          page={evidence.location.page}
+          span={evidence.span}
+        />
+      ) : (
+        <PageImage evidence={evidence} sessionId={sessionId} />
+      )}
     </>
   );
 }
