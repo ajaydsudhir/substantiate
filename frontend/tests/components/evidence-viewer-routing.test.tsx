@@ -20,6 +20,7 @@ function evidence(modality: string): EvidenceOut {
       credibility_tier: "primary",
       credibility_rationale: null,
       published_on: null,
+      snapshot_url: null,
     },
     image: null,
   };

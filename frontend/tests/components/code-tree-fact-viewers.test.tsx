@@ -23,6 +23,7 @@ function evidence(modality: string, content: string, origin = "https://example.c
       credibility_tier: "primary",
       credibility_rationale: null,
       published_on: null,
+      snapshot_url: null,
     },
     image: null,
   } satisfies EvidenceOut;

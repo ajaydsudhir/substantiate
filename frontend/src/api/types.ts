@@ -81,6 +81,8 @@ export interface SourceOut {
   published_on: string | null;
   credibility_tier: string | null;
   credibility_rationale: string | null;
+  /** The stored copy of the fetched page, or null when none is kept. */
+  snapshot_url: string | null;
 }
 
 /** One stored passage. `bbox` is in PDF points; `image.box_px` is in image pixels (may be null). */

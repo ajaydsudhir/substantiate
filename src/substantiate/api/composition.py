@@ -414,6 +414,7 @@ def _workers(
         embedder=embedder,
         llm=llm,
         pdf=_web_pdf_reader(store),
+        snapshots=store,
     )
     # A key in the request (for that run only) takes precedence over .env.
     if tavily_key is None and settings.tavily_api_key is not None:

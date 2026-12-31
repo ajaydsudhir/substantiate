@@ -5,6 +5,7 @@ be read, raises IngestError, as does any other type, which the worker records as
 gap, so the answer says what could not be read.
 """
 
+import hashlib
 from collections.abc import Sequence
 from typing import Protocol
 from uuid import UUID, uuid4
@@ -18,6 +19,7 @@ from substantiate.domain.evidence import Source
 from substantiate.ingestion.embedding import Embedder
 from substantiate.ingestion.fetcher import FetchError, FetchResult
 from substantiate.ingestion.html_parser import parse_html
+from substantiate.ingestion.page_store import PageStore
 from substantiate.ingestion.parsers.base import ParseError
 from substantiate.ingestion.pipeline import IngestReport, ingest_elements
 from substantiate.llm.types import LLMClient
@@ -57,10 +59,12 @@ def make_web_ingest(
     embedder: Embedder,
     llm: LLMClient | None = None,
     pdf: PdfReader | None = None,
+    snapshots: PageStore | None = None,
 ) -> Ingest:
     """`llm` writes the rationale of a new unrated source. Without it (seeding, which
     makes no paid calls) the rule's rationale is kept. Without `pdf`, PDFs are refused
-    as a gap."""
+    as a gap. With `snapshots`, the fetched bytes are kept per new source and their
+    hash is recorded on it; without it, no snapshot is kept or claimed."""
 
     def ingest(result: SearchResult, url: str, budget: Budget) -> IngestOutcome:
         charged = budget.reserve(Usage(calls=1))
@@ -73,9 +77,16 @@ def make_web_ingest(
             source_type=result.source_type,
             origin=result.origin,
             published_on=result.published_on,
+            snapshot_sha256=(
+                hashlib.sha256(page.body).hexdigest() if snapshots is not None else None
+            ),
         )
         with Session(engine) as db:
             report = _store_page(db, page, source, embedder, pdf)
+            if snapshots is not None and report.source_created:
+                snapshots.save_snapshot(
+                    report.source_id, page.body, _snapshot_extension(page.content_type)
+                )
             ids = evidence_ids_of(db, report.source_id)
             db.commit()
         if llm is not None and report.source_created:
@@ -83,6 +94,10 @@ def make_web_ingest(
         return IngestOutcome(evidence_ids=ids, budget=charged)
 
     return ingest
+
+
+def _snapshot_extension(content_type: str) -> str:
+    return "pdf" if content_type.lower().startswith(PDF_TYPES) else "html"
 
 
 def _store_page(

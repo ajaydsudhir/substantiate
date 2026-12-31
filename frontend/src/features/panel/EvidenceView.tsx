@@ -8,6 +8,7 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { CopyCitation } from "../../components/ai/CopyCitation";
 import { EvidenceViewer } from "./viewers";
+import { SnapshotLink } from "./SnapshotLink";
 
 /**
  * One stored passage with its source. Tier and type describe the source only; the view never
@@ -76,6 +77,7 @@ export function EvidenceView({
         ) : (
           <span className="text-dense text-fg-subtle">{source.origin}</span>
         )}
+        <SnapshotLink snapshotUrl={source.snapshot_url} />
         <CopyCitation text={storedSourceText(source)} />
       </div>
     </article>

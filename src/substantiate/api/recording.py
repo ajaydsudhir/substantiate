@@ -98,9 +98,12 @@ def write_recording(port: ReadPort, investigation_id: UUID) -> RecordedInvestiga
             view = port.evidence(relationship.evidence_id)
             if view is None:
                 raise LookupError(f"evidence {relationship.evidence_id} not found")
+            # Snapshots are not part of the recording format; replay serves no snapshot.
+            source_fields = asdict(view.source)
+            source_fields.pop("snapshot_sha256")
             cited[relationship.evidence_id] = RecordedEvidence(
                 evidence=view.evidence,
-                source=RecordedSource(**asdict(view.source)),
+                source=RecordedSource(**source_fields),
             )
     return RecordedInvestigation(
         format_version=FORMAT_VERSION,

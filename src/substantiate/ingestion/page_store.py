@@ -4,8 +4,10 @@ Layout under the root:
     <source id>/page-0007.png          a full page
     <source id>/crops/<sha256>.png     a figure crop, named by its bytes
 
-Only PNG is accepted. Every path that leaves the store is refused when resolved,
-including absolute paths, `..` segments and symlinks that point outside the root.
+Only PNG is accepted for images. A web source's snapshot is its fetched bytes, HTML or
+PDF, at <source id>/snapshot.<ext>: one per source. Every path that leaves the store is
+refused when resolved, including absolute paths, `..` segments and symlinks that
+point outside the root.
 Writes go to a temporary file first, so a reader never sees a partial image.
 """
 
@@ -17,6 +19,7 @@ from uuid import UUID
 from substantiate.domain.evidence import Location
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+SNAPSHOT_EXTENSIONS = ("html", "pdf")
 # Page images are rendered at this multiple of PDF points. A bbox maps to pixels by it.
 PAGE_RENDER_SCALE = 1.5
 
@@ -44,6 +47,24 @@ class PageStore:
         digest = hashlib.sha256(png).hexdigest()
         return self._write(f"{source_id}/crops/{digest}.png", png)
 
+    def save_snapshot(self, source_id: UUID, body: bytes, extension: str) -> str:
+        """Keep a source's fetched bytes. A new snapshot replaces the old one."""
+        if extension not in SNAPSHOT_EXTENSIONS:
+            raise PageStoreError("snapshots are HTML or PDF")
+        folder = self._inside(str(source_id))
+        for known in SNAPSHOT_EXTENSIONS:
+            (folder / f"snapshot.{known}").unlink(missing_ok=True)
+        return self._put(f"{source_id}/snapshot.{extension}", body)
+
+    def find_snapshot(self, source_id: UUID) -> Path | None:
+        """The stored snapshot of a source, or None."""
+        folder = self._inside(str(source_id))
+        for known in SNAPSHOT_EXTENSIONS:
+            path = folder / f"snapshot.{known}"
+            if path.is_file():
+                return self._inside(f"{source_id}/snapshot.{known}")
+        return None
+
     def resolve(self, relative: str) -> Path:
         """Absolute path of a stored image. Refuses anything outside the root."""
         candidate = self._inside(relative)
@@ -60,10 +81,13 @@ class PageStore:
     def _write(self, relative: str, png: bytes) -> str:
         if not png.startswith(PNG_SIGNATURE):
             raise PageStoreError("only PNG images are stored")
+        return self._put(relative, png)
+
+    def _put(self, relative: str, data: bytes) -> str:
         target = self._inside(relative)
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary = target.parent / f"{target.name}.tmp"
-        temporary.write_bytes(png)
+        temporary.write_bytes(data)
         os.replace(temporary, target)
         return relative
 

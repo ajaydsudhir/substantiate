@@ -1,7 +1,10 @@
+import hashlib
 from collections.abc import Iterator, Sequence
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
+from uuid import UUID
 
 import pytest
 from sqlalchemy import Engine, func, select
@@ -12,6 +15,7 @@ from substantiate.agents.web_ingest import PageFetcher, make_web_ingest
 from substantiate.domain.budget import Budget, Limits
 from substantiate.domain.enums import SourceType
 from substantiate.ingestion.fetcher import FetchError, FetchResult
+from substantiate.ingestion.page_store import PageStore
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.fake import ScriptedCompleter
 from substantiate.llm.types import Tier
@@ -213,3 +217,37 @@ def test_malformed_model_rationale_keeps_the_page_and_the_rule_rationale(
         "unrated",
         "source type unknown",
     )
+
+
+def must_find(store: PageStore, source_id: UUID) -> Path:
+    found = store.find_snapshot(source_id)
+    assert found is not None, "no snapshot stored"
+    return found
+
+
+def test_fetched_page_is_kept_as_snapshot_and_its_hash_is_on_the_source(
+    engine: Engine, tmp_path
+) -> None:
+    store = PageStore(tmp_path)
+    ingest = make_web_ingest(
+        engine=engine, fetcher=FakeFetcher(), embedder=FakeEmbedder(), snapshots=store
+    )
+
+    ingest(RESULT, RESULT.url, BUDGET)
+
+    with Session(engine) as db:
+        row = db.scalars(
+            select(SourceRow).where(SourceRow.origin == RESULT.origin)
+        ).one()
+        assert row.snapshot_sha256 == hashlib.sha256(PAGE).hexdigest()
+    assert must_find(store, row.id).read_bytes() == PAGE
+
+
+def test_without_a_store_no_snapshot_hash_is_recorded(engine: Engine) -> None:
+    _ingest(engine, FakeFetcher())(RESULT, RESULT.url, BUDGET)
+
+    with Session(engine) as db:
+        row = db.scalars(
+            select(SourceRow).where(SourceRow.origin == RESULT.origin)
+        ).one()
+    assert row.snapshot_sha256 is None

@@ -1,10 +1,11 @@
 """Read routes: an investigation's trace and claims, and one piece of evidence."""
 
+import hashlib
 from pathlib import Path
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from substantiate.api.investigations import Found
 from substantiate.api.read_port import Reads
@@ -33,7 +34,8 @@ def evidence(evidence_id: UUID, reads: Reads, request: Request) -> EvidenceOut:
     if view is None:
         raise HTTPException(status_code=404, detail="evidence not found")
     has_image = _stored_image(request, view) is not None
-    return EvidenceOut.of(view, has_image=has_image)
+    has_snapshot = _stored_snapshot(request, view) is not None
+    return EvidenceOut.of(view, has_image=has_image, has_snapshot=has_snapshot)
 
 
 @router.get("/evidence/{evidence_id}/image", response_class=FileResponse)
@@ -45,6 +47,46 @@ def evidence_image(evidence_id: UUID, reads: Reads, request: Request) -> FileRes
     if path is None:
         raise HTTPException(status_code=404, detail="no image for this evidence")
     return FileResponse(path, media_type="image/png")
+
+
+@router.get("/evidence/{evidence_id}/snapshot")
+def evidence_snapshot(evidence_id: UUID, reads: Reads, request: Request) -> Response:
+    """The fetched page of this evidence's source, as plain bytes. It is served as
+    text/plain or as an attachment, never rendered on this origin, and its hash is
+    checked first: a file changed on disk is refused, not served."""
+    view = reads.evidence(evidence_id)
+    if view is None:
+        raise HTTPException(status_code=404, detail="evidence not found")
+    path = _stored_snapshot(request, view)
+    recorded = view.source.snapshot_sha256
+    if path is None or recorded is None:
+        raise HTTPException(status_code=404, detail="no snapshot for this evidence")
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != recorded:
+        raise HTTPException(
+            status_code=409, detail="snapshot does not match its recorded hash"
+        )
+    is_pdf = path.suffix == ".pdf"
+    return Response(
+        content=data,
+        media_type="application/pdf" if is_pdf else "text/plain; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="snapshot{path.suffix}"',
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "sandbox",
+        },
+    )
+
+
+def _stored_snapshot(request: Request, view: EvidenceView) -> Path | None:
+    """Path of the source's stored snapshot, or None if absent or unsafe."""
+    store = request.app.state.page_store
+    if store is None or view.source.snapshot_sha256 is None:
+        return None
+    try:
+        return store.find_snapshot(view.source.id)
+    except PageStoreError:
+        return None
 
 
 def _stored_image(request: Request, view: EvidenceView) -> Path | None:

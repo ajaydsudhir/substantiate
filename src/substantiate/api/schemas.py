@@ -285,6 +285,8 @@ class SourceOut(_Out):
     published_on: date | None
     credibility_tier: str | None
     credibility_rationale: str | None
+    # The stored copy of the fetched page, served through its evidence. Null if none.
+    snapshot_url: str | None = None
 
 
 class BoundingBoxOut(_Out):
@@ -319,7 +321,9 @@ class EvidenceOut(_Out):
     image: ImageOut | None
 
     @classmethod
-    def of(cls, view: EvidenceView, *, has_image: bool) -> EvidenceOut:
+    def of(
+        cls, view: EvidenceView, *, has_image: bool, has_snapshot: bool = False
+    ) -> EvidenceOut:
         evidence = view.evidence
         box = evidence.bbox
         image = None
@@ -353,6 +357,9 @@ class EvidenceOut(_Out):
                 published_on=view.source.published_on,
                 credibility_tier=view.source.credibility_tier,
                 credibility_rationale=view.source.credibility_rationale,
+                snapshot_url=(
+                    f"/v1/evidence/{evidence.id}/snapshot" if has_snapshot else None
+                ),
             ),
             image=image,
         )
