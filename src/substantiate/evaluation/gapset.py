@@ -20,12 +20,12 @@ through the replay transport, so a re-run reads the same bytes.
 
 import argparse
 import json
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
@@ -43,6 +43,7 @@ from substantiate.llm.litellm_completer import LiteLLMCompleter
 from substantiate.llm.retry import RetryingCompleter
 from substantiate.llm.tiers import load_tier_models
 from substantiate.llm.types import LLMClient, LLMError, Tier
+from substantiate.sources.descriptor import Domain
 
 DEFAULT_TOPICS = Path("data/gapset/topics.json")
 DEFAULT_ROOT = Path("data/raw/gapset")
@@ -130,6 +131,59 @@ def unsupported_quotes(item: DraftItem, snapshots: Mapping[str, str]) -> list[st
         if text is None or normalise(evidence.quote) not in normalise(text):
             bad.append(evidence.quote[:80])
     return bad
+
+
+TARGET_PER_DOMAIN = 10
+
+
+@dataclass(frozen=True)
+class DomainSetReport:
+    """Problems found in a domain gap set, and items per domain."""
+
+    problems: list[str]
+    counts: dict[str, int]
+    short: dict[str, int]
+
+
+def check_domain_set(
+    rows: Sequence[Mapping[str, Any]], snapshots: Mapping[str, str]
+) -> DomainSetReport:
+    """Checks each item row of a domain set against its snapshots.
+
+    Errors: a missing or unknown domain, an unknown answer_status, no evidence, a quote
+    that does not occur in the snapshot named by its source_id, and fewer independent
+    lineages than required_independent_sources. Counts are per domain, and `short` lists
+    domains under TARGET_PER_DOMAIN. Quotes are compared after whitespace normalisation.
+    """
+    problems: list[str] = []
+    counts: dict[str, int] = {}
+    domains = {d.value for d in Domain}
+    statuses = {s.value for s in AnswerStatus}
+    for row in rows:
+        item = str(row.get("id", "?"))
+        domain = row.get("domain")
+        if domain not in domains:
+            problems.append(f"{item}: domain {domain!r} is missing or unknown")
+        else:
+            counts[str(domain)] = counts.get(str(domain), 0) + 1
+        if row.get("answer_status") not in statuses:
+            problems.append(
+                f"{item}: answer_status {row.get('answer_status')!r} is unknown"
+            )
+        evidence = list(row.get("gold_evidence", []))
+        if not evidence:
+            problems.append(f"{item}: no gold evidence")
+        for entry in evidence:
+            text = snapshots.get(str(entry.get("source_id")))
+            if text is None or normalise(str(entry.get("text", ""))) not in normalise(
+                text
+            ):
+                problems.append(f"{item}: quote not found in {entry.get('source_id')}")
+        lineages = {entry.get("lineage") for entry in evidence}
+        if len(lineages) < int(row.get("required_independent_sources", 1)):
+            problems.append(f"{item}: fewer independent lineages than required")
+    short = {d: n for d, n in counts.items() if n < TARGET_PER_DOMAIN}
+    return DomainSetReport(problems=problems, counts=counts, short=short)
 
 
 def _sources_block(snapshots: Mapping[str, str]) -> str:
