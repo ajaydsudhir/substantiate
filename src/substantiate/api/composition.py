@@ -169,7 +169,11 @@ def _scholarly_registry(
         [
             ProviderEntry(ArxivProvider(http)),
             ProviderEntry(OpenAlexProvider(http, cap=CreditCap(OPENALEX_CALL_CAP))),
-            ProviderEntry(CrossrefProvider(http)),
+            ProviderEntry(
+                CrossrefProvider(
+                    http, mailto=(settings.crossref_mailto or "").strip() or None
+                )
+            ),
             ProviderEntry(
                 PubMedProvider(
                     http,

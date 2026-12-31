@@ -103,6 +103,28 @@ def test_scholarly_registry_searches_semantic_scholar_with_the_configured_key(
     assert [r.provider for r in outcome.results] == ["semantic_scholar"]
 
 
+@pytest.mark.parametrize("mailto", [None, "  ", "ops@example.org"])
+def test_crossref_sends_mailto_only_when_configured(mailto: str | None) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(404, json={})
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    settings = Settings(
+        database_url="postgresql://u:p@localhost/substantiate_test",
+        crossref_mailto=mailto,
+    )
+    _scholarly_registry(settings, http, GitHubProvider(http)).search("tool x json")
+
+    crossref = [r for r in seen if r.url.host == "api.crossref.org"]
+    assert crossref, "Crossref should be queried"
+    sent = crossref[0].url.params.get("mailto")
+    expected = mailto.strip() if mailto and mailto.strip() else None
+    assert sent == expected
+
+
 def test_every_stored_candidate_is_checked_in_the_first_round() -> None:
     # Stored candidates are verified first. A candidate count above the per-claim
     # round cap would leave the lowest-ranked stored passages for a later round.

@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # Optional Semantic Scholar key. Without it the public pool is shared and may
     # refuse calls (429); a refused call is reported as a gap, the others still answer.
     semantic_scholar_api_key: SecretStr | None = None
+    # Contact address for Crossref's polite pool (sent as `mailto`). Without it the
+    # public pool applies: 1 filter/query request a second. Use your own address here.
+    crossref_mailto: str | None = None
     # Add-on keys (docs/api-keys.md). Each one unlocks the sources of one domain.
     # A source whose key is missing is skipped for the run and listed in the trace.
     # Contact strings are identifiers sent in requests, not secrets.
