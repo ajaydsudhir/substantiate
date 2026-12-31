@@ -103,7 +103,9 @@ def test_failure_text_with_a_url_or_key_is_not_in_the_gap() -> None:
 
     run = scout.run(_task(), budget=_budget())
 
-    assert all("secret" not in gap and "abc" not in gap for gap in run.gaps)
+    # The fake raises a URL with a key. Neither can appear in the gap, and a random
+    # claim UUID cannot contain either substring, so the check cannot flake.
+    assert all("https://" not in gap and "key=abc" not in gap for gap in run.gaps)
 
 
 def test_each_route_gets_an_equal_share_of_the_budget() -> None:
