@@ -18,6 +18,7 @@ from substantiate.api.read_port import ReadPort
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.evidence import Evidence
 from substantiate.domain.investigation import InvestigationRecord, TraceEvent
+from substantiate.domain.spans import Span
 from substantiate.ingestion.page_store import PageStore, PageStoreError, image_path_for
 from substantiate.storage.views import EvidenceView, SourceView
 
@@ -41,6 +42,8 @@ class RecordedSource(_Strict):
 class RecordedEvidence(_Strict):
     evidence: Evidence
     source: RecordedSource
+    # Optional: recordings made before spans were recorded load with None.
+    span: Span | None = None
 
 
 class RecordedClaim(_Strict):
@@ -68,6 +71,7 @@ class RecordedInvestigation(_Strict):
                 credibility_tier=source.credibility_tier,
                 credibility_rationale=source.credibility_rationale,
             ),
+            span=item.span,
         )
 
 
@@ -104,6 +108,7 @@ def write_recording(port: ReadPort, investigation_id: UUID) -> RecordedInvestiga
             cited[relationship.evidence_id] = RecordedEvidence(
                 evidence=view.evidence,
                 source=RecordedSource(**source_fields),
+                span=view.span,
             )
     return RecordedInvestigation(
         format_version=FORMAT_VERSION,
