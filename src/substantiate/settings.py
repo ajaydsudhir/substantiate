@@ -46,8 +46,8 @@ class Settings(BaseSettings):
     fmp_api_key: SecretStr | None = None  # finance: fundamentals
     courtlistener_token: SecretStr | None = None  # law: US case law
     govinfo_api_key: SecretStr | None = None  # law: US statutes and regulations
+    bls_registration_key: SecretStr | None = None  # government: BLS v2 (higher limits)
     census_api_key: SecretStr | None = None  # government statistics
-    bls_api_key: SecretStr | None = None  # labour statistics
     noaa_cdo_token: SecretStr | None = None  # environment and climate
     football_data_api_key: SecretStr | None = None  # sports
     openfda_api_key: SecretStr | None = None  # healthcare: higher openFDA limit

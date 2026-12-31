@@ -88,10 +88,11 @@ def get_json(
     params: dict[str, Any],
     *,
     label: str,
+    headers: dict[str, str] | None = None,
 ) -> Any:
     limiter.wait()
     try:
-        response = client.get(url, params=params)
+        response = client.get(url, params=params, headers=headers)
     except httpx.HTTPError as error:
         # Name the failure only: the message would carry the key-bearing URL.
         raise ProviderError(f"{label} request failed: {type(error).__name__}") from None

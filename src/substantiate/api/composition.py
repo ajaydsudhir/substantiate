@@ -84,10 +84,14 @@ from substantiate.retrieval.keyword import Bm25Retriever, IndexedEvidence
 from substantiate.retrieval.providers.alpha_vantage import AlphaVantageProvider
 from substantiate.retrieval.providers.arxiv import ArxivProvider
 from substantiate.retrieval.providers.base import CreditCap, ProviderError
+from substantiate.retrieval.providers.bls import BlsProvider
+from substantiate.retrieval.providers.census import CensusProvider
 from substantiate.retrieval.providers.courtlistener import CourtListenerProvider
+from substantiate.retrieval.providers.crates import CratesProvider
 from substantiate.retrieval.providers.crossref import CrossrefProvider
 from substantiate.retrieval.providers.ecb import EcbProvider
 from substantiate.retrieval.providers.ecfr import EcfrProvider
+from substantiate.retrieval.providers.eric import EricProvider
 from substantiate.retrieval.providers.eurlex import EurLexProvider
 from substantiate.retrieval.providers.eurostat import EurostatProvider
 from substantiate.retrieval.providers.fmp import FmpProvider
@@ -95,15 +99,21 @@ from substantiate.retrieval.providers.fred import FredProvider
 from substantiate.retrieval.providers.github import GitHubProvider
 from substantiate.retrieval.providers.govinfo import GovInfoProvider
 from substantiate.retrieval.providers.medlineplus import MedlinePlusProvider
+from substantiate.retrieval.providers.noaa_cdo import NoaaCdoProvider
+from substantiate.retrieval.providers.npm import NpmProvider
 from substantiate.retrieval.providers.openalex import OpenAlexProvider
 from substantiate.retrieval.providers.openfda import OpenFdaProvider
+from substantiate.retrieval.providers.openstax import OpenStaxProvider
 from substantiate.retrieval.providers.polygon import PolygonProvider
 from substantiate.retrieval.providers.pubmed import PubMedProvider
+from substantiate.retrieval.providers.pypi import PyPIProvider
 from substantiate.retrieval.providers.registry import ProviderEntry, ProviderRegistry
 from substantiate.retrieval.providers.rxnav import RxNavProvider
 from substantiate.retrieval.providers.sec_edgar import SecEdgarProvider
 from substantiate.retrieval.providers.semantic_scholar import SemanticScholarProvider
 from substantiate.retrieval.providers.tavily import TavilyProvider
+from substantiate.retrieval.providers.urban_education import UrbanEducationProvider
+from substantiate.retrieval.providers.usgs import UsgsQuakeProvider
 from substantiate.retrieval.providers.who_gho import WhoGhoProvider
 from substantiate.retrieval.providers.worldbank import WorldBankProvider
 from substantiate.settings import Settings
@@ -236,6 +246,33 @@ def _web_pdf_reader(store: PageStore) -> PdfReader | None:
     return StoredPdfReader(store)
 
 
+def _census_key(settings: Settings) -> str | None:
+    key = settings.census_api_key
+    return (
+        None
+        if key is None or not key.get_secret_value().strip()
+        else key.get_secret_value()
+    )
+
+
+def _noaa_token(settings: Settings) -> str | None:
+    token = settings.noaa_cdo_token
+    return (
+        None
+        if token is None or not token.get_secret_value().strip()
+        else token.get_secret_value()
+    )
+
+
+def _bls_key(settings: Settings) -> str | None:
+    key = settings.bls_registration_key
+    return (
+        None
+        if key is None or not key.get_secret_value().strip()
+        else key.get_secret_value()
+    )
+
+
 def _domain_providers(
     settings: Settings, http: httpx.Client
 ) -> list[tuple[Domain, SearchProvider]]:
@@ -259,7 +296,21 @@ def _domain_providers(
         (Domain.GOVERNMENT, WhoGhoProvider(http)),
         (Domain.LAW, EcfrProvider(http)),
         (Domain.LAW, EurLexProvider(http)),
+        (Domain.CODE, NpmProvider(http)),
+        (Domain.CODE, PyPIProvider(http)),
+        (Domain.CODE, CratesProvider(http)),
+        (Domain.ENVIRONMENT, UsgsQuakeProvider(http)),
+        (Domain.EDUCATION, EricProvider(http)),
+        (Domain.EDUCATION, UrbanEducationProvider(http)),
+        (Domain.EDUCATION, OpenStaxProvider(http)),
+        (Domain.GOVERNMENT, BlsProvider(http, registration_key=_bls_key(settings))),
     ]
+    census_key = _census_key(settings)
+    if census_key:
+        providers.append((Domain.GOVERNMENT, CensusProvider(http, api_key=census_key)))
+    noaa_token = _noaa_token(settings)
+    if noaa_token:
+        providers.append((Domain.ENVIRONMENT, NoaaCdoProvider(http, token=noaa_token)))
     if settings.sec_user_agent.strip():
         sec = SecEdgarProvider(http, user_agent=settings.sec_user_agent)
         providers.append((Domain.FINANCE, sec))

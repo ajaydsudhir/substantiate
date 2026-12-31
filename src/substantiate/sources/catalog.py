@@ -286,6 +286,172 @@ GOVINFO = SourceDescriptor(
     terms_checked=TERMS_CHECKED,
 )
 
+NPM = SourceDescriptor(
+    id="npm",
+    name="npm registry",
+    domain=Domain.CODE,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "Public registry APIs may be used and data replicated; licence information is "
+        "as published by each package. No numeric limit: avoid unreasonable volume. "
+        "Security data not used."
+    ),
+    terms_url="https://docs.npmjs.com/policies/open-source-terms",
+    # No numeric limit published; 1 per second is this project's own cap.
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+PYPI = SourceDescriptor(
+    id="pypi",
+    name="PyPI",
+    domain=Domain.CODE,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "API use allowed; scraping not. The Acceptable Use Policy says PyPI is "
+        "primarily "
+        "for installing and running code, not research: private research use until "
+        "reviewed. Licence in each package's metadata."
+    ),
+    terms_url="https://policies.python.org/pypi.org/Acceptable-Use-Policy/",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+USGS_QUAKES = SourceDescriptor(
+    id="usgs_quakes",
+    name="USGS earthquake catalogue",
+    domain=Domain.ENVIRONMENT,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "US Government work (public domain). Credit the USGS. Multimedia may carry "
+        "publicity rights; event data only here."
+    ),
+    terms_url=(
+        "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+    ),
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+BLS = SourceDescriptor(
+    id="bls",
+    name="US Bureau of Labor Statistics",
+    domain=Domain.GOVERNMENT,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "US Government work. Version 2 needs a free registration key "
+        "(BLS_REGISTRATION_KEY "
+        "optional; without it, version 1 with lower limits). No attribution wording in "
+        "the FAQ: cite BLS."
+    ),
+    terms_url="https://www.bls.gov/developers/api_faqs.htm",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+CENSUS = SourceDescriptor(
+    id="census",
+    name="US Census Bureau (ACS 5-year)",
+    domain=Domain.GOVERNMENT,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEY,
+    credential_env="CENSUS_API_KEY",
+    licence=(
+        "Census Data API usage agreement. Products must state: 'This product uses "
+        "the Census Bureau Data API but is not endorsed or certified by the Census "
+        "Bureau.' "
+        "Key is sent as a query parameter; errors never show it."
+    ),
+    terms_url="https://www.census.gov/data/developers/about/terms-of-service.html",
+    rate_limit_per_second=5,
+    terms_checked=TERMS_CHECKED,
+)
+
+CRATES = SourceDescriptor(
+    id="crates",
+    name="crates.io (Rust packages)",
+    domain=Domain.CODE,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "Index and CDN have no rate limit. API: at most 1 request per second and a "
+        "User-Agent naming the application. Usage policy forbids bulk automated "
+        "activity. Licence is per crate and not in search results."
+    ),
+    terms_url="https://crates.io/policies",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+NOAA_CDO = SourceDescriptor(
+    id="noaa_cdo",
+    name="NOAA NCEI Climate Data Online (GHCND)",
+    domain=Domain.ENVIRONMENT,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEY,
+    credential_env="NOAA_CDO_TOKEN",
+    licence=(
+        "Token required (header). 5 requests per second and 10,000 per day per token. "
+        "Licence NOT VERIFIED: NOAA open-data policy page returned 403 when checked. "
+        "Cite NCEI. Owner to confirm before public use."
+    ),
+    terms_url="https://www.ncei.noaa.gov/cdo-web/webservices",
+    rate_limit_per_second=5,
+    terms_checked=TERMS_CHECKED,
+)
+
+ERIC = SourceDescriptor(
+    id="eric",
+    name="ERIC (Education Resources Information Center)",
+    domain=Domain.EDUCATION,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "No licence stated; full-text works are copyrighted by authors or publishers. "
+        "Bibliographic records only are stored. No API key or rate limit stated; "
+        "this project calls at 1 per second."
+    ),
+    terms_url="https://eric.ed.gov/?copyright",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+URBAN_EDUCATION = SourceDescriptor(
+    id="urban_education",
+    name="Urban Institute Education Data Portal (IPEDS directory)",
+    domain=Domain.EDUCATION,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "ODC-By 1.0. Cite both the portal and the dataset. No key or rate limit "
+        "stated; commercial use not addressed."
+    ),
+    terms_url="https://educationdata.urban.org/documentation/",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+OPENSTAX = SourceDescriptor(
+    id="openstax",
+    name="OpenStax (open textbooks)",
+    domain=Domain.EDUCATION,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "Licence differs by book: CC BY 4.0 or CC BY-NC-SA 4.0 (no commercial use). "
+        "Records cite the book page only, never book text. CMS page API is "
+        "undocumented: use UNVERIFIED and may change."
+    ),
+    terms_url="https://openstax.org/terms-of-use",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
 CATALOG: tuple[SourceDescriptor, ...] = (
     SEC_EDGAR,
     FRED,
@@ -303,4 +469,14 @@ CATALOG: tuple[SourceDescriptor, ...] = (
     ECFR,
     EURLEX,
     GOVINFO,
+    NPM,
+    PYPI,
+    CRATES,
+    USGS_QUAKES,
+    BLS,
+    CENSUS,
+    NOAA_CDO,
+    ERIC,
+    URBAN_EDUCATION,
+    OPENSTAX,
 )

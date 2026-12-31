@@ -18,6 +18,14 @@ KEYLESS = [
     "who_gho",
     "ecfr",
     "eurlex",
+    "npm",
+    "pypi",
+    "crates",
+    "usgs_quakes",
+    "eric",
+    "urban_education",
+    "openstax",
+    "bls",
 ]
 MARKET = ["alpha_vantage", "polygon", "fmp"]
 KEY = SecretStr("fakekey0123456789abcdefghijklmn")  # not a real key; fixtures only
@@ -49,6 +57,14 @@ def test_keyless_statistics_are_always_on() -> None:
     assert domains["who_gho"] is Domain.GOVERNMENT
     assert domains["ecfr"] is Domain.LAW
     assert domains["eurlex"] is Domain.LAW
+    assert domains["npm"] is Domain.CODE
+    assert domains["pypi"] is Domain.CODE
+    assert domains["crates"] is Domain.CODE
+    assert domains["eric"] is Domain.EDUCATION
+    assert domains["urban_education"] is Domain.EDUCATION
+    assert domains["openstax"] is Domain.EDUCATION
+    assert domains["usgs_quakes"] is Domain.ENVIRONMENT
+    assert domains["bls"] is Domain.GOVERNMENT
 
 
 def test_blank_credentials_add_no_keyed_provider() -> None:

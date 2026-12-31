@@ -99,7 +99,7 @@ Medical records (FHIR, HL7, DICOM uploads) do not use a key. They are uploads. S
 | Variable | Unlocks | Get it at | Steps |
 |---|---|---|---|
 | `CENSUS_API_KEY` | US Census data | https://api.census.gov/data/key_signup.html | Request key with email |
-| `BLS_API_KEY` | US labour statistics (higher limit) | https://data.bls.gov/registrationEngine/ | Register, key by email |
+| `BLS_REGISTRATION_KEY` | US labour statistics (higher limit) | https://data.bls.gov/registrationEngine/ | Register, key by email |
 | `NOAA_CDO_TOKEN` | NOAA climate data (Climate Data Online) | https://www.ncdc.noaa.gov/cdo-web/token | Request token by email |
 
 ### Sports

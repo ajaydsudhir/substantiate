@@ -31,7 +31,7 @@ ADD_ONS: Final[dict[str, str]] = {
     "SEMANTIC_SCHOLAR_API_KEY": "scholarly: rate limit",
     "GITHUB_TOKEN": "code: GitHub rate limit",
     "CENSUS_API_KEY": "government: census",
-    "BLS_API_KEY": "government: labour statistics",
+    "BLS_REGISTRATION_KEY": "government: labour statistics",
     "NOAA_CDO_TOKEN": "environment: climate data",
     "FOOTBALL_DATA_API_KEY": "sports",
     "EPO_CONSUMER_KEY": "patents: EPO",

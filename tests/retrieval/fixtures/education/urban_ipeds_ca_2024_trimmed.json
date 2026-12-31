@@ -1,0 +1,46 @@
+{
+ "count": 668,
+ "next": null,
+ "results": [
+  {
+   "year": 2024,
+   "unitid": 243744,
+   "inst_name": "Stanford University",
+   "city": "Stanford",
+   "state_abbr": "CA",
+   "fips": 6
+  },
+  {
+   "year": 2024,
+   "unitid": 108232,
+   "inst_name": "Academy of Art University",
+   "city": "San Francisco",
+   "state_abbr": "CA",
+   "fips": 6
+  },
+  {
+   "year": 2024,
+   "unitid": 108269,
+   "inst_name": "Academy of Chinese Culture and Health Sciences",
+   "city": "Oakland",
+   "state_abbr": "CA",
+   "fips": 6
+  },
+  {
+   "year": 2024,
+   "unitid": 108667,
+   "inst_name": "College of Alameda",
+   "city": "Alameda",
+   "state_abbr": "CA",
+   "fips": 6
+  },
+  {
+   "year": 2024,
+   "unitid": 108807,
+   "inst_name": "Allan Hancock College",
+   "city": "Santa Maria",
+   "state_abbr": "CA",
+   "fips": 6
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+    "meta": {
+        "total_count": 5
+    },
+    "items": [
+        {
+            "id": 121,
+            "meta": {
+                "slug": "biology",
+                "type": "books.Book",
+                "detail_url": "https://openstax.org/apps/cms/api/v2/pages/121/",
+                "html_url": "https://openstax.org/details/books/biology",
+                "first_published_at": "2016-12-16T09:52:20.369252-06:00",
+                "locale": "en"
+            },
+            "title": "Biology"
+        },
+        {
+            "id": 207,
+            "meta": {
+                "slug": "biology-2e",
+                "type": "books.Book",
+                "detail_url": "https://openstax.org/apps/cms/api/v2/pages/207/",
+                "html_url": "https://openstax.org/details/books/biology-2e",
+                "first_published_at": "2018-03-09T15:44:46.846000-06:00",
+                "locale": "en"
+            },
+            "title": "Biology 2e"
+        },
+        {
+            "id": 34,
+            "meta": {
+                "slug": "concepts-biology",
+                "type": "books.Book",
+                "detail_url": "https://openstax.org/apps/cms/api/v2/pages/34/",
+                "html_url": "https://openstax.org/details/books/concepts-biology",
+                "first_published_at": "2016-03-09T09:47:29.653000-06:00",
+                "locale": "en"
+            },
+            "title": "Concepts of Biology"
+        }
+    ]
+}
