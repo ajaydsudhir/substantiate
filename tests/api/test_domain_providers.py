@@ -93,3 +93,15 @@ def test_blank_market_key_adds_no_market_provider() -> None:
     )
 
     assert _names(providers) == KEYLESS
+
+
+def test_courtlistener_token_enables_law_provider_only_when_set() -> None:
+    client = httpx.Client()
+    without = _domain_providers(_settings(), client)
+    blank = _domain_providers(_settings(courtlistener_token=SecretStr("  ")), client)
+    with_token = _domain_providers(_settings(courtlistener_token=KEY), client)
+
+    assert "courtlistener" not in _names(without)
+    assert "courtlistener" not in _names(blank)
+    assert _names(with_token) == [*KEYLESS, "courtlistener"]
+    assert _domains(with_token)["courtlistener"] is Domain.LAW

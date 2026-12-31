@@ -1,0 +1,25 @@
+{
+  "_note": "Constructed from the documented v4 search field names (wiki.free.law v4 search page). NOT a live capture: the endpoint needs a token. Values are the public citation of Brown v. Board of Education, 347 U.S. 483 (1954).",
+  "count": 1,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "caseName": "Brown v. Board of Education",
+      "caseNameFull": "Oliver Brown, et al. v. Board of Education of Topeka, et al.",
+      "citation": ["347 U.S. 483", "74 S. Ct. 686"],
+      "court": "Supreme Court of the United States",
+      "court_id": "scotus",
+      "court_citation_string": "U.S.",
+      "dateFiled": "1954-05-17",
+      "absolute_url": "/opinion/105221/brown-v-board-of-education/",
+      "cluster_id": 105221,
+      "opinions": [
+        {
+          "id": 105222,
+          "snippet": "We come then to the question presented: Does segregation of children in public schools solely on the basis of race, even though the physical facilities and other <mark>tangible</mark> factors may be equal, deprive the children of the minority group of equal educational opportunities?"
+        }
+      ]
+    }
+  ]
+}

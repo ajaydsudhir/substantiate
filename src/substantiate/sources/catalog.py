@@ -217,6 +217,24 @@ WHO_GHO = SourceDescriptor(
     terms_checked=TERMS_CHECKED,
 )
 
+COURTLISTENER = SourceDescriptor(
+    id="courtlistener",
+    name="CourtListener",
+    domain=Domain.LAW,
+    modalities=frozenset({Modality.TEXT}),
+    access=Access.KEY,
+    credential_env="COURTLISTENER_TOKEN",
+    licence=(
+        "US judicial opinions are generally public domain. The token is personal and "
+        "must not be shared. Attribute CourtListener (Free Law Project); do not imply "
+        "endorsement. Private research use only until a public-release review."
+    ),
+    terms_url="https://www.courtlistener.com/terms/",
+    # Default for a token: 5 requests a minute. 5 a minute is 1 every 12 seconds.
+    rate_limit_per_second=0.08,
+    terms_checked=TERMS_CHECKED,
+)
+
 CATALOG: tuple[SourceDescriptor, ...] = (
     SEC_EDGAR,
     FRED,
@@ -230,4 +248,5 @@ CATALOG: tuple[SourceDescriptor, ...] = (
     RXNAV,
     MEDLINEPLUS,
     WHO_GHO,
+    COURTLISTENER,
 )

@@ -84,6 +84,7 @@ from substantiate.retrieval.keyword import Bm25Retriever, IndexedEvidence
 from substantiate.retrieval.providers.alpha_vantage import AlphaVantageProvider
 from substantiate.retrieval.providers.arxiv import ArxivProvider
 from substantiate.retrieval.providers.base import CreditCap, ProviderError
+from substantiate.retrieval.providers.courtlistener import CourtListenerProvider
 from substantiate.retrieval.providers.crossref import CrossrefProvider
 from substantiate.retrieval.providers.ecb import EcbProvider
 from substantiate.retrieval.providers.eurostat import EurostatProvider
@@ -253,6 +254,10 @@ def _domain_providers(
     if settings.sec_user_agent.strip():
         sec = SecEdgarProvider(http, user_agent=settings.sec_user_agent)
         providers.append((Domain.FINANCE, sec))
+    token = settings.courtlistener_token
+    if token is not None and token.get_secret_value().strip():
+        cl = CourtListenerProvider(http, token=token.get_secret_value())
+        providers.append((Domain.LAW, cl))
     if (
         settings.fred_api_key is not None
         and settings.fred_api_key.get_secret_value().strip()
