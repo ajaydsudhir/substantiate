@@ -27,6 +27,12 @@ KEYLESS = [
     "openstax",
     "mlb_stats",
     "bls",
+    "hf_datasets",
+    "zenodo",
+    "gdelt",
+    "wikipedia",
+    "wikidata",
+    "stackexchange",
 ]
 MARKET = ["alpha_vantage", "polygon", "fmp"]
 KEY = SecretStr("fakekey0123456789abcdefghijklmn")  # not a real key; fixtures only
@@ -155,3 +161,21 @@ def test_patent_providers_need_their_credentials() -> None:
     assert "epo_ops" in both
     pv = _names(_domain_providers(_settings(patentsview_api_key=KEY), client))
     assert "patentsview" in pv
+
+
+def test_kaggle_needs_username_and_key() -> None:
+    client = httpx.Client()
+    key_only = _domain_providers(_settings(kaggle_key=KEY), client)
+    both = _domain_providers(_settings(kaggle_key=KEY, kaggle_username="ada"), client)
+    assert "kaggle" not in _names(key_only)
+    assert "kaggle" in _names(both)
+
+
+def test_nominatim_needs_a_contact_identifier() -> None:
+    client = httpx.Client()
+    blank = _domain_providers(_settings(nominatim_contact="  "), client)
+    with_contact = _domain_providers(
+        _settings(nominatim_contact="ops@example.invalid"), client
+    )
+    assert "nominatim" not in _names(blank)
+    assert "nominatim" in _names(with_contact)

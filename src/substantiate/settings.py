@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     zenodo_token: SecretStr | None = None  # research datasets
     brave_api_key: SecretStr | None = None  # second web search provider
     exa_api_key: SecretStr | None = None  # third web search provider
+    stackexchange_api_key: SecretStr | None = None  # Q&A: higher daily quota
+    # Contact for the Nominatim User-Agent (a policy requirement). Never hard-coded.
+    nominatim_contact: str = ""
     # Where page images and figure crops are stored; the API serves them from here.
     page_store_dir: Path = Path("data/pages")
     # Uploaded files, stored once per content hash. Refused above the size cap.

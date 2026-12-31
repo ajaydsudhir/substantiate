@@ -39,6 +39,7 @@ from substantiate.agents.web_ingest import PdfReader, make_web_ingest
 from substantiate.api.app import KeyCheck, create_app
 from substantiate.api.replay import ReplaySettings, ReplayStore
 from substantiate.api.service import RunInvestigation
+from substantiate.api.web_search import select_web_search
 from substantiate.domain.budget import Limits
 from substantiate.domain.enums import Modality, SourceType
 from substantiate.domain.evidence import Evidence
@@ -70,20 +71,17 @@ from substantiate.orchestration.run import (
 from substantiate.orchestration.state import InvestigationState, SourceFacts
 from substantiate.orchestration.work import EvidenceLoader
 from substantiate.retrieval.dense import DenseRetriever, QueryEmbedder
-from substantiate.retrieval.durable import DurableSearch, TextAndImageSearch
 from substantiate.retrieval.filters import Filters
 from substantiate.retrieval.hybrid import HybridConfig, HybridRetriever
 from substantiate.retrieval.interfaces import (
     Hit,
     Reranker,
     SearchProvider,
-    SearchResult,
-    WebImage,
 )
 from substantiate.retrieval.keyword import Bm25Retriever, IndexedEvidence
 from substantiate.retrieval.providers.alpha_vantage import AlphaVantageProvider
 from substantiate.retrieval.providers.arxiv import ArxivProvider
-from substantiate.retrieval.providers.base import CreditCap, ProviderError
+from substantiate.retrieval.providers.base import CreditCap
 from substantiate.retrieval.providers.bls import BlsProvider
 from substantiate.retrieval.providers.census import CensusProvider
 from substantiate.retrieval.providers.courtlistener import CourtListenerProvider
@@ -98,12 +96,16 @@ from substantiate.retrieval.providers.eurostat import EurostatProvider
 from substantiate.retrieval.providers.fmp import FmpProvider
 from substantiate.retrieval.providers.football_data import FootballDataProvider
 from substantiate.retrieval.providers.fred import FredProvider
+from substantiate.retrieval.providers.gdelt import GdeltProvider
 from substantiate.retrieval.providers.github import GitHubProvider
 from substantiate.retrieval.providers.govinfo import GovInfoProvider
+from substantiate.retrieval.providers.hf_datasets import HuggingFaceProvider
+from substantiate.retrieval.providers.kaggle import KaggleProvider
 from substantiate.retrieval.providers.medlineplus import MedlinePlusProvider
 from substantiate.retrieval.providers.mlb_stats import MlbStatsProvider
 from substantiate.retrieval.providers.nba_balldontlie import BalldontlieNbaProvider
 from substantiate.retrieval.providers.noaa_cdo import NoaaCdoProvider
+from substantiate.retrieval.providers.nominatim import NominatimProvider
 from substantiate.retrieval.providers.npm import NpmProvider
 from substantiate.retrieval.providers.openalex import OpenAlexProvider
 from substantiate.retrieval.providers.openfda import OpenFdaProvider
@@ -116,11 +118,14 @@ from substantiate.retrieval.providers.registry import ProviderEntry, ProviderReg
 from substantiate.retrieval.providers.rxnav import RxNavProvider
 from substantiate.retrieval.providers.sec_edgar import SecEdgarProvider
 from substantiate.retrieval.providers.semantic_scholar import SemanticScholarProvider
-from substantiate.retrieval.providers.tavily import TavilyProvider
+from substantiate.retrieval.providers.stackexchange import StackExchangeProvider
 from substantiate.retrieval.providers.urban_education import UrbanEducationProvider
 from substantiate.retrieval.providers.usgs import UsgsQuakeProvider
 from substantiate.retrieval.providers.who_gho import WhoGhoProvider
+from substantiate.retrieval.providers.wikidata import WikidataProvider
+from substantiate.retrieval.providers.wikipedia import WikipediaProvider
 from substantiate.retrieval.providers.worldbank import WorldBankProvider
+from substantiate.retrieval.providers.zenodo import ZenodoProvider
 from substantiate.settings import Settings
 from substantiate.sources.descriptor import Domain
 from substantiate.sources.registry import configured_variables
@@ -161,18 +166,6 @@ log = structlog.get_logger()
 
 if TYPE_CHECKING:
     from substantiate.ingestion.embedding import SentenceTransformerEmbedder
-
-
-class _MissingSearchKey:
-    """Stands in for Tavily when no key is set. Each search reports that as a gap."""
-
-    name = "tavily"
-
-    def search(self, query: str) -> list[SearchResult]:
-        raise ProviderError("TAVILY_API_KEY is not set")
-
-    def search_images(self, query: str) -> list[WebImage]:
-        raise ProviderError("TAVILY_API_KEY is not set")
 
 
 def _scholarly_registry(
@@ -318,6 +311,21 @@ def _domain_providers(
         (Domain.EDUCATION, OpenStaxProvider(http)),
         (Domain.SPORTS, MlbStatsProvider(http)),
         (Domain.GOVERNMENT, BlsProvider(http, registration_key=_bls_key(settings))),
+        (
+            Domain.DATASETS,
+            HuggingFaceProvider(http, token=_secret(settings.hf_token)),
+        ),
+        (
+            Domain.DATASETS,
+            ZenodoProvider(http, token=_secret(settings.zenodo_token)),
+        ),
+        (Domain.NEWS, GdeltProvider(http)),
+        (Domain.WEB, WikipediaProvider(http)),
+        (Domain.WEB, WikidataProvider(http)),
+        (
+            Domain.CODE,
+            StackExchangeProvider(http, key=_secret(settings.stackexchange_api_key)),
+        ),
     ]
     census_key = _census_key(settings)
     if census_key:
@@ -376,6 +384,15 @@ def _domain_providers(
         if secret is not None and secret.get_secret_value().strip():
             provider = make(http, api_key=secret.get_secret_value())
             providers.append((Domain.FINANCE, provider))
+    kaggle_key = _secret(settings.kaggle_key)
+    if kaggle_key and settings.kaggle_username.strip():
+        kaggle = KaggleProvider(
+            http, username=settings.kaggle_username.strip(), key=kaggle_key
+        )
+        providers.append((Domain.DATASETS, kaggle))
+    if settings.nominatim_contact.strip():
+        geocoder = NominatimProvider(http, contact=settings.nominatim_contact)
+        providers.append((Domain.WEB, geocoder))
     return providers
 
 
@@ -401,17 +418,14 @@ def _workers(
     # A key in the request (for that run only) takes precedence over .env.
     if tavily_key is None and settings.tavily_api_key is not None:
         tavily_key = settings.tavily_api_key.get_secret_value()
-    if tavily_key is not None:
-        search: TextAndImageSearch = TavilyProvider(
-            http,
-            api_key=tavily_key,
-            cap=CreditCap(settings.tavily_credit_cap),
-        )
-        if search_cache is not None:
-            # A re-run reads finished searches from here: no second credit (7.4).
-            search = DurableSearch(search, search_cache)
-    else:
-        search = _MissingSearchKey()
+    search = select_web_search(
+        http,
+        tavily_key=tavily_key,
+        brave_key=_secret(settings.brave_api_key),
+        exa_key=_secret(settings.exa_api_key),
+        credit_cap=settings.tavily_credit_cap,
+        search_cache=search_cache,
+    )
     github = GitHubProvider(
         http,
         token=(

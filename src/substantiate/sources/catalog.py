@@ -535,6 +535,129 @@ PATENTSVIEW = SourceDescriptor(
     terms_checked=TERMS_CHECKED,
 )
 
+HF_DATASETS = SourceDescriptor(
+    id="hf_datasets",
+    name="Hugging Face datasets (cards and sample rows)",
+    domain=Domain.DATASETS,
+    modalities=frozenset({Modality.TEXT, Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    boost_env="HF_TOKEN",
+    licence=(
+        "Per dataset: the licence tag on each card is shown in the record. Platform "
+        "terms NOT VERIFIED. Owner to confirm."
+    ),
+    terms_url="https://huggingface.co/terms-of-service",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+ZENODO = SourceDescriptor(
+    id="zenodo",
+    name="Zenodo research records",
+    domain=Domain.DATASETS,
+    modalities=frozenset({Modality.TEXT}),
+    access=Access.KEYLESS,
+    boost_env="ZENODO_TOKEN",
+    licence=(
+        "Zenodo policy: metadata freely reusable under CC0 unless specified otherwise; "
+        "each record's own licence applies. API limits NOT VERIFIED. Owner to confirm."
+    ),
+    terms_url="https://about.zenodo.org/policies/",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+KAGGLE = SourceDescriptor(
+    id="kaggle",
+    name="Kaggle datasets (listings)",
+    domain=Domain.DATASETS,
+    modalities=frozenset({Modality.TEXT}),
+    access=Access.KEY,
+    credential_env="KAGGLE_KEY",
+    licence=(
+        "Per dataset licence name is shown in the record. Kaggle terms NOT VERIFIED; "
+        "endpoint not live-tested. Owner to confirm."
+    ),
+    terms_url="https://www.kaggle.com/terms",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+GDELT = SourceDescriptor(
+    id="gdelt",
+    name="GDELT DOC API (news articles, 7 days)",
+    domain=Domain.NEWS,
+    modalities=frozenset({Modality.TEXT}),
+    access=Access.KEYLESS,
+    licence=(
+        "GDELT Project: free use and redistribution with citation and a link to "
+        "gdeltproject.org (about page). DOC API terms NOT VERIFIED. Owner to confirm."
+    ),
+    terms_url="https://www.gdeltproject.org/about.html",
+    rate_limit_per_second=0.2,
+    terms_checked=TERMS_CHECKED,
+)
+
+WIKIPEDIA = SourceDescriptor(
+    id="wikipedia",
+    name="Wikipedia (English article search)",
+    domain=Domain.WEB,
+    modalities=frozenset({Modality.TEXT}),
+    access=Access.KEYLESS,
+    licence=(
+        "Article text CC BY-SA 4.0 with attribution. Wikimedia terms of use NOT "
+        "VERIFIED. Owner to confirm."
+    ),
+    terms_url="https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+WIKIDATA = SourceDescriptor(
+    id="wikidata",
+    name="Wikidata (entity search)",
+    domain=Domain.WEB,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence="Data CC0 1.0 (Wikidata). Not verified on the page here. Owner to confirm.",
+    terms_url="https://www.wikidata.org/wiki/Wikidata:Licensing",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+STACK_EXCHANGE = SourceDescriptor(
+    id="stackexchange",
+    name="Stack Exchange API (Stack Overflow questions)",
+    domain=Domain.CODE,
+    modalities=frozenset({Modality.TEXT}),
+    access=Access.KEYLESS,
+    boost_env="STACKEXCHANGE_API_KEY",
+    licence=(
+        "Content CC BY-SA with attribution; 2024 dump-licence change and API terms NOT "
+        "VERIFIED (pages unreadable). Owner to confirm."
+    ),
+    terms_url="https://stackoverflow.com/legal/api-terms-of-use",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+NOMINATIM = SourceDescriptor(
+    id="nominatim",
+    name="Nominatim geocoding (OpenStreetMap)",
+    domain=Domain.WEB,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.IDENTIFIER,
+    credential_env="NOMINATIM_CONTACT",
+    licence=(
+        "OSM data © OpenStreetMap contributors, ODbL. Usage policy: 1 request per "
+        "second, cache results, identifying User-Agent. Licence to be verified. "
+        "Owner to confirm."
+    ),
+    terms_url="https://operations.osmfoundation.org/policies/nominatim/",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
 CATALOG: tuple[SourceDescriptor, ...] = (
     SEC_EDGAR,
     FRED,
@@ -567,4 +690,12 @@ CATALOG: tuple[SourceDescriptor, ...] = (
     BALLDONTLIE,
     EPO_OPS,
     PATENTSVIEW,
+    HF_DATASETS,
+    ZENODO,
+    KAGGLE,
+    GDELT,
+    WIKIPEDIA,
+    WIKIDATA,
+    STACK_EXCHANGE,
+    NOMINATIM,
 )

@@ -44,6 +44,8 @@ ADD_ONS: Final[dict[str, str]] = {
     "ZENODO_TOKEN": "datasets: Zenodo",
     "BRAVE_API_KEY": "web: second search provider",
     "EXA_API_KEY": "web: third search provider",
+    "STACKEXCHANGE_API_KEY": "code: Stack Overflow quota",
+    "NOMINATIM_CONTACT": "web: geocoding contact (policy)",
 }
 
 
