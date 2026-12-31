@@ -77,7 +77,8 @@ def _message_elements(message: EmailMessage, base: int) -> list[Element]:
     body = message.get_body(preferencelist=("plain", "html"))
     if body is None:
         return elements
-    content = body.get_content()
+    # Mail uses CRLF; evidence text uses LF, as every other parser does.
+    content = body.get_content().replace("\r\n", "\n")
     if not content.strip():
         return elements
     if body.get_content_type() == "text/html":
