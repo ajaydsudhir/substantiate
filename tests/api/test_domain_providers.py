@@ -8,7 +8,7 @@ from substantiate.retrieval.interfaces import SearchProvider
 from substantiate.settings import Settings
 from substantiate.sources.descriptor import Domain
 
-KEYLESS = ["world_bank", "ecb", "eurostat"]
+KEYLESS = ["world_bank", "ecb", "eurostat", "openfda"]
 MARKET = ["alpha_vantage", "polygon", "fmp"]
 KEY = SecretStr("fakekey0123456789abcdefghijklmn")  # not a real key; fixtures only
 
@@ -33,6 +33,7 @@ def test_keyless_statistics_are_always_on() -> None:
     assert domains["world_bank"] is Domain.GOVERNMENT
     assert domains["ecb"] is Domain.FINANCE
     assert domains["eurostat"] is Domain.GOVERNMENT
+    assert domains["openfda"] is Domain.HEALTHCARE
 
 
 def test_blank_credentials_add_no_keyed_provider() -> None:

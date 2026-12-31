@@ -149,6 +149,23 @@ EUROSTAT = SourceDescriptor(
     terms_checked=TERMS_CHECKED,
 )
 
+OPENFDA = SourceDescriptor(
+    id="openfda",
+    name="openFDA",
+    domain=Domain.HEALTHCARE,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "General openFDA data is CC0; attribution optional. Some data is not public "
+        "domain (GMDN device content, not used here). Adverse-event counts are "
+        "spontaneous reports."
+    ),
+    terms_url="https://open.fda.gov/terms/",
+    # Without a key openFDA allows 240 requests a minute; 4 a second stays under it.
+    rate_limit_per_second=4,
+    terms_checked=TERMS_CHECKED,
+)
+
 CATALOG: tuple[SourceDescriptor, ...] = (
     SEC_EDGAR,
     FRED,
@@ -158,4 +175,5 @@ CATALOG: tuple[SourceDescriptor, ...] = (
     WORLD_BANK,
     ECB_RATES,
     EUROSTAT,
+    OPENFDA,
 )

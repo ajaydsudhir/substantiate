@@ -91,6 +91,7 @@ from substantiate.retrieval.providers.fmp import FmpProvider
 from substantiate.retrieval.providers.fred import FredProvider
 from substantiate.retrieval.providers.github import GitHubProvider
 from substantiate.retrieval.providers.openalex import OpenAlexProvider
+from substantiate.retrieval.providers.openfda import OpenFdaProvider
 from substantiate.retrieval.providers.polygon import PolygonProvider
 from substantiate.retrieval.providers.pubmed import PubMedProvider
 from substantiate.retrieval.providers.registry import ProviderEntry, ProviderRegistry
@@ -231,10 +232,17 @@ def _domain_providers(
 
     Keyless official statistics are always on: they need no credential.
     """
+    fda_key = settings.openfda_api_key
     providers: list[tuple[Domain, SearchProvider]] = [
         (Domain.GOVERNMENT, WorldBankProvider(http)),
         (Domain.FINANCE, EcbProvider(http)),
         (Domain.GOVERNMENT, EurostatProvider(http)),
+        (
+            Domain.HEALTHCARE,
+            OpenFdaProvider(
+                http, api_key=None if fda_key is None else fda_key.get_secret_value()
+            ),
+        ),
     ]
     if settings.sec_user_agent.strip():
         sec = SecEdgarProvider(http, user_agent=settings.sec_user_agent)
