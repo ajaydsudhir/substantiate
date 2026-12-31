@@ -7,7 +7,7 @@ import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { CopyCitation } from "../../components/ai/CopyCitation";
-import { PageImage } from "./PageImage";
+import { EvidenceViewer } from "./viewers";
 
 /**
  * One stored passage with its source. Tier and type describe the source only; the view never
@@ -62,10 +62,7 @@ export function EvidenceView({
         {MODALITY_LABEL[evidence.modality] ?? "Other"}
         {location ? ` · ${location}` : ""} · Extracted by {evidence.extraction_method}
       </p>
-      <blockquote className="border-l-2 border-border-strong pl-3 text-ui text-fg whitespace-pre-wrap">
-        {evidence.content}
-      </blockquote>
-      <PageImage evidence={evidence} />
+      <EvidenceViewer evidence={evidence} />
       <div className="flex flex-wrap items-center gap-3">
         {href ? (
           <a

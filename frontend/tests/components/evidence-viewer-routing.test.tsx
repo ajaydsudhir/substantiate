@@ -1,0 +1,65 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { EvidenceOut } from "../../src/api/types";
+import { EvidenceViewer, viewerKind } from "../../src/features/panel/viewers";
+
+function evidence(modality: string): EvidenceOut {
+  return {
+    id: "e1",
+    content: "Revenue rose 12 percent in 2024.",
+    modality,
+    extraction_method: "test",
+    location: { page: 3, section: "Results" },
+    bbox: null,
+    source: {
+      id: "s1",
+      origin: "https://example.com/report",
+      publisher: "Example Report",
+      source_type: "official_report",
+      credibility_tier: "primary",
+      credibility_rationale: null,
+      published_on: null,
+    },
+    image: null,
+  };
+}
+
+describe("viewerKind", () => {
+  it.each([
+    ["text", "passage"],
+    ["email", "passage"],
+    ["figure", "page"],
+    ["chart", "page"],
+    ["diagram", "page"],
+    ["image", "page"],
+    ["table", "table"],
+    ["spreadsheet_range", "table"],
+    ["code", "code"],
+    ["structured_record", "record"],
+    ["filing_fact", "record"],
+    ["health_record", "record"],
+    ["transcript", "transcript"],
+  ])("sends %s to the %s viewer", (modality, kind) => {
+    expect(viewerKind(modality)).toBe(kind);
+  });
+
+  it("falls back to the passage viewer for an unknown modality", () => {
+    expect(viewerKind("hologram")).toBe("passage");
+  });
+});
+
+describe("EvidenceViewer", () => {
+  it("shows the stored passage text for a kind without its own renderer yet", () => {
+    render(<EvidenceViewer evidence={evidence("table")} />);
+
+    expect(screen.getByText("Revenue rose 12 percent in 2024.")).toBeInTheDocument();
+  });
+
+  it("shows the passage text as text, not as markup", () => {
+    const markup = { ...evidence("text"), content: "<b>bold</b> claim" };
+    const { container } = render(<EvidenceViewer evidence={markup} />);
+
+    expect(screen.getByText("<b>bold</b> claim")).toBeInTheDocument();
+    expect(container.querySelector("b")).toBeNull();
+  });
+});
