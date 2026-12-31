@@ -5,7 +5,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from substantiate.domain.budget import Usage
-from substantiate.llm.durable import DurableCompleter
+from substantiate.llm.durable import LOST_CALL_USAGE, DurableCompleter
 from substantiate.llm.types import RawCompletion
 
 
@@ -73,4 +73,54 @@ def test_failed_call_is_not_cached() -> None:
     completer = DurableCompleter(inner=Failing(), store=store)
     with contextlib.suppress(RuntimeError):
         _call(completer)
-    assert store.data == {}
+    assert all("text" not in payload for payload in store.data.values())
+
+
+class Killed(BaseException):
+    """Stands in for SIGKILL: not an Exception, so no handler can swallow it."""
+
+
+class KilledMidCall:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def complete(self, **_: Any) -> RawCompletion:
+        self.calls += 1
+        raise Killed
+
+
+def test_kill_during_paid_call_leaves_pending_marker_and_no_reply() -> None:
+    store = DictStore()
+    completer = DurableCompleter(inner=KilledMidCall(), store=store)
+    with contextlib.suppress(Killed):
+        completer.complete(model="m", prompt="p", schema=Ping, max_output_tokens=8)
+    assert len(store.data) == 1
+    assert all("text" not in payload for payload in store.data.values())
+
+
+def test_resume_after_kill_charges_lost_call_then_reruns_it() -> None:
+    store = DictStore()
+    with contextlib.suppress(Killed):
+        DurableCompleter(inner=KilledMidCall(), store=store).complete(
+            model="m", prompt="p", schema=Ping, max_output_tokens=8
+        )
+    inner = CountingCompleter()
+    raw = DurableCompleter(inner=inner, store=store).complete(
+        model="m", prompt="p", schema=Ping, max_output_tokens=8
+    )
+    assert inner.calls == 1
+    assert raw.usage.cost_usd == Decimal("0.02") + LOST_CALL_USAGE.cost_usd
+    assert raw.usage.calls == 1 + LOST_CALL_USAGE.calls
+
+
+def test_cached_reply_ignores_pending_marker() -> None:
+    store = DictStore()
+    inner = CountingCompleter()
+    DurableCompleter(inner=inner, store=store).complete(
+        model="m", prompt="p", schema=Ping, max_output_tokens=8
+    )
+    raw = DurableCompleter(inner=inner, store=store).complete(
+        model="m", prompt="p", schema=Ping, max_output_tokens=8
+    )
+    assert inner.calls == 1
+    assert raw.usage.cost_usd == Decimal("0.02")
