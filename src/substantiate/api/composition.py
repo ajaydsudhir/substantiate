@@ -90,14 +90,17 @@ from substantiate.retrieval.providers.eurostat import EurostatProvider
 from substantiate.retrieval.providers.fmp import FmpProvider
 from substantiate.retrieval.providers.fred import FredProvider
 from substantiate.retrieval.providers.github import GitHubProvider
+from substantiate.retrieval.providers.medlineplus import MedlinePlusProvider
 from substantiate.retrieval.providers.openalex import OpenAlexProvider
 from substantiate.retrieval.providers.openfda import OpenFdaProvider
 from substantiate.retrieval.providers.polygon import PolygonProvider
 from substantiate.retrieval.providers.pubmed import PubMedProvider
 from substantiate.retrieval.providers.registry import ProviderEntry, ProviderRegistry
+from substantiate.retrieval.providers.rxnav import RxNavProvider
 from substantiate.retrieval.providers.sec_edgar import SecEdgarProvider
 from substantiate.retrieval.providers.semantic_scholar import SemanticScholarProvider
 from substantiate.retrieval.providers.tavily import TavilyProvider
+from substantiate.retrieval.providers.who_gho import WhoGhoProvider
 from substantiate.retrieval.providers.worldbank import WorldBankProvider
 from substantiate.settings import Settings
 from substantiate.sources.descriptor import Domain
@@ -243,6 +246,9 @@ def _domain_providers(
                 http, api_key=None if fda_key is None else fda_key.get_secret_value()
             ),
         ),
+        (Domain.HEALTHCARE, RxNavProvider(http)),
+        (Domain.HEALTHCARE, MedlinePlusProvider(http)),
+        (Domain.GOVERNMENT, WhoGhoProvider(http)),
     ]
     if settings.sec_user_agent.strip():
         sec = SecEdgarProvider(http, user_agent=settings.sec_user_agent)

@@ -166,6 +166,57 @@ OPENFDA = SourceDescriptor(
     terms_checked=TERMS_CHECKED,
 )
 
+RXNAV = SourceDescriptor(
+    id="rxnav",
+    name="RxNav (RxNorm)",
+    domain=Domain.HEALTHCARE,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "No licence needed for the RxNorm API; free of charge; credit statement; NLM "
+        "name and logo not used to endorse products. Full RxNorm downloads need a UMLS "
+        "licence and are not used."
+    ),
+    terms_url="https://lhncbc.nlm.nih.gov/RxNav/TermsofService.html",
+    # NLM answers HTTP 403 above 20 requests a second; 10 a second stays under it.
+    rate_limit_per_second=10,
+    terms_checked=TERMS_CHECKED,
+)
+
+MEDLINEPLUS = SourceDescriptor(
+    id="medlineplus",
+    name="MedlinePlus",
+    domain=Domain.HEALTHCARE,
+    modalities=frozenset({Modality.TEXT}),
+    access=Access.KEYLESS,
+    licence=(
+        "Free; no registration or licence. Attribution: information from "
+        "MedlinePlus.gov. No logo or endorsement. Some images may not be "
+        "redistributed (images not used)."
+    ),
+    terms_url="https://medlineplus.gov/connect/service.html",
+    rate_limit_per_second=2,
+    terms_checked=TERMS_CHECKED,
+)
+
+WHO_GHO = SourceDescriptor(
+    id="who_gho",
+    name="WHO Global Health Observatory",
+    domain=Domain.GOVERNMENT,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "Royalty-free use and distribution subject to the attribution in the data "
+        "metadata. No use of WHO's name or emblem without written approval. The OData "
+        "API is reported as deprecated; check before release."
+    ),
+    terms_url=(
+        "https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions"
+    ),
+    rate_limit_per_second=2,
+    terms_checked=TERMS_CHECKED,
+)
+
 CATALOG: tuple[SourceDescriptor, ...] = (
     SEC_EDGAR,
     FRED,
@@ -176,4 +227,7 @@ CATALOG: tuple[SourceDescriptor, ...] = (
     ECB_RATES,
     EUROSTAT,
     OPENFDA,
+    RXNAV,
+    MEDLINEPLUS,
+    WHO_GHO,
 )
