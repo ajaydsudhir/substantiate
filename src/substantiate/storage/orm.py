@@ -11,6 +11,7 @@ from uuid import UUID
 
 from pgvector.sqlalchemy import VECTOR
 from sqlalchemy import (
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -244,6 +245,36 @@ class TraceEventRow(Base):
     stage: Mapped[str] = mapped_column(Text)
     decision: Mapped[dict[str, Any]] = mapped_column(JSONB)
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), default=Decimal(0))
+
+
+class JobRow(Base):
+    """One queued investigation run (ADR 0024). Holds identifiers and state only: no
+    query, upload content or keys. Deleted with its investigation, so purge at close
+    removes it too."""
+
+    __tablename__ = "jobs"
+    __table_args__ = (
+        CheckConstraint(
+            "state IN ('queued', 'running', 'done', 'failed')", name="state_known"
+        ),
+        Index("ix_jobs_state_created", "state", "created_at"),
+        {"schema": SESSION},
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    investigation_id: Mapped[UUID] = mapped_column(
+        ForeignKey(f"{SESSION}.investigations.id", ondelete="CASCADE"),
+        unique=True,
+    )
+    state: Mapped[str] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    lease_owner: Mapped[str | None] = mapped_column(Text)
+    # Fencing token: every write by a worker must present the token it was given.
+    lease_token: Mapped[UUID | None]
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class SessionUploadRow(Base):
