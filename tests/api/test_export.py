@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
+from sqlalchemy.orm import Session
 
 from substantiate.api.app import create_app
 
@@ -84,3 +85,45 @@ def test_unknown_investigation_is_404(client: TestClient) -> None:
         ).status_code
         == 404
     )
+
+
+def test_markdown_export_lists_skipped_sources(
+    client: TestClient, seeded: dict[str, UUID], migrated_engine: Engine
+) -> None:
+    """A source the run did not search (no key) appears in both formats (ADR 0029)."""
+    from decimal import Decimal
+
+    from substantiate.domain.investigation import Stage, TraceEvent
+    from substantiate.storage.session_repository import SessionRepository
+
+    skipped = TraceEvent(
+        id=uuid4(),
+        investigation_id=seeded["investigation"],
+        sequence=2,
+        stage=Stage.RETRIEVE,
+        decision={
+            "outcome": "not searched",
+            "source": "github",
+            "reason": "no key",
+            "variable": "GITHUB_TOKEN",
+        },
+        cost_usd=Decimal("0"),
+    )
+    with Session(migrated_engine) as db:
+        SessionRepository(db).add_trace_event(skipped)
+        db.commit()
+
+    markdown = client.get(
+        f"/v1/investigations/{seeded['investigation']}/export?format=markdown",
+        headers=_owner(seeded),
+    ).text
+    body = client.get(
+        f"/v1/investigations/{seeded['investigation']}/export?format=json",
+        headers=_owner(seeded),
+    ).json()
+
+    assert "## Skipped sources" in markdown
+    assert "- github: not searched (no key; set GITHUB_TOKEN)" in markdown
+    assert body["skipped_sources"] == [
+        {"source": "github", "reason": "no key", "variable": "GITHUB_TOKEN"}
+    ]
