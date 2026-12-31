@@ -37,6 +37,7 @@ from substantiate.api.tracing import RequestIdMiddleware
 from substantiate.api.uploads import router as uploads_router
 from substantiate.ingestion.embedding import Embedder
 from substantiate.ingestion.page_store import PageStore
+from substantiate.ingestion.parsers.registry import ParserRegistry
 from substantiate.logging_setup import configure_logging
 from substantiate.storage.rate_limits import PostgresRateLimiter
 
@@ -110,6 +111,7 @@ def create_app(
     upload_dir: Path | None = None,
     upload_key: bytes | None = None,
     upload_embedder: Embedder | None = None,
+    upload_parsers: ParserRegistry | None = None,
     max_upload_bytes: int = 25 * 1024 * 1024,
 ) -> FastAPI:
     """Without an engine, routes that need the database answer 503. `store` defaults to
@@ -154,6 +156,8 @@ def create_app(
     app.state.upload_key = upload_key
     # Parses an uploaded PDF into passages. None: uploads are stored, not parsed.
     app.state.upload_embedder = upload_embedder
+    # Kinds with no parser here are stored, not parsed (the user guide says so).
+    app.state.upload_parsers = upload_parsers
     app.state.rate_limiter = (
         _limiter(engine, rate_limit_per_minute)
         if rate_limit_per_minute is not None

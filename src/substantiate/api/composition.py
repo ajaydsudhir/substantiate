@@ -47,6 +47,7 @@ from substantiate.ingestion.addresses import public_only
 from substantiate.ingestion.blob_cipher import load_key
 from substantiate.ingestion.fetcher import Fetcher
 from substantiate.ingestion.page_store import PageStore, PageStoreError
+from substantiate.ingestion.parsers.catalog import upload_registry
 from substantiate.llm.client import StructuredClient
 from substantiate.llm.durable import CallStore, DurableCompleter
 from substantiate.llm.keys import (
@@ -859,6 +860,7 @@ def production_app() -> FastAPI:
         upload_dir=settings.upload_dir,
         upload_key=upload_key,
         upload_embedder=_embedder(settings.embedding_device),
+        upload_parsers=upload_registry(health_records=settings.health_records_enabled),
         max_upload_bytes=settings.max_upload_bytes,
         page_store=PageStore(settings.page_store_dir),
         api_keys=keys,

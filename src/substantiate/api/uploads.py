@@ -40,6 +40,8 @@ from substantiate.ingestion.embedding import Embedder
 from substantiate.ingestion.page_store import PageStore
 from substantiate.ingestion.parsers.base import ParseError
 from substantiate.ingestion.parsers.pdf_document import ingest_pdf
+from substantiate.ingestion.parsers.registry import NoParser, ParserRegistry
+from substantiate.ingestion.pipeline import ingest_elements
 from substantiate.ingestion.sniff import UnsupportedUpload, check_upload
 from substantiate.storage.orm import SessionUploadRow
 from substantiate.storage.session_repository import SessionRepository
@@ -111,20 +113,23 @@ async def upload(
             raise HTTPException(status_code=409, detail="session is closed") from error
         raise HTTPException(status_code=404, detail="session not found") from error
     embedder = request.app.state.upload_embedder
-    if kind == "pdf" and embedder is not None:
+    if embedder is not None:
         try:
             await asyncio.to_thread(
-                ingest_upload_pdf,
+                _ingest_by_kind,
                 engine,
                 request.app.state.page_store,
+                request.app.state.upload_parsers,
                 embedder,
                 session_id=session_id,
                 digest=digest,
                 data=data,
+                filename=filename,
+                kind=kind,
             )
         except ParseError as error:
             raise HTTPException(
-                status_code=422, detail="this PDF could not be read"
+                status_code=422, detail="this file could not be read"
             ) from error
     return UploadOut(
         sha256=digest,
@@ -189,6 +194,50 @@ def release_session_uploads(engine: Engine, root: Path, session_id: UUID) -> int
 
 
 _SESSION_UPLOAD_LOCK = text("SELECT pg_advisory_xact_lock(hashtext(:key))")
+
+
+def _ingest_by_kind(
+    engine: Engine,
+    store: PageStore,
+    parsers: ParserRegistry | None,
+    embedder: Embedder,
+    *,
+    session_id: UUID,
+    digest: str,
+    data: bytes,
+    filename: str,
+    kind: str,
+) -> bool:
+    """Parse the upload into the session. Returns False when no parser handles it."""
+    if kind == "pdf":
+        ingest_upload_pdf(
+            engine, store, embedder, session_id=session_id, digest=digest, data=data
+        )
+        return True
+    if parsers is None:
+        return False
+    try:
+        elements = parsers.parse(kind, data, filename)
+    except NoParser:
+        return False
+    source = Source(
+        id=uuid.uuid5(uuid.NAMESPACE_URL, f"substantiate-upload:{session_id}:{digest}"),
+        source_type=SourceType.OTHER,
+        origin=f"upload:{digest}",
+        snapshot_sha256=digest,
+    )
+    with Session(engine) as db:
+        db.execute(_SESSION_UPLOAD_LOCK, {"key": f"{session_id}:{digest}"})
+        ingest_elements(
+            db,
+            source=source,
+            elements=elements,
+            extraction_method=f"upload-{kind}",
+            embedder=embedder,
+            session_id=session_id,
+        )
+        db.commit()
+    return True
 
 
 def ingest_upload_pdf(
