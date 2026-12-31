@@ -16,17 +16,18 @@ import threading
 from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import structlog
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from substantiate.api.composition import build_run_investigation, run_cap_usd
-from substantiate.api.service import RunInvestigation, store_result
+from substantiate.api.service import RunInvestigation, cancel_run, store_result
+from substantiate.domain.budget import Usage
 from substantiate.llm.keys import MissingKeyError
 from substantiate.logging_setup import bind_log_ids, configure_logging
-from substantiate.orchestration.run import InvestigationResult, PausedRun
+from substantiate.orchestration.run import CancelledRun, InvestigationResult, PausedRun
 from substantiate.settings import Settings
 from substantiate.storage import jobs
 from substantiate.storage.engine import make_engine
@@ -102,6 +103,7 @@ def _settle(
     clock: Clock,
     *,
     result: InvestigationResult | None = None,
+    cancelled: CancelledRun | None = None,
     error: str | None = None,
     reserved_usd: Decimal,
 ) -> bool:
@@ -116,6 +118,8 @@ def _settle(
         repo = SessionRepository(db)
         if result is not None:
             store_result(repo, lease.investigation_id, result)
+        elif cancelled is not None:
+            cancel_run(repo, lease.investigation_id, cancelled)
         else:
             repo.fail(
                 lease.investigation_id,
@@ -124,6 +128,11 @@ def _settle(
             )
         db.commit()
     return True
+
+
+def _cancel_requested(engine: Engine, investigation_id: UUID) -> bool:
+    with Session(engine) as db:
+        return SessionRepository(db).cancel_requested(investigation_id)
 
 
 def process_next(
@@ -154,6 +163,17 @@ def process_next(
         )
         return True
 
+    if _cancel_requested(engine, lease.investigation_id):
+        # Stopped before any node ran, so no spend to keep.
+        _settle(
+            engine,
+            lease,
+            clock,
+            cancelled=CancelledRun(spent=Usage()),
+            reserved_usd=reserved,
+        )
+        return True
+
     heartbeat = _Heartbeat(
         engine,
         lease,
@@ -175,12 +195,15 @@ def process_next(
             investigation.query,
             on_stage,
             lease.source,
+            cancelled=lambda: _cancel_requested(engine, lease.investigation_id),
         )
     except Exception as error:
         log.warning("investigation failed", reason=_reason(error))
         _settle(engine, lease, clock, error=_reason(error), reserved_usd=reserved)
     else:
-        if isinstance(outcome, PausedRun):
+        if isinstance(outcome, CancelledRun):
+            _settle(engine, lease, clock, cancelled=outcome, reserved_usd=reserved)
+        elif isinstance(outcome, PausedRun):
             # Queue mode takes no review options, so a pause is a fault.
             log.warning("unexpected review pause in queued run")
             _settle(
@@ -222,7 +245,8 @@ def main() -> None:
             "RUN_MODE must be 'queue' to start a worker (see .env.example)"
         )
     engine = make_engine(settings.database_url)
-    run = build_run_investigation(settings, engine)
+    # Durable: every node is checkpointed, so a job resumes after a worker restart.
+    run = build_run_investigation(settings, engine, durable=True)
     stop = threading.Event()
     # SIGTERM (a container stop) finishes the current job, then exits.
     signal.signal(signal.SIGTERM, lambda *_: stop.set())

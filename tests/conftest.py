@@ -1,5 +1,5 @@
 import os
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -215,6 +215,7 @@ def _runner(
         review: bool = False,
         review_before_answer: bool = False,
         resume: InvestigationState | None = None,
+        cancelled: Callable[[], bool] | None = None,
     ) -> RunOutcome:
         replies = ConflictReplies if conflict else SchemaReplies
         client = StructuredClient(
@@ -250,7 +251,11 @@ def _runner(
         )
         if resume is not None:
             return advance_investigation(
-                resume, iteration_limit=3, graph=graph, on_stage=on_stage
+                resume,
+                iteration_limit=3,
+                graph=graph,
+                on_stage=on_stage,
+                cancelled=cancelled,
             )
         return start_investigation(
             query,
@@ -260,6 +265,7 @@ def _runner(
             iteration_limit=3,
             graph=graph,
             on_stage=on_stage,
+            cancelled=cancelled,
             review=review,
             review_before_answer=review_before_answer,
         )

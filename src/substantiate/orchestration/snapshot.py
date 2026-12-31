@@ -34,6 +34,7 @@ from substantiate.domain.enums import (
 from substantiate.domain.investigation import EvidenceBundle, Stage, TraceEvent
 from substantiate.domain.review import ReviewCandidate, ReviewReason, ReviewRequest
 from substantiate.orchestration.state import SourceFacts
+from substantiate.retrieval.interfaces import SearchResult, WebImage
 
 MODELS: dict[str, type[BaseModel]] = {
     cls.__name__: cls
@@ -51,7 +52,7 @@ MODELS: dict[str, type[BaseModel]] = {
     )
 }
 DATACLASSES: dict[str, type[Any]] = {
-    cls.__name__: cls for cls in (SourceFacts, Finding)
+    cls.__name__: cls for cls in (SourceFacts, Finding, SearchResult, WebImage)
 }
 ENUMS: dict[str, type[Enum]] = {
     cls.__name__: cls

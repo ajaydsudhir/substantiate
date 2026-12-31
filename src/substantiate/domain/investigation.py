@@ -17,6 +17,7 @@ class InvestigationStatus(StrEnum):
     RUNNING = "running"
     ANSWERED = "answered"
     FAILED = "failed"
+    CANCELLED = "cancelled"
 
 
 class Stage(StrEnum):

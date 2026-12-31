@@ -11,12 +11,14 @@ from uuid import UUID
 
 from pgvector.sqlalchemy import VECTOR
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     MetaData,
     Numeric,
     String,
@@ -208,6 +210,10 @@ class InvestigationRow(Base):
     failure: Mapped[str | None] = mapped_column(Text)
     # The run's state while it waits for a person (ADR 0018). Cleared when it ends.
     review_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # Set by a person to stop a running run at its next node boundary (task 7.5).
+    cancel_requested: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
 
 
 class ClaimRow(Base):
@@ -293,6 +299,63 @@ class JobRow(Base):
     last_error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CheckpointRow(Base):
+    """One LangGraph checkpoint: the run state after a finished node (ADR 0024, 7.4).
+    Holds run data, so it is deleted with the investigation at purge."""
+
+    __tablename__ = "checkpoints"
+    __table_args__ = {"schema": SESSION}
+
+    investigation_id: Mapped[UUID] = mapped_column(
+        ForeignKey(f"{SESSION}.investigations.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    checkpoint_ns: Mapped[str] = mapped_column(Text, primary_key=True)
+    checkpoint_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    parent_id: Mapped[str | None] = mapped_column(Text)
+    value_type: Mapped[str] = mapped_column(Text)
+    value: Mapped[bytes] = mapped_column(LargeBinary)
+    metadata_type: Mapped[str] = mapped_column(Text)
+    metadata_bytes: Mapped[bytes] = mapped_column("metadata", LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CallCacheRow(Base):
+    """A completed paid call's reply, per investigation (ADR 0024, 7.4). A re-run
+    of a crashed node reads it back instead of paying again. Purged with the
+    investigation."""
+
+    __tablename__ = "call_cache"
+    __table_args__ = {"schema": SESSION}
+
+    investigation_id: Mapped[UUID] = mapped_column(
+        ForeignKey(f"{SESSION}.investigations.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CheckpointWriteRow(Base):
+    """A node's pending writes under one checkpoint. Deleted with the investigation."""
+
+    __tablename__ = "checkpoint_writes"
+    __table_args__ = {"schema": SESSION}
+
+    investigation_id: Mapped[UUID] = mapped_column(
+        ForeignKey(f"{SESSION}.investigations.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    checkpoint_ns: Mapped[str] = mapped_column(Text, primary_key=True)
+    checkpoint_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    task_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    idx: Mapped[int] = mapped_column(Integer, primary_key=True)
+    channel: Mapped[str] = mapped_column(Text)
+    value_type: Mapped[str] = mapped_column(Text)
+    value: Mapped[bytes] = mapped_column(LargeBinary)
 
 
 class SessionUploadRow(Base):

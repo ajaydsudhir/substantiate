@@ -28,6 +28,7 @@ const DOT: Record<RunState, { className: string; label: string }> = {
   paused: { className: "bg-warning", label: "Waiting for a decision" },
   answered: { className: "bg-success", label: "Answered" },
   failed: { className: "bg-danger", label: "Failed" },
+  cancelled: { className: "bg-neutral", label: "Cancelled" },
 };
 
 /** Run-state dot per session, from the session's latest investigation (no polling here). */

@@ -18,6 +18,7 @@ from substantiate.api.schemas import (
     AnswerSentenceOut,
     AskIn,
     AskOut,
+    CancelOut,
     CandidateOut,
     DecisionIn,
     DecisionOut,
@@ -272,6 +273,26 @@ async def decide(
         keys=body.keys.supplied() if body.keys else None,
     )
     return DecisionOut(investigation_id=investigation_id, status="running")
+
+
+@router.post(
+    "/investigations/{investigation_id}/cancel",
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def cancel(record: Found, request: Request) -> CancelOut:
+    """Stop a running investigation at its next node. Spend already made is kept.
+
+    Allowed while the kill switch is on: stopping a run never starts spend. The run
+    ends as `cancelled` at its next node boundary, or at once if it is paused.
+    """
+    if request.app.state.replay is not None:
+        raise HTTPException(status_code=409, detail="replay is read-only")
+    service = get_service(request)
+    investigation_id = record.investigation.id
+    accepted = await asyncio.to_thread(service.request_cancel, investigation_id)
+    if not accepted:
+        raise HTTPException(status_code=409, detail="investigation is not running")
+    return CancelOut(investigation_id=investigation_id, status="cancel_requested")
 
 
 def _progress(record: InvestigationRecord) -> dict[str, object]:

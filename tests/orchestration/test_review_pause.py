@@ -230,6 +230,7 @@ def test_a_restored_snapshot_resumes_and_never_repeats_a_decision() -> None:
 
     assert keys[0].startswith("conflict:")
     assert len(set(keys)) == len(keys), "each decision point pauses once"
+    assert isinstance(outcome, InvestigationResult)
     assert outcome.answer
 
 

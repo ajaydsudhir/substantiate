@@ -227,6 +227,40 @@ class SessionRepository:
             self._commit_to_day(row.created_at, reserved_usd)
             self._session.flush()
 
+    def request_cancel(self, investigation_id: UUID) -> bool:
+        """Ask a running run to stop at its next node boundary (task 7.5).
+
+        Returns False when the run is not running. A paused run has no node running
+        and no worker to notice the flag, so it is cancelled here, keeping the spend
+        it had when it paused.
+        """
+        row = self._session.get(InvestigationRow, investigation_id)
+        if row is None or row.status != InvestigationStatus.RUNNING.value:
+            return False
+        if row.review_snapshot is not None:
+            self.cancel(investigation_id, row.spent_usd or Decimal(0))
+            return True
+        row.cancel_requested = True
+        self._session.flush()
+        return True
+
+    def cancel_requested(self, investigation_id: UUID) -> bool:
+        row = self._session.get(InvestigationRow, investigation_id)
+        return row is not None and bool(row.cancel_requested)
+
+    def cancel(self, investigation_id: UUID, spent_usd: Decimal) -> None:
+        """Mark a run cancelled and keep the spend it made before it stopped.
+
+        Unlike fail, the spend is real and is committed to the day ledger as is.
+        """
+        row = self._session.get(InvestigationRow, investigation_id)
+        if row is not None:
+            row.status = InvestigationStatus.CANCELLED.value
+            row.spent_usd = spent_usd
+            row.review_snapshot = None
+            self._commit_to_day(row.created_at, spent_usd)
+            self._session.flush()
+
     def save_pause(
         self, investigation_id: UUID, snapshot: dict[str, Any], spent_usd: Decimal
     ) -> bool:

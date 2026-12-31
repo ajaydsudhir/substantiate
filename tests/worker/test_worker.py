@@ -11,7 +11,7 @@ from substantiate.api.service import InvestigationService
 from substantiate.domain.budget import Usage
 from substantiate.domain.enums import AnswerStatus
 from substantiate.domain.investigation import Investigation
-from substantiate.orchestration.run import InvestigationResult
+from substantiate.orchestration.run import CancelledRun, InvestigationResult
 from substantiate.settings import Settings
 from substantiate.storage import jobs
 from substantiate.storage.engine import make_engine
@@ -91,6 +91,48 @@ def test_no_job_returns_false(migrated_engine: Engine, test_url: str) -> None:
         process_next(migrated_engine, run, _settings(test_url), "w1", clock=lambda: T0)
         is False
     )
+
+
+def test_cancel_requested_before_claim_runs_nothing_and_keeps_no_spend(
+    migrated_engine: Engine, test_url: str
+) -> None:
+    investigation_id = _queued(migrated_engine)
+    with Session(migrated_engine) as db:
+        assert SessionRepository(db).request_cancel(investigation_id)
+        db.commit()
+    calls: list[str] = []
+
+    def run(inv_id, session_id, query, on_stage, source, **_options):  # type: ignore[no-untyped-def]
+        calls.append("ran")
+        return _result("never")
+
+    ran = process_next(
+        migrated_engine, run, _settings(test_url), "w1", clock=lambda: T0
+    )
+
+    assert ran is True
+    assert calls == []
+    assert _job(migrated_engine, investigation_id).state == jobs.DONE
+    row = _investigation(migrated_engine, investigation_id)
+    assert row.status == "cancelled"
+    assert row.spent_usd == Decimal(0)
+
+
+def test_cancelled_run_keeps_spend_of_finished_nodes(
+    migrated_engine: Engine, test_url: str
+) -> None:
+    investigation_id = _queued(migrated_engine)
+
+    def run(inv_id, session_id, query, on_stage, source, **_options):  # type: ignore[no-untyped-def]
+        return CancelledRun(spent=Usage(cost_usd=Decimal("0.02"), calls=2))
+
+    process_next(migrated_engine, run, _settings(test_url), "w1", clock=lambda: T0)
+
+    assert _job(migrated_engine, investigation_id).state == jobs.DONE
+    row = _investigation(migrated_engine, investigation_id)
+    assert row.status == "cancelled"
+    assert row.spent_usd == Decimal("0.02")
+    assert row.answer is None
 
 
 def test_successful_run_stores_result_and_marks_job_done(

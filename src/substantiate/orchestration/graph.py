@@ -17,6 +17,7 @@ from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from typing import Any
 
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
@@ -131,6 +132,7 @@ def build_graph(
     investigate_contradictions: bool = True,
     ablation: Ablation = FULL,
     settle_prior: bool = True,
+    checkpointer: BaseCheckpointSaver | None = None,
 ) -> CompiledStateGraph:
     """Compile the graph. `workers` needs one worker per name in WORKER_NAMES.
 
@@ -226,4 +228,4 @@ def build_graph(
         graph.add_edge(REFRESH_NODE, VERIFY_NODE)
     graph.add_edge(ANSWER_NODE, END)
     graph.add_edge(REVIEW_NODE, END)
-    return graph.compile()
+    return graph.compile(checkpointer=checkpointer)

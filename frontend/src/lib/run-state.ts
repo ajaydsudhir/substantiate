@@ -1,7 +1,8 @@
 import type { InvestigationDetail } from "../api/types";
 
 /** Run states of frontend plan 7.6. `submitting` exists before the first snapshot arrives. */
-export type RunState = "idle" | "submitting" | "running" | "paused" | "answered" | "failed";
+export type RunState =
+  "idle" | "submitting" | "running" | "paused" | "answered" | "failed" | "cancelled";
 
 export function runStateOf(
   detail: InvestigationDetail | undefined,
@@ -17,6 +18,8 @@ export function runStateOf(
       return "answered";
     case "failed":
       return "failed";
+    case "cancelled":
+      return "cancelled";
     default:
       // An unknown status is shown as running, so the page keeps polling. It is not guessed.
       return "running";

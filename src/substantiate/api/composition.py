@@ -6,7 +6,7 @@ key does not stop the app: the search reports a gap and the answer says so.
 """
 
 import os
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 from functools import cache
@@ -44,6 +44,7 @@ from substantiate.ingestion.blob_cipher import load_key
 from substantiate.ingestion.fetcher import Fetcher
 from substantiate.ingestion.page_store import PageStore, PageStoreError
 from substantiate.llm.client import StructuredClient
+from substantiate.llm.durable import CallStore, DurableCompleter
 from substantiate.llm.keys import (
     MissingKeyError,
     configured_providers,
@@ -53,7 +54,9 @@ from substantiate.llm.keys import (
 from substantiate.llm.litellm_completer import LiteLLMCompleter
 from substantiate.llm.retry import RetryingCompleter
 from substantiate.llm.tiers import load_tier_models, low_cost_tier_models
+from substantiate.llm.types import Completer
 from substantiate.orchestration.ablation import FULL, GITHUB_FOLLOW_UP, LOW_COST
+from substantiate.orchestration.checkpoint import PostgresCheckpointSaver
 from substantiate.orchestration.graph import build_graph
 from substantiate.orchestration.run import (
     RunOutcome,
@@ -64,9 +67,15 @@ from substantiate.orchestration.run import (
 from substantiate.orchestration.state import InvestigationState, SourceFacts
 from substantiate.orchestration.work import EvidenceLoader
 from substantiate.retrieval.dense import DenseRetriever, QueryEmbedder
+from substantiate.retrieval.durable import DurableSearch, TextAndImageSearch
 from substantiate.retrieval.filters import Filters
 from substantiate.retrieval.hybrid import HybridConfig, HybridRetriever
-from substantiate.retrieval.interfaces import Hit, Reranker, SearchResult, WebImage
+from substantiate.retrieval.interfaces import (
+    Hit,
+    Reranker,
+    SearchResult,
+    WebImage,
+)
 from substantiate.retrieval.keyword import Bm25Retriever, IndexedEvidence
 from substantiate.retrieval.providers.arxiv import ArxivProvider
 from substantiate.retrieval.providers.base import CreditCap, ProviderError
@@ -78,6 +87,7 @@ from substantiate.retrieval.providers.semantic_scholar import SemanticScholarPro
 from substantiate.retrieval.providers.tavily import TavilyProvider
 from substantiate.settings import Settings
 from substantiate.sources.registry import configured_variables
+from substantiate.storage.call_cache import CallCache
 from substantiate.storage.engine import make_engine
 from substantiate.storage.orm import EMBEDDING_DIMENSION, EvidenceRow, SourceRow
 from substantiate.storage.repositories import EvidenceRepository
@@ -201,6 +211,7 @@ def _workers(
     engine: Engine,
     store: PageStore,
     tavily_key: str | None = None,
+    search_cache: CallStore | None = None,
 ) -> dict[str, Worker]:
     fetcher = Fetcher(http, check_url=public_only)
     embedder = _embedder(settings.embedding_device)
@@ -215,11 +226,14 @@ def _workers(
     if tavily_key is None and settings.tavily_api_key is not None:
         tavily_key = settings.tavily_api_key.get_secret_value()
     if tavily_key is not None:
-        search = TavilyProvider(
+        search: TextAndImageSearch = TavilyProvider(
             http,
             api_key=tavily_key,
             cap=CreditCap(settings.tavily_credit_cap),
         )
+        if search_cache is not None:
+            # A re-run reads finished searches from here: no second credit (7.4).
+            search = DurableSearch(search, search_cache)
     else:
         search = _MissingSearchKey()
     github = GitHubProvider(
@@ -465,13 +479,17 @@ def build_key_check(settings: Settings) -> KeyCheck:
     return check
 
 
-def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigation:
-    """The runner the API uses. Each call builds a graph for that session's history."""
+def build_run_investigation(
+    settings: Settings, engine: Engine, *, durable: bool = False
+) -> RunInvestigation:
+    """The runner the API uses. Each call builds a graph for that session's history.
+    `durable` (workers, 7.4) checkpoints each node, so a restart resumes the run."""
     models = load_tier_models()
     load = evidence_loader(engine)
     store = PageStore(settings.page_store_dir)
     embedder = _embedder(settings.embedding_device)
     from_settings = _settings_keys(settings)
+    checkpointer = PostgresCheckpointSaver(engine) if durable else None
 
     def run(
         investigation_id: UUID,
@@ -485,6 +503,7 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
         low_cost: bool = False,
         keys: Mapping[str, str] | None = None,
         resume: InvestigationState | None = None,
+        cancelled: Callable[[], bool] | None = None,
     ) -> RunOutcome:
         if source not in ("all", "github"):
             raise ValueError(f"unknown source {source!r}")
@@ -501,8 +520,14 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
             supplied,
             configured_providers(os.environ),
         )
+        completer: Completer = RetryingCompleter(LiteLLMCompleter(api_keys=supplied))
+        if durable:
+            # A re-run reads finished replies from here instead of paying again (7.4).
+            completer = DurableCompleter(
+                inner=completer, store=CallCache(engine, investigation_id)
+            )
         llm = StructuredClient(
-            completer=RetryingCompleter(LiteLLMCompleter(api_keys=supplied)),
+            completer=completer,
             models=tiers,
             max_output_tokens=2048,
         )
@@ -532,6 +557,7 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
                 engine=engine,
                 store=store,
                 tavily_key=supplied.get("tavily"),
+                search_cache=CallCache(engine, investigation_id) if durable else None,
             )
             if github_only:
                 # A follow-up searches GitHub only, and keeps the session's earlier
@@ -545,6 +571,7 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
             else:
                 ablation = LOW_COST if low_cost else FULL
             graph = build_graph(
+                checkpointer=checkpointer,
                 client=llm,
                 workers=workers,
                 load=load,
@@ -557,7 +584,11 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
             iterations = 1 if low_cost else settings.investigation_iterations
             if resume is not None:
                 return advance_investigation(
-                    resume, iteration_limit=iterations, graph=graph, on_stage=on_stage
+                    resume,
+                    iteration_limit=iterations,
+                    graph=graph,
+                    on_stage=on_stage,
+                    cancelled=cancelled,
                 )
             return start_investigation(
                 query,
@@ -570,6 +601,7 @@ def build_run_investigation(settings: Settings, engine: Engine) -> RunInvestigat
                 review=review,
                 review_before_answer=review_before_answer,
                 low_cost=low_cost,
+                cancelled=cancelled,
             )
         finally:
             http.close()

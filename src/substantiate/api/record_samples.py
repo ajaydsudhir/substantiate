@@ -22,7 +22,7 @@ A run that does not end answered is reported and not recorded.
 import argparse
 import io
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -205,6 +205,7 @@ def sample_runner(
         review: bool = False,
         review_before_answer: bool = False,
         resume: InvestigationState | None = None,
+        cancelled: Callable[[], bool] | None = None,
     ) -> RunOutcome:
         if review or review_before_answer or resume is not None:
             raise ValueError("sample recordings run without review")
@@ -238,6 +239,7 @@ def sample_runner(
             limits=LIMITS,
             iteration_limit=ITERATION_LIMIT,
             graph=graph,
+            cancelled=cancelled,
             on_stage=on_stage,
         )
 

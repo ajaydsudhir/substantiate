@@ -1,7 +1,8 @@
 // Shapes from docs/openapi.json (13 paths). Hand-written for Stage 3; Stage 9 generates
 // them and validates every response with Zod, with a test that fails on drift.
 
-type InvestigationStatus = "running" | "awaiting_review" | "answered" | "failed";
+type InvestigationStatus =
+  "running" | "awaiting_review" | "answered" | "failed" | "cancelled";
 
 export interface ProviderKeysIn {
   anthropic_api_key?: string;

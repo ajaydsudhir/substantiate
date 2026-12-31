@@ -49,6 +49,7 @@ def _recording_runner(seen: list[dict[str, Any]]):
         source: str = "all",
         *,
         keys: dict[str, str] | None = None,
+        cancelled=None,
     ) -> InvestigationResult:
         seen.append(dict(keys or {}))
         on_stage("answer")

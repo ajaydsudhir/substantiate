@@ -120,7 +120,7 @@ class AskOut(_Out):
     status: Literal["running"]
 
 
-StatusOut = Literal["running", "awaiting_review", "answered", "failed"]
+StatusOut = Literal["running", "awaiting_review", "answered", "failed", "cancelled"]
 
 
 def status_of(record: InvestigationRecord) -> StatusOut:
@@ -174,6 +174,11 @@ class DecisionIn(BaseModel):
 class DecisionOut(_Out):
     investigation_id: UUID
     status: Literal["running"]
+
+
+class CancelOut(_Out):
+    investigation_id: UUID
+    status: Literal["cancel_requested"]
 
 
 class InvestigationOut(_Out):

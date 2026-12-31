@@ -35,6 +35,8 @@ function statusItems(detail: InvestigationDetail, state: RunState, now: number):
       return [RUN_LABEL.paused];
     case "failed":
       return [`Failed: ${detail.failure ?? "no reason was recorded"}`];
+    case "cancelled":
+      return ["Cancelled by a person", costText(detail)];
     case "answered":
       return [
         ANSWER_STATUS[detail.answer_status ?? ""] ?? "Answer status not recorded",

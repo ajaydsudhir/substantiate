@@ -21,6 +21,9 @@ SESSION_TABLES = {
     "trace_events",
     "session_uploads",
     "jobs",
+    "checkpoints",
+    "checkpoint_writes",
+    "call_cache",
 }
 
 

@@ -1,3 +1,4 @@
+import threading
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -14,7 +15,7 @@ from substantiate.api.investigations import SESSION_HEADER
 from substantiate.api.service import RunInvestigation
 from substantiate.domain.budget import Usage
 from substantiate.domain.enums import AnswerStatus
-from substantiate.orchestration.run import InvestigationResult
+from substantiate.orchestration.run import CancelledRun, InvestigationResult
 from substantiate.storage.session_repository import SessionRepository
 
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
@@ -32,7 +33,13 @@ def _result(answer: str = "Verified: done.") -> InvestigationResult:
 
 
 def fake_runner(
-    investigation_id: UUID, session_id: UUID, query: str, on_stage, source: str = "all"
+    investigation_id: UUID,
+    session_id: UUID,
+    query: str,
+    on_stage,
+    source: str = "all",
+    *,
+    cancelled=None,
 ) -> InvestigationResult:
     on_stage("interpret")
     on_stage("answer")
@@ -40,7 +47,13 @@ def fake_runner(
 
 
 def failing_runner(
-    investigation_id: UUID, session_id: UUID, query: str, on_stage, source: str = "all"
+    investigation_id: UUID,
+    session_id: UUID,
+    query: str,
+    on_stage,
+    source: str = "all",
+    *,
+    cancelled=None,
 ) -> InvestigationResult:
     raise RuntimeError("provider key sk-secret leaked in message")
 
@@ -215,6 +228,8 @@ def _recording_runner(sources: list[str]):
         query: str,
         on_stage,
         source: str = "all",
+        *,
+        cancelled=None,
     ) -> InvestigationResult:
         sources.append(source)
         on_stage("answer")
@@ -276,6 +291,7 @@ def _low_cost_runner(modes: list[bool]):
         source: str = "all",
         *,
         low_cost: bool = False,
+        cancelled=None,
     ) -> InvestigationResult:
         modes.append(low_cost)
         on_stage("answer")
@@ -296,3 +312,57 @@ def test_ask_with_low_cost_is_passed_to_the_runner(make_client) -> None:
     assert response.status_code == 202
     _wait_for_runs(modes, 1)
     assert modes == [True]
+
+
+def test_cancel_refused_for_a_finished_run_and_unknown_run_is_404(make_client) -> None:
+    client = make_client(fake_runner)
+    session_id = _open_session(client)
+    investigation_id = client.post(
+        f"/v1/sessions/{session_id}/ask", json={"query": "q"}
+    ).json()["investigation_id"]
+    _wait_until_finished(client, session_id, investigation_id)
+
+    finished = client.post(
+        f"/v1/investigations/{investigation_id}/cancel",
+        headers={SESSION_HEADER: session_id},
+    )
+    unknown = client.post(
+        f"/v1/investigations/{uuid4()}/cancel",
+        headers={SESSION_HEADER: session_id},
+    )
+
+    assert finished.status_code == 409
+    assert unknown.status_code == 404
+
+
+def test_cancel_running_run_ends_as_cancelled_and_keeps_its_spend(make_client) -> None:
+    started = threading.Event()
+    release = threading.Event()
+
+    def gated(
+        investigation_id, session_id, query, on_stage, source="all", *, cancelled=None
+    ):  # type: ignore[no-untyped-def]
+        started.set()
+        release.wait(10)
+        if cancelled is not None and cancelled():
+            return CancelledRun(spent=Usage(cost_usd=Decimal("0.01"), calls=1))
+        return _result()
+
+    client = make_client(gated)
+    session_id = _open_session(client)
+    investigation_id = client.post(
+        f"/v1/sessions/{session_id}/ask", json={"query": "q"}
+    ).json()["investigation_id"]
+    assert started.wait(10)
+
+    response = client.post(
+        f"/v1/investigations/{investigation_id}/cancel",
+        headers={SESSION_HEADER: session_id},
+    )
+    release.set()
+    body = _wait_until_finished(client, session_id, investigation_id)
+
+    assert response.status_code == 202
+    assert response.json()["status"] == "cancel_requested"
+    assert body["status"] == "cancelled"
+    assert Decimal(body["spent_usd"]) == Decimal("0.01")

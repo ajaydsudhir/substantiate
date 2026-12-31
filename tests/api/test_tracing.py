@@ -106,6 +106,8 @@ def test_worker_log_carries_request_and_investigation_ids(
         query: str,
         on_stage: object,
         source: str = "all",
+        *,
+        cancelled=None,
     ) -> InvestigationResult:
         structlog.get_logger().info("worker step", step="interpret")
         raise RuntimeError("stop after logging")

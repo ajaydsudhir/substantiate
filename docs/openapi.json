@@ -162,6 +162,27 @@
         "title": "BoundingBoxOut",
         "type": "object"
       },
+      "CancelOut": {
+        "additionalProperties": false,
+        "properties": {
+          "investigation_id": {
+            "format": "uuid",
+            "title": "Investigation Id",
+            "type": "string"
+          },
+          "status": {
+            "const": "cancel_requested",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "investigation_id",
+          "status"
+        ],
+        "title": "CancelOut",
+        "type": "object"
+      },
       "CandidateOut": {
         "additionalProperties": false,
         "description": "One piece of evidence the run judged for the claim under review.",
@@ -682,7 +703,8 @@
               "running",
               "awaiting_review",
               "answered",
-              "failed"
+              "failed",
+              "cancelled"
             ],
             "title": "Status",
             "type": "string"
@@ -1531,6 +1553,76 @@
           }
         },
         "summary": "Get Investigation",
+        "tags": [
+          "investigations"
+        ]
+      }
+    },
+    "/v1/investigations/{investigation_id}/cancel": {
+      "post": {
+        "description": "Stop a running investigation at its next node. Spend already made is kept.\n\nAllowed while the kill switch is on: stopping a run never starts spend. The run\nends as `cancelled` at its next node boundary, or at once if it is paused.",
+        "operationId": "cancel_v1_investigations__investigation_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "investigation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Investigation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Session-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Session-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel",
         "tags": [
           "investigations"
         ]

@@ -26,6 +26,7 @@ from substantiate.llm.keys import MissingKeyError
 from substantiate.logging_setup import bind_log_ids
 from substantiate.orchestration.decisions import apply_decision
 from substantiate.orchestration.run import (
+    CancelledRun,
     InvestigationResult,
     PausedRun,
     RunOutcome,
@@ -290,8 +291,16 @@ class InvestigationService:
                 query,
                 on_stage,
                 source,
+                cancelled=lambda: self._cancel_requested(investigation_id),
                 **options,
             )
+            if isinstance(outcome, CancelledRun):
+                await asyncio.to_thread(
+                    self._write,
+                    lambda repo: cancel_run(repo, investigation_id, outcome),
+                )
+                log.info("investigation cancelled")
+                return
             if isinstance(outcome, PausedRun):
                 await asyncio.to_thread(
                     self._write,
@@ -319,6 +328,18 @@ class InvestigationService:
                 ),
             )
 
+    def request_cancel(self, investigation_id: UUID) -> bool:
+        """Ask a running investigation to stop at its next node. False if it is not
+        running. A queued run is cancelled when a worker claims it."""
+        with Session(self._engine) as db:
+            accepted = SessionRepository(db).request_cancel(investigation_id)
+            db.commit()
+        return accepted
+
+    def _cancel_requested(self, investigation_id: UUID) -> bool:
+        with Session(self._engine) as db:
+            return SessionRepository(db).cancel_requested(investigation_id)
+
     def _write(self, action: Callable[[SessionRepository], Any]) -> None:
         with Session(self._engine) as db:
             action(SessionRepository(db))
@@ -340,6 +361,13 @@ def store_result(
         answer_claim_ids=result.answer_claim_ids,
         answer_confidence=result.answer_confidence,
     )
+
+
+def cancel_run(
+    repo: SessionRepository, investigation_id: UUID, cancelled: CancelledRun
+) -> None:
+    """Record a stopped run. The spend of the nodes that finished is kept."""
+    repo.cancel(investigation_id, cancelled.spent.cost_usd)
 
 
 def pause_run(

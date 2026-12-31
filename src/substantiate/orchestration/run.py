@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 from uuid import UUID, uuid4
 
+from langchain_core.runnables import RunnableConfig
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.state import CompiledStateGraph
 
 from substantiate.domain.budget import Limits, Usage
@@ -54,7 +56,17 @@ class PausedRun:
     state: InvestigationState
 
 
-RunOutcome = InvestigationResult | PausedRun
+@dataclass(frozen=True)
+class CancelledRun:
+    """A run stopped on request at a node boundary (task 7.5).
+
+    `spent` covers every node that finished before the stop, so it is kept.
+    """
+
+    spent: Usage
+
+
+RunOutcome = InvestigationResult | PausedRun | CancelledRun
 
 
 def start_investigation(
@@ -69,6 +81,7 @@ def start_investigation(
     review: bool = False,
     review_before_answer: bool = False,
     low_cost: bool = False,
+    cancelled: Callable[[], bool] | None = None,
 ) -> RunOutcome:
     """Run the graph for `query` until it answers or pauses for review.
 
@@ -76,8 +89,9 @@ def start_investigation(
     the answer (ADR 0018). With `on_stage`, the graph streams: each finished node name
     goes to the sink while the run is in progress.
     """
+    run_id = investigation_id or uuid4()
     state = initial_state(
-        investigation_id=investigation_id or uuid4(),
+        investigation_id=run_id,
         session_id=session_id or uuid4(),
         query=query,
         limits=limits,
@@ -87,7 +101,12 @@ def start_investigation(
         low_cost=low_cost,
     )
     return advance_investigation(
-        state, iteration_limit=iteration_limit, graph=graph, on_stage=on_stage
+        state,
+        iteration_limit=iteration_limit,
+        graph=graph,
+        on_stage=on_stage,
+        thread_id=str(run_id),
+        cancelled=cancelled,
     )
 
 
@@ -144,8 +163,8 @@ def run_investigation(
         investigation_id=investigation_id,
         on_stage=on_stage,
     )
-    if isinstance(outcome, PausedRun):
-        raise RuntimeError("run paused for review; use start_investigation")
+    if not isinstance(outcome, InvestigationResult):
+        raise RuntimeError("run did not answer; use start_investigation")
     return outcome
 
 
@@ -155,10 +174,19 @@ def advance_investigation(
     iteration_limit: int,
     graph: CompiledStateGraph,
     on_stage: StageSink | None = None,
+    thread_id: str | None = None,
+    cancelled: Callable[[], bool] | None = None,
 ) -> RunOutcome:
-    """Run the graph from `state` (fresh or resumed) until it answers or pauses."""
+    """Run the graph from `state` (fresh or resumed) until it answers or pauses.
+
+    With `thread_id` and a checkpointing graph, a run that already has a checkpoint
+    continues from its last finished node instead of starting again (task 7.4)."""
     recursion = STEPS_PER_ROUND * iteration_limit + FIXED_STEPS
-    final = _final_state(graph, state, recursion, on_stage)
+    final, stopped = _final_state(
+        graph, state, recursion, on_stage, thread_id, cancelled
+    )
+    if stopped:
+        return CancelledRun(spent=final.get("spent", Usage()))
     if final.get("outcome") == AWAITING_REVIEW:
         return PausedRun(
             request=final["review_request"],
@@ -191,23 +219,43 @@ def _final_state(
     state: InvestigationState,
     recursion: int,
     on_stage: StageSink | None,
-) -> dict[str, Any]:
-    if on_stage is None:
-        final: dict[str, Any] = graph.invoke(state, {"recursion_limit": recursion})
-        return final
+    thread_id: str | None = None,
+    cancelled: Callable[[], bool] | None = None,
+) -> tuple[dict[str, Any], bool]:
+    """Run the graph to its end or pause. Returns the final state and whether a
+    stop was requested. `cancelled` is read after each finished node, from the full
+    state of that node, so the spend of the node is in the returned state."""
+    config: RunnableConfig = {"recursion_limit": recursion}
+    # None as input tells LangGraph to continue the thread from its latest checkpoint.
+    graph_input: Any = state
+    saver = graph.checkpointer
+    if thread_id is not None and isinstance(saver, BaseCheckpointSaver):
+        config["configurable"] = {"thread_id": thread_id}
+        if saver.get_tuple(config) is not None:
+            graph_input = None
+    if on_stage is None and cancelled is None:
+        final: dict[str, Any] = graph.invoke(graph_input, config)
+        return final, False
     latest: dict[str, Any] = {}
     stream = graph.stream(
-        state,
-        {"recursion_limit": recursion},
+        graph_input,
+        config,
         stream_mode=["updates", "values"],
     )
     for mode, chunk in stream:
         if mode == "updates":
-            for node in chunk:
-                on_stage(node)
-        else:
-            latest = cast(dict[str, Any], chunk)
-    return latest
+            if on_stage is not None:
+                for node in chunk:
+                    on_stage(node)
+            continue
+        latest = cast(dict[str, Any], chunk)
+        # A finished answer or a pause is kept: nothing more would run anyway.
+        ends = latest.get("answer") is not None or (
+            latest.get("outcome") == AWAITING_REVIEW
+        )
+        if cancelled is not None and not ends and cancelled():
+            return latest, True
+    return latest, False
 
 
 Runner = Callable[[str, Limits], InvestigationResult]
