@@ -1,9 +1,10 @@
 import type { EvidenceOut } from "../../../api/types";
 import { PageImage } from "../PageImage";
+import { TableViewer } from "./table";
 
 /**
- * Which viewer shows a passage. Each kind gets its own renderer in phases 10.3 to 10.6;
- * until then every kind shows the passage body below.
+ * Which viewer shows a passage. Renderers for code, records and transcripts come in 10.5
+ * and 10.6; until then those kinds show the passage text.
  */
 export type ViewerKind = "passage" | "page" | "table" | "code" | "record" | "transcript";
 
@@ -28,14 +29,17 @@ export function viewerKind(modality: string): ViewerKind {
   return KIND_BY_MODALITY[modality] ?? "passage";
 }
 
-/** The passage viewer: the stored text as plain text, then its page image if one exists. */
+/** The stored passage with its page image. Table passages are shown as a grid. */
 export function EvidenceViewer({ evidence }: { evidence: EvidenceOut }) {
-  // Every kind uses this body until its renderer lands; viewerKind picks it in 10.3 to 10.6.
   return (
     <>
-      <blockquote className="border-l-2 border-border-strong pl-3 text-ui text-fg whitespace-pre-wrap">
-        {evidence.content}
-      </blockquote>
+      {viewerKind(evidence.modality) === "table" ? (
+        <TableViewer content={evidence.content} />
+      ) : (
+        <blockquote className="border-l-2 border-border-strong pl-3 text-ui text-fg whitespace-pre-wrap">
+          {evidence.content}
+        </blockquote>
+      )}
       <PageImage evidence={evidence} />
     </>
   );

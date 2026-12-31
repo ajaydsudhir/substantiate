@@ -1,17 +1,20 @@
+import { useState } from "react";
 import type { BoundingBox, EvidenceOut } from "../../api/types";
 import { useEvidenceImageUrl } from "../../api/queries";
 import { Skeleton } from "../../components/ui/Skeleton";
+import { boxPercent, ImageBox } from "./viewers/image";
 
 function regionText(box: BoundingBox): string {
   return [box.x0, box.y0, box.x1, box.y1].map((value) => Math.round(value)).join(", ");
 }
 
 /**
- * The stored page image for a passage. The API gives the region in PDF points only, not in
- * image pixels, so the region is stated as coordinates rather than drawn (frontend plan 8.5).
+ * The stored page image for a passage. The passage region is drawn over the image when the
+ * API gives its pixel box; otherwise the region is stated as PDF-point coordinates.
  */
 export function PageImage({ evidence }: { evidence: EvidenceOut }) {
   const { url, error } = useEvidenceImageUrl(evidence.image ? evidence.id : null);
+  const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
 
   if (!evidence.image) {
     return (
@@ -23,6 +26,8 @@ export function PageImage({ evidence }: { evidence: EvidenceOut }) {
   const alt = `Page image of ${evidence.source.publisher ?? evidence.source.origin}${
     page !== null ? `, page ${page}` : ""
   }`;
+  const boxPx = evidence.image.box_px;
+  const percent = boxPx && natural ? boxPercent(boxPx, natural) : null;
 
   return (
     <figure className="flex flex-col gap-2">
@@ -33,16 +38,27 @@ export function PageImage({ evidence }: { evidence: EvidenceOut }) {
       ) : url === null ? (
         <Skeleton className="h-48 w-full" />
       ) : (
-        <img
-          src={url}
-          alt={alt}
-          className="max-h-96 w-full rounded-control border border-border object-contain"
-        />
+        <div className="relative">
+          <img
+            src={url}
+            alt={alt}
+            onLoad={(event) =>
+              setNatural({
+                width: event.currentTarget.naturalWidth,
+                height: event.currentTarget.naturalHeight,
+              })
+            }
+            className="max-h-96 w-full rounded-control border border-border object-contain"
+          />
+          {percent ? <ImageBox percent={percent} /> : null}
+        </div>
       )}
       {evidence.bbox ? (
         <figcaption className="text-dense text-fg-muted">
-          Passage region (PDF points, x0, y0, x1, y1): {regionText(evidence.bbox)}. A
-          highlight box needs pixel coordinates, which the API does not return yet.
+          Passage region (PDF points, x0, y0, x1, y1): {regionText(evidence.bbox)}.
+          {boxPx
+            ? ""
+            : " A highlight box needs pixel coordinates, which the API does not return for this passage."}
         </figcaption>
       ) : null}
     </figure>
