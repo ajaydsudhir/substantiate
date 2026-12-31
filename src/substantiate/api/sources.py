@@ -34,6 +34,7 @@ ADD_ONS: Final[dict[str, str]] = {
     "BLS_REGISTRATION_KEY": "government: labour statistics",
     "NOAA_CDO_TOKEN": "environment: climate data",
     "FOOTBALL_DATA_API_KEY": "sports",
+    "BALLDONTLIE_API_KEY": "sports: NBA",
     "EPO_CONSUMER_KEY": "patents: EPO",
     "EPO_CONSUMER_SECRET": "patents: EPO",
     "PATENTSVIEW_API_KEY": "patents: PatentsView",

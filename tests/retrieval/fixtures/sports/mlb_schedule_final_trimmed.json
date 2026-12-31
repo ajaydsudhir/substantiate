@@ -1,0 +1,334 @@
+{
+ "copyright": "Copyright 2026 MLB Advanced Media, L.P.  Use of any content on this page acknowledges agreement to the terms posted here http://gdx.mlb.com/components/copyright.txt",
+ "totalGames": 114,
+ "dates": [
+  {
+   "date": "2026-07-26",
+   "totalGames": 15,
+   "games": [
+    {
+     "gamePk": 822950,
+     "gameGuid": "7b11b7c5-7f91-4d91-86e3-60eb5159f176",
+     "link": "/api/v1.1/game/822950/feed/live",
+     "gameType": "R",
+     "season": "2026",
+     "gameDate": "2026-07-26T16:15:00Z",
+     "officialDate": "2026-07-26",
+     "status": {
+      "abstractGameState": "Final",
+      "codedGameState": "F",
+      "detailedState": "Final",
+      "statusCode": "F",
+      "startTimeTBD": false,
+      "abstractGameCode": "F"
+     },
+     "teams": {
+      "away": {
+       "team": {
+        "id": 114,
+        "name": "Cleveland Guardians",
+        "link": "/api/v1/teams/114"
+       },
+       "leagueRecord": {
+        "wins": 54,
+        "losses": 53,
+        "ties": 0,
+        "pct": ".505"
+       },
+       "score": 0,
+       "isWinner": false,
+       "splitSquad": false,
+       "seriesNumber": 34
+      },
+      "home": {
+       "team": {
+        "id": 139,
+        "name": "Tampa Bay Rays",
+        "link": "/api/v1/teams/139"
+       },
+       "leagueRecord": {
+        "wins": 62,
+        "losses": 43,
+        "ties": 0,
+        "pct": ".590"
+       },
+       "score": 1,
+       "isWinner": true,
+       "splitSquad": false,
+       "seriesNumber": 34
+      }
+     },
+     "venue": {
+      "id": 12,
+      "name": "Tropicana Field",
+      "link": "/api/v1/venues/12"
+     },
+     "content": {
+      "link": "/api/v1/game/822950/content"
+     },
+     "isTie": false,
+     "gameNumber": 1,
+     "publicFacing": true,
+     "doubleHeader": "N",
+     "gamedayType": "P",
+     "tiebreaker": "N",
+     "calendarEventID": "14-822950-2026-07-26",
+     "seasonDisplay": "2026",
+     "dayNight": "day",
+     "scheduledInnings": 9,
+     "reverseHomeAwayStatus": false,
+     "inningBreakLength": 120,
+     "gamesInSeries": 3,
+     "seriesGameNumber": 3,
+     "seriesDescription": "Regular Season",
+     "recordSource": "S",
+     "ifNecessary": "N",
+     "ifNecessaryDescription": "Normal Game"
+    },
+    {
+     "gamePk": 822706,
+     "gameGuid": "289c71e8-f4c2-4662-aa5b-fae676291c71",
+     "link": "/api/v1.1/game/822706/feed/live",
+     "gameType": "R",
+     "season": "2026",
+     "gameDate": "2026-07-26T17:35:00Z",
+     "officialDate": "2026-07-26",
+     "status": {
+      "abstractGameState": "Final",
+      "codedGameState": "F",
+      "detailedState": "Final",
+      "statusCode": "F",
+      "startTimeTBD": false,
+      "abstractGameCode": "F"
+     },
+     "teams": {
+      "away": {
+       "team": {
+        "id": 109,
+        "name": "Arizona Diamondbacks",
+        "link": "/api/v1/teams/109"
+       },
+       "leagueRecord": {
+        "wins": 55,
+        "losses": 51,
+        "ties": 0,
+        "pct": ".519"
+       },
+       "score": 7,
+       "isWinner": false,
+       "splitSquad": false,
+       "seriesNumber": 35
+      },
+      "home": {
+       "team": {
+        "id": 120,
+        "name": "Washington Nationals",
+        "link": "/api/v1/teams/120"
+       },
+       "leagueRecord": {
+        "wins": 54,
+        "losses": 52,
+        "ties": 0,
+        "pct": ".509"
+       },
+       "score": 10,
+       "isWinner": true,
+       "splitSquad": false,
+       "seriesNumber": 34
+      }
+     },
+     "venue": {
+      "id": 3309,
+      "name": "Nationals Park",
+      "link": "/api/v1/venues/3309"
+     },
+     "content": {
+      "link": "/api/v1/game/822706/content"
+     },
+     "isTie": false,
+     "gameNumber": 1,
+     "publicFacing": true,
+     "doubleHeader": "N",
+     "gamedayType": "P",
+     "tiebreaker": "N",
+     "calendarEventID": "14-822706-2026-07-26",
+     "seasonDisplay": "2026",
+     "dayNight": "day",
+     "scheduledInnings": 9,
+     "reverseHomeAwayStatus": false,
+     "inningBreakLength": 120,
+     "gamesInSeries": 3,
+     "seriesGameNumber": 3,
+     "seriesDescription": "Regular Season",
+     "recordSource": "S",
+     "ifNecessary": "N",
+     "ifNecessaryDescription": "Normal Game"
+    }
+   ]
+  },
+  {
+   "date": "2026-07-27",
+   "totalGames": 12,
+   "games": [
+    {
+     "gamePk": 822868,
+     "gameGuid": "c568fd09-a423-4094-9225-705d15786192",
+     "link": "/api/v1.1/game/822868/feed/live",
+     "gameType": "R",
+     "season": "2026",
+     "gameDate": "2026-07-27T18:35:00Z",
+     "officialDate": "2026-07-27",
+     "status": {
+      "abstractGameState": "Final",
+      "codedGameState": "F",
+      "detailedState": "Final",
+      "statusCode": "F",
+      "startTimeTBD": false,
+      "abstractGameCode": "F"
+     },
+     "teams": {
+      "away": {
+       "team": {
+        "id": 136,
+        "name": "Seattle Mariners",
+        "link": "/api/v1/teams/136"
+       },
+       "leagueRecord": {
+        "wins": 52,
+        "losses": 55,
+        "ties": 0,
+        "pct": ".486"
+       },
+       "score": 3,
+       "isWinner": false,
+       "splitSquad": false,
+       "seriesNumber": 34
+      },
+      "home": {
+       "team": {
+        "id": 140,
+        "name": "Texas Rangers",
+        "link": "/api/v1/teams/140"
+       },
+       "leagueRecord": {
+        "wins": 54,
+        "losses": 52,
+        "ties": 0,
+        "pct": ".509"
+       },
+       "score": 7,
+       "isWinner": true,
+       "splitSquad": false,
+       "seriesNumber": 34
+      }
+     },
+     "venue": {
+      "id": 5325,
+      "name": "Globe Life Field",
+      "link": "/api/v1/venues/5325"
+     },
+     "content": {
+      "link": "/api/v1/game/822868/content"
+     },
+     "isTie": false,
+     "gameNumber": 1,
+     "publicFacing": true,
+     "doubleHeader": "N",
+     "gamedayType": "P",
+     "tiebreaker": "N",
+     "calendarEventID": "14-822868-2026-07-27",
+     "seasonDisplay": "2026",
+     "dayNight": "day",
+     "scheduledInnings": 9,
+     "reverseHomeAwayStatus": false,
+     "inningBreakLength": 120,
+     "gamesInSeries": 4,
+     "seriesGameNumber": 4,
+     "seriesDescription": "Regular Season",
+     "recordSource": "S",
+     "ifNecessary": "N",
+     "ifNecessaryDescription": "Normal Game"
+    },
+    {
+     "gamePk": 824245,
+     "gameGuid": "e26f51f1-ba5f-42a0-ad2e-3be661b1b89b",
+     "link": "/api/v1.1/game/824245/feed/live",
+     "gameType": "R",
+     "season": "2026",
+     "gameDate": "2026-07-27T22:40:00Z",
+     "officialDate": "2026-07-27",
+     "status": {
+      "abstractGameState": "Final",
+      "codedGameState": "F",
+      "detailedState": "Final",
+      "statusCode": "F",
+      "startTimeTBD": false,
+      "abstractGameCode": "F"
+     },
+     "teams": {
+      "away": {
+       "team": {
+        "id": 110,
+        "name": "Baltimore Orioles",
+        "link": "/api/v1/teams/110"
+       },
+       "leagueRecord": {
+        "wins": 52,
+        "losses": 55,
+        "ties": 0,
+        "pct": ".486"
+       },
+       "score": 8,
+       "isWinner": true,
+       "splitSquad": false,
+       "seriesNumber": 35
+      },
+      "home": {
+       "team": {
+        "id": 116,
+        "name": "Detroit Tigers",
+        "link": "/api/v1/teams/116"
+       },
+       "leagueRecord": {
+        "wins": 50,
+        "losses": 57,
+        "ties": 0,
+        "pct": ".467"
+       },
+       "score": 5,
+       "isWinner": false,
+       "splitSquad": false,
+       "seriesNumber": 35
+      }
+     },
+     "venue": {
+      "id": 2394,
+      "name": "Comerica Park",
+      "link": "/api/v1/venues/2394"
+     },
+     "content": {
+      "link": "/api/v1/game/824245/content"
+     },
+     "isTie": false,
+     "gameNumber": 1,
+     "publicFacing": true,
+     "doubleHeader": "N",
+     "gamedayType": "P",
+     "tiebreaker": "N",
+     "calendarEventID": "14-824245-2026-07-27",
+     "seasonDisplay": "2026",
+     "dayNight": "night",
+     "scheduledInnings": 9,
+     "reverseHomeAwayStatus": false,
+     "inningBreakLength": 120,
+     "gamesInSeries": 3,
+     "seriesGameNumber": 1,
+     "seriesDescription": "Regular Season",
+     "recordSource": "S",
+     "ifNecessary": "N",
+     "ifNecessaryDescription": "Normal Game"
+    }
+   ]
+  }
+ ]
+}

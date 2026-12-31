@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     census_api_key: SecretStr | None = None  # government statistics
     noaa_cdo_token: SecretStr | None = None  # environment and climate
     football_data_api_key: SecretStr | None = None  # sports
+    balldontlie_api_key: SecretStr | None = None  # sports: NBA
     openfda_api_key: SecretStr | None = None  # healthcare: higher openFDA limit
     epo_consumer_key: SecretStr | None = None  # patents (EPO OPS)
     epo_consumer_secret: SecretStr | None = None  # patents (EPO OPS)

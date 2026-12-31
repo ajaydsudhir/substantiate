@@ -452,6 +452,56 @@ OPENSTAX = SourceDescriptor(
     terms_checked=TERMS_CHECKED,
 )
 
+FOOTBALL_DATA = SourceDescriptor(
+    id="football_data",
+    name="football-data.org (football results)",
+    domain=Domain.SPORTS,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEY,
+    credential_env="FOOTBALL_DATA_API_KEY",
+    licence=(
+        "Token in X-Auth-Token. Free plan 10 requests per minute. 2018 terms ask users "
+        "to credit the provider. Licence and commercial use NOT VERIFIED (registration "
+        "terms page returned 404). Owner to confirm."
+    ),
+    terms_url="https://docs.football-data.org/general/v4/policies.html",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+MLB_STATS = SourceDescriptor(
+    id="mlb_stats",
+    name="MLB Stats API (MLB results)",
+    domain=Domain.SPORTS,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "MLBAM copyright page: individual, non-commercial, non-bulk use only; "
+        "commercial use needs written authorisation. The statsapi API's own terms NOT "
+        "VERIFIED. Owner to confirm."
+    ),
+    terms_url="https://gdx.mlb.com/components/copyright.txt",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+BALLDONTLIE = SourceDescriptor(
+    id="balldontlie",
+    name="BALLDONTLIE (NBA results)",
+    domain=Domain.SPORTS,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEY,
+    credential_env="BALLDONTLIE_API_KEY",
+    licence=(
+        "Key in Authorization header. Free plan 5 requests per minute, basic endpoints "
+        "for one sport. Terms of service NOT FOUND; licence UNVERIFIED. Owner to "
+        "confirm."
+    ),
+    terms_url="https://docs.balldontlie.io/",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
 CATALOG: tuple[SourceDescriptor, ...] = (
     SEC_EDGAR,
     FRED,
@@ -479,4 +529,7 @@ CATALOG: tuple[SourceDescriptor, ...] = (
     ERIC,
     URBAN_EDUCATION,
     OPENSTAX,
+    FOOTBALL_DATA,
+    MLB_STATS,
+    BALLDONTLIE,
 )

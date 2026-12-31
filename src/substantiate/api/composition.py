@@ -95,10 +95,13 @@ from substantiate.retrieval.providers.eric import EricProvider
 from substantiate.retrieval.providers.eurlex import EurLexProvider
 from substantiate.retrieval.providers.eurostat import EurostatProvider
 from substantiate.retrieval.providers.fmp import FmpProvider
+from substantiate.retrieval.providers.football_data import FootballDataProvider
 from substantiate.retrieval.providers.fred import FredProvider
 from substantiate.retrieval.providers.github import GitHubProvider
 from substantiate.retrieval.providers.govinfo import GovInfoProvider
 from substantiate.retrieval.providers.medlineplus import MedlinePlusProvider
+from substantiate.retrieval.providers.mlb_stats import MlbStatsProvider
+from substantiate.retrieval.providers.nba_balldontlie import BalldontlieNbaProvider
 from substantiate.retrieval.providers.noaa_cdo import NoaaCdoProvider
 from substantiate.retrieval.providers.npm import NpmProvider
 from substantiate.retrieval.providers.openalex import OpenAlexProvider
@@ -255,6 +258,14 @@ def _census_key(settings: Settings) -> str | None:
     )
 
 
+def _secret(value: SecretStr | None) -> str | None:
+    return (
+        None
+        if value is None or not value.get_secret_value().strip()
+        else value.get_secret_value()
+    )
+
+
 def _noaa_token(settings: Settings) -> str | None:
     token = settings.noaa_cdo_token
     return (
@@ -303,11 +314,22 @@ def _domain_providers(
         (Domain.EDUCATION, EricProvider(http)),
         (Domain.EDUCATION, UrbanEducationProvider(http)),
         (Domain.EDUCATION, OpenStaxProvider(http)),
+        (Domain.SPORTS, MlbStatsProvider(http)),
         (Domain.GOVERNMENT, BlsProvider(http, registration_key=_bls_key(settings))),
     ]
     census_key = _census_key(settings)
     if census_key:
         providers.append((Domain.GOVERNMENT, CensusProvider(http, api_key=census_key)))
+    football_key = _secret(settings.football_data_api_key)
+    if football_key:
+        providers.append(
+            (Domain.SPORTS, FootballDataProvider(http, token=football_key))
+        )
+    balldontlie_key = _secret(settings.balldontlie_api_key)
+    if balldontlie_key:
+        providers.append(
+            (Domain.SPORTS, BalldontlieNbaProvider(http, api_key=balldontlie_key))
+        )
     noaa_token = _noaa_token(settings)
     if noaa_token:
         providers.append((Domain.ENVIRONMENT, NoaaCdoProvider(http, token=noaa_token)))

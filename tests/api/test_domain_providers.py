@@ -25,6 +25,7 @@ KEYLESS = [
     "eric",
     "urban_education",
     "openstax",
+    "mlb_stats",
     "bls",
 ]
 MARKET = ["alpha_vantage", "polygon", "fmp"]
@@ -63,6 +64,7 @@ def test_keyless_statistics_are_always_on() -> None:
     assert domains["eric"] is Domain.EDUCATION
     assert domains["urban_education"] is Domain.EDUCATION
     assert domains["openstax"] is Domain.EDUCATION
+    assert domains["mlb_stats"] is Domain.SPORTS
     assert domains["usgs_quakes"] is Domain.ENVIRONMENT
     assert domains["bls"] is Domain.GOVERNMENT
 
