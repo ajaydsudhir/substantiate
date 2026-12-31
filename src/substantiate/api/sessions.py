@@ -39,6 +39,29 @@ def create_session(request: Request, now: Now) -> SessionOut:
     return SessionOut.of(record)
 
 
+@router.get("/sessions/{session_id}")
+def read_session(session_id: UUID, now: Now, request: Request) -> SessionOut:
+    """The session as it stands, for a client that reloads. A closed or expired session
+    still reads back, as closed. Reading an open session counts as activity."""
+    replay = request.app.state.replay
+    if replay is not None:
+        if session_id != REPLAY_SESSION_ID:
+            raise HTTPException(status_code=404, detail="session not found")
+        return SessionOut.of(replay.open_session(now))
+    with Session(_engine_of(request)) as db:
+        repo = SessionRepository(db)
+        record = repo.get_session(session_id, for_update=True)
+        if record is None:
+            raise HTTPException(status_code=404, detail="session not found")
+        if record.is_open:
+            # Same lock as expiry: a reload cannot race a close that is already running.
+            repo.touch(session_id, now)
+            db.commit()
+            record = repo.get_session(session_id)
+            assert record is not None
+    return SessionOut.of(record)
+
+
 @router.delete("/sessions/{session_id}")
 def close_session(
     session_id: UUID,

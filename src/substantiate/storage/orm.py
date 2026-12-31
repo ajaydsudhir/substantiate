@@ -229,6 +229,10 @@ class ClaimRow(Base):
     temporal_scope: Mapped[dict[str, Any]] = mapped_column(JSONB)
     required_evidence: Mapped[dict[str, Any]] = mapped_column(JSONB)
     verification_status: Mapped[str] = mapped_column(Text)
+    # A string default: inside this class `text` is the claim's text column.
+    human_confirmed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default="false"
+    )
 
 
 class EvidenceRelationshipRow(Base):
@@ -267,6 +271,7 @@ class TraceEventRow(Base):
     stage: Mapped[str] = mapped_column(Text)
     decision: Mapped[dict[str, Any]] = mapped_column(JSONB)
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), default=Decimal(0))
+    agent: Mapped[str | None] = mapped_column(Text)
 
 
 class JobRow(Base):

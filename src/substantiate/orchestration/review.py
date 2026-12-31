@@ -8,7 +8,7 @@ call runs, because nothing follows this node in the graph.
 from decimal import Decimal
 from typing import Any
 
-from substantiate.domain.investigation import Stage
+from substantiate.domain.investigation import AgentName, Stage
 from substantiate.orchestration.intake import Node, trace_event
 from substantiate.orchestration.state import InvestigationState
 
@@ -20,7 +20,11 @@ def review_node() -> Node:
             {"key": request.key, "reason": request.reason.value} if request else {}
         )
         return {
-            "trace": [trace_event(state, Stage.REVIEW, decision, Decimal(0))],
+            "trace": [
+                trace_event(
+                    state, Stage.REVIEW, decision, Decimal(0), agent=AgentName.REVIEWER
+                )
+            ],
         }
 
     return node

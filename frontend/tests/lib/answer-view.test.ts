@@ -8,6 +8,7 @@ const claim = (id: string, text: string, status = "supported"): AnswerClaim => (
   id,
   text,
   verification_status: status,
+  human_confirmed: false,
   evidence: [
     {
       evidence_id: `e-${id}`,

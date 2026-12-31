@@ -1,10 +1,11 @@
-import { VERIFICATION_LABEL } from "../../copy/strings";
+import { HUMAN_CONFIRMED_LABEL, VERIFICATION_LABEL } from "../../copy/strings";
 import { cx } from "../ui/cx";
 
 export interface ClaimMarkerProps {
   number: number;
   claimText: string;
   status: string;
+  humanConfirmed?: boolean;
   active: boolean;
   onSelect: () => void;
 }
@@ -14,10 +15,13 @@ export function ClaimMarker({
   number,
   claimText,
   status,
+  humanConfirmed = false,
   active,
   onSelect,
 }: ClaimMarkerProps) {
-  const label = VERIFICATION_LABEL[status] ?? "Other status";
+  const label = humanConfirmed
+    ? HUMAN_CONFIRMED_LABEL
+    : (VERIFICATION_LABEL[status] ?? "Other status");
   return (
     <button
       type="button"

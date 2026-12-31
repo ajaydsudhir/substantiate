@@ -226,6 +226,8 @@ class TraceEventOut(_Out):
     stage: str
     decision: dict[str, JsonValue]
     cost_usd: Decimal
+    # The agent that made the decision. Null for events recorded before agents existed.
+    agent: str | None = None
 
     @classmethod
     def of(cls, event: TraceEvent) -> TraceEventOut:
@@ -234,6 +236,7 @@ class TraceEventOut(_Out):
             stage=event.stage.value,
             decision=event.decision,
             cost_usd=event.cost_usd,
+            agent=event.agent.value if event.agent is not None else None,
         )
 
 
@@ -264,6 +267,8 @@ class ClaimOut(_Out):
     text: str
     claim_type: str
     verification_status: str
+    # A person confirmed it; the status is still the system's.
+    human_confirmed: bool
     relationships: list[RelationshipOut]
 
     @classmethod
@@ -273,6 +278,7 @@ class ClaimOut(_Out):
             text=claim.text,
             claim_type=claim.claim_type,
             verification_status=claim.verification_status.value,
+            human_confirmed=claim.human_confirmed,
             relationships=[RelationshipOut.of(r) for r in relationships],
         )
 
@@ -407,6 +413,8 @@ class AnswerClaimOut(_Out):
     id: UUID
     text: str
     verification_status: str
+    # A person confirmed it; the status is still the system's.
+    human_confirmed: bool
     evidence: list[CitedEvidenceOut]
 
     @classmethod
@@ -426,6 +434,7 @@ class AnswerClaimOut(_Out):
             id=claim.id,
             text=claim.text,
             verification_status=claim.verification_status.value,
+            human_confirmed=claim.human_confirmed,
             evidence=cited,
         )
 

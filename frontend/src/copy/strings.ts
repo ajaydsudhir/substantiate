@@ -20,6 +20,10 @@ export const VERIFICATION_LABEL: Record<string, string> = {
   insufficient: "Insufficient evidence",
 };
 
+/** Shown instead of a verification status when a person confirmed the claim. It says who
+ * decided, not that the system verified anything. */
+export const HUMAN_CONFIRMED_LABEL = "Human confirmed";
+
 /** Pipeline stage names (trace `stage`). Unknown names are shown as "Other step". */
 export const STAGE_LABEL: Record<string, string> = {
   interpret: "Reading the question",
@@ -31,6 +35,15 @@ export const STAGE_LABEL: Record<string, string> = {
   assess: "Judging sufficiency",
   refresh: "Refreshing evidence",
   answer: "Writing the answer",
+};
+
+/** The agent that made a step (trace `agent`). Unknown names are shown as written. */
+export const AGENT_LABEL: Record<string, string> = {
+  orchestrator: "Orchestrator",
+  scout: "Scout",
+  verifier: "Verifier",
+  writer: "Writer",
+  reviewer: "Human reviewer",
 };
 
 export function stageLabel(stage: string | null): string {

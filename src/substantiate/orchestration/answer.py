@@ -22,7 +22,7 @@ from substantiate.domain.answer_status import answer_status
 from substantiate.domain.budget import BudgetExceeded, Usage
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import RelationshipType, SourceTier, VerificationStatus
-from substantiate.domain.investigation import Stage
+from substantiate.domain.investigation import AgentName, Stage
 from substantiate.domain.sufficiency import (
     ClaimState,
     DraftCheck,
@@ -262,6 +262,7 @@ def answer_node(
                         "gaps": len(gaps),
                     },
                     Decimal(0),
+                    agent=AgentName.WRITER,
                 )
             ],
         }

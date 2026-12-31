@@ -2,7 +2,13 @@ import type { InvestigationDetail } from "../api/types";
 
 export interface SentenceView {
   text: string;
-  marker: { number: number; claimId: string; claimText: string; status: string } | null;
+  marker: {
+    number: number;
+    claimId: string;
+    claimText: string;
+    status: string;
+    humanConfirmed: boolean;
+  } | null;
 }
 
 /**
@@ -27,6 +33,7 @@ export function buildSentenceViews(detail: InvestigationDetail): SentenceView[] 
         claimId: claim.id,
         claimText: claim.text,
         status: claim.verification_status,
+        humanConfirmed: claim.human_confirmed,
       },
     };
   });

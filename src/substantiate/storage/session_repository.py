@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.investigation import (
+    AgentName,
     Investigation,
     InvestigationRecord,
     InvestigationStatus,
@@ -384,6 +385,7 @@ class SessionRepository:
                 temporal_scope=claim.temporal_scope.model_dump(mode="json"),
                 required_evidence=claim.required_evidence.model_dump(mode="json"),
                 verification_status=claim.verification_status.value,
+                human_confirmed=claim.human_confirmed,
             )
         )
         self._session.flush()
@@ -418,6 +420,7 @@ class SessionRepository:
                 stage=event.stage.value,
                 decision=event.decision,
                 cost_usd=event.cost_usd,
+                agent=event.agent.value if event.agent is not None else None,
             )
         )
         self._session.flush()
@@ -481,6 +484,7 @@ class SessionRepository:
                 stage=row.stage,
                 decision=row.decision,
                 cost_usd=row.cost_usd,
+                agent=AgentName(row.agent) if row.agent is not None else None,
             )
             for row in rows
         ]
@@ -512,6 +516,7 @@ class SessionRepository:
                             "temporal_scope": row.temporal_scope,
                             "required_evidence": row.required_evidence,
                             "verification_status": row.verification_status,
+                            "human_confirmed": row.human_confirmed,
                         }
                     ),
                     [_relationship(v) for v in verdicts],

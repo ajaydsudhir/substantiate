@@ -17,7 +17,7 @@ from substantiate.agents.interfaces import SearchReason, Worker
 from substantiate.domain.budget import Usage
 from substantiate.domain.claims import Claim
 from substantiate.domain.enums import VerificationStatus
-from substantiate.domain.investigation import Stage
+from substantiate.domain.investigation import AgentName, Stage
 from substantiate.orchestration.assess import route_after_assess
 from substantiate.orchestration.intake import Node, trace_event
 from substantiate.orchestration.state import (
@@ -62,6 +62,7 @@ def investigate_node(worker: Worker) -> Node:
                         Stage.INVESTIGATE,
                         {"claims": [str(c) for c in claim_ids], "searched": False},
                         Decimal(0),
+                        agent=AgentName.ORCHESTRATOR,
                     )
                 ],
             }
@@ -91,6 +92,7 @@ def investigate_node(worker: Worker) -> Node:
                 Stage.INVESTIGATE,
                 {"claims": [str(c) for c in claim_ids], "searched": True},
                 update["spent"].cost_usd,
+                agent=AgentName.SCOUT,
             )
         ]
         return update

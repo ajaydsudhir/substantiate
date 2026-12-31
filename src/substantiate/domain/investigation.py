@@ -35,6 +35,16 @@ class Stage(StrEnum):
     ANSWER = "answer"
 
 
+class AgentName(StrEnum):
+    """The agent that made a trace decision (ADR 0027), for agents that write events."""
+
+    ORCHESTRATOR = "orchestrator"
+    SCOUT = "scout"
+    VERIFIER = "verifier"
+    WRITER = "writer"
+    REVIEWER = "reviewer"
+
+
 class Investigation(_Model):
     id: UUID
     session_id: UUID
@@ -59,6 +69,8 @@ class TraceEvent(_Model):
     stage: Stage
     decision: dict[str, JsonValue]
     cost_usd: Decimal = Field(default=Decimal(0), ge=0)
+    # None only for events recorded before agents were named (11.1).
+    agent: AgentName | None = None
 
 
 class EvidenceBundle(_Model):

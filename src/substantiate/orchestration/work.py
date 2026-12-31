@@ -38,7 +38,7 @@ from substantiate.domain.enums import (
     VerificationStatus,
 )
 from substantiate.domain.evidence import Evidence
-from substantiate.domain.investigation import Stage
+from substantiate.domain.investigation import AgentName, Stage
 from substantiate.domain.tiering import assign_tier
 from substantiate.llm.types import LLMClient, LLMError
 from substantiate.orchestration.assess import SUPPORTING
@@ -166,6 +166,7 @@ def _unverified_round(
                 Stage.VERIFY,
                 {"verified": 0, "gaps": 1},
                 Decimal(0),
+                agent=AgentName.VERIFIER,
             )
         ],
     }
@@ -266,6 +267,7 @@ def verify_node(client: LLMClient, load: EvidenceLoader) -> Node:
                     Stage.VERIFY,
                     {"verified": len(new), "gaps": len(gaps)},
                     budget.spent.cost_usd,
+                    agent=AgentName.VERIFIER,
                 )
             ],
         }
@@ -353,6 +355,7 @@ def accept_node(load: EvidenceLoader) -> Node:
                     Stage.VERIFY,
                     {"verified": len(new), "gaps": len(gaps), "method": "rule"},
                     Decimal(0),
+                    agent=AgentName.VERIFIER,
                 )
             ],
         }

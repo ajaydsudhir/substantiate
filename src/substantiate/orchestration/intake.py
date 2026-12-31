@@ -10,7 +10,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
-from substantiate.domain.investigation import Stage, TraceEvent
+from substantiate.domain.investigation import AgentName, Stage, TraceEvent
 from substantiate.llm.types import LLMClient
 from substantiate.orchestration.state import InvestigationState, remaining
 from substantiate.sources.catalog import CATALOG
@@ -26,8 +26,11 @@ def trace_event(
     stage: Stage,
     decision: dict[str, Any],
     cost_usd: Decimal,
+    *,
+    agent: AgentName,
 ) -> TraceEvent:
-    """One decision in the trace. `sequence` follows the trace written so far."""
+    """One decision in the trace, with the agent that made it. `sequence` follows the
+    trace written so far."""
     return TraceEvent(
         id=uuid4(),
         investigation_id=state["investigation_id"],
@@ -35,6 +38,7 @@ def trace_event(
         stage=stage,
         decision=decision,
         cost_usd=cost_usd,
+        agent=agent,
     )
 
 
@@ -51,6 +55,7 @@ def interpret_node(
                 Stage.INTERPRET,
                 {"query_type": result.output.query_type.value},
                 cost,
+                agent=AgentName.ORCHESTRATOR,
             )
         ]
         # One event per add-on source the chosen domains would search but cannot:
@@ -72,6 +77,7 @@ def interpret_node(
                         "variable": skipped.source.credential_env or "",
                     },
                     cost_usd=Decimal(0),
+                    agent=AgentName.ORCHESTRATOR,
                 )
             )
         return {
@@ -108,6 +114,7 @@ def decompose_node(client: LLMClient) -> Node:
                     Stage.DECOMPOSE,
                     {"claims": len(claims)},
                     result.budget.spent.cost_usd,
+                    agent=AgentName.ORCHESTRATOR,
                 )
             ],
         }

@@ -4,7 +4,7 @@ import { DecisionList } from "../../components/ai/DecisionList";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { STAGE_LABEL, STEP_STATUS_LABEL } from "../../copy/strings";
+import { AGENT_LABEL, STAGE_LABEL, STEP_STATUS_LABEL } from "../../copy/strings";
 import { formatUsd } from "../../lib/money";
 import type { RunState } from "../../lib/run-state";
 import { stepStatus } from "../../lib/timeline";
@@ -54,7 +54,10 @@ export function ActivityTimeline({
                   {event.sequence}. {stage}
                 </p>
                 <p className="text-meta text-fg-muted">
-                  {STEP_STATUS_LABEL[status]}
+                  {event.agent
+                    ? (AGENT_LABEL[event.agent] ?? event.agent)
+                    : "Agent not recorded"}
+                  {` · ${STEP_STATUS_LABEL[status]}`}
                   {cost ? ` · ${cost}` : ""}
                 </p>
                 <details className="mt-1">

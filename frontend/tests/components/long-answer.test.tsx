@@ -15,6 +15,7 @@ const sentences: AnswerSentenceView[] = Array.from({ length: CLAIMS }, (_, index
     claimId: `claim-${index + 1}`,
     claimText: `Claim ${index + 1}`,
     status: "supported",
+    humanConfirmed: false,
   },
 }));
 

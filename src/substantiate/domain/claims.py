@@ -59,6 +59,8 @@ class Claim(_Model):
     temporal_scope: TemporalScope = TemporalScope()
     required_evidence: RequiredEvidence = RequiredEvidence()
     verification_status: VerificationStatus = VerificationStatus.PENDING
+    # A person confirmed this claim in a review. The verdict is still the system's.
+    human_confirmed: bool = False
 
 
 class EvidenceRelationship(_Model):

@@ -43,6 +43,8 @@ export interface AnswerClaim {
   id: string;
   text: string;
   verification_status: string;
+  /** A person confirmed the claim. The verification status is still the system's. */
+  human_confirmed: boolean;
   evidence: CitedEvidence[];
 }
 
@@ -114,6 +116,8 @@ export interface TraceEvent {
   stage: string;
   decision: Record<string, unknown>;
   cost_usd: string;
+  /** The agent that made the step; null for steps recorded before agents were named. */
+  agent: string | null;
 }
 
 export interface CandidateOut {

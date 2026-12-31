@@ -1,5 +1,5 @@
 import type { AnswerClaim } from "../../api/types";
-import { RELATIONSHIP_LABEL, TIER_LABEL } from "../../copy/strings";
+import { HUMAN_CONFIRMED_LABEL, RELATIONSHIP_LABEL, TIER_LABEL } from "../../copy/strings";
 import { citedSourceText } from "../../lib/citation";
 import { conflictOf, relationCounts } from "../../lib/evidence";
 import { safeHref } from "../../lib/safe-link";
@@ -21,7 +21,11 @@ export function ClaimEvidenceCard({
   return (
     <section aria-label="Claim evidence" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <ClaimStatus status={claim.verification_status} />
+        {claim.human_confirmed ? (
+          <p className="text-dense font-medium text-fg">{HUMAN_CONFIRMED_LABEL}</p>
+        ) : (
+          <ClaimStatus status={claim.verification_status} />
+        )}
         <p className="text-ui text-fg">{claim.text}</p>
         <p className="text-dense text-fg-muted">
           {counts.supporting} supporting · {counts.partial} partial · {counts.contradicting}{" "}

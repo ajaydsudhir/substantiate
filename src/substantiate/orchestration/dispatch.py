@@ -22,7 +22,7 @@ from substantiate.agents.scout import SCOUT_NAME
 from substantiate.domain.budget import Budget, Limits
 from substantiate.domain.claims import Claim
 from substantiate.domain.enums import VerificationStatus
-from substantiate.domain.investigation import Stage
+from substantiate.domain.investigation import AgentName, Stage
 from substantiate.orchestration.intake import trace_event
 from substantiate.orchestration.state import (
     RETRY_ROUND,
@@ -74,6 +74,7 @@ def plan_node(state: InvestigationState) -> dict[str, Any]:
                 Stage.PLAN,
                 {"round": round_number, "open_claims": open_ids},
                 Decimal(0),
+                agent=AgentName.ORCHESTRATOR,
             )
         ],
     }

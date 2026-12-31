@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
-from substantiate.domain.investigation import Stage
+from substantiate.domain.investigation import AgentName, Stage
 from substantiate.domain.review import (
     ConfirmClaim,
     DropEvidence,
@@ -123,6 +123,7 @@ def apply_decision(
                 "actions": [action.model_dump(mode="json") for action in actions],
             },
             Decimal(0),
+            agent=AgentName.REVIEWER,
         ),
     ]
     return cast(InvestigationState, updated)

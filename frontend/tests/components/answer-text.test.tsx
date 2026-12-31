@@ -31,6 +31,7 @@ describe("AnswerText", () => {
               claimId: "c1",
               claimText: "JSON output",
               status: "supported",
+              humanConfirmed: false,
             },
           },
         ]}
@@ -57,6 +58,7 @@ describe("AnswerText", () => {
               claimId: "c2",
               claimText: "Score",
               status: "contradicted",
+              humanConfirmed: false,
             },
           },
         ]}

@@ -14,7 +14,7 @@ from typing import Any
 from uuid import UUID
 
 from substantiate.domain.enums import SourceTier
-from substantiate.domain.investigation import Stage
+from substantiate.domain.investigation import AgentName, Stage
 from substantiate.domain.tiering import assign_tier
 from substantiate.llm.types import LLMClient
 from substantiate.orchestration.assess import SUPPORTING
@@ -134,6 +134,7 @@ def extract_node(
                         "gaps": len(gaps),
                     },
                     budget.spent.cost_usd,
+                    agent=AgentName.WRITER,
                 )
             ],
         }

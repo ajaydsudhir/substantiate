@@ -18,7 +18,7 @@ from uuid import UUID
 from substantiate.agents.interfaces import SearchReason, Worker
 from substantiate.domain.budget import Usage
 from substantiate.domain.claims import Claim
-from substantiate.domain.investigation import Stage
+from substantiate.domain.investigation import AgentName, Stage
 from substantiate.orchestration.assess import AWAITING_REVIEW, REVIEW_NODE
 from substantiate.orchestration.contradiction import route_after_investigation_check
 from substantiate.orchestration.intake import Node, trace_event
@@ -64,6 +64,7 @@ def refresh_node(worker: Worker) -> Node:
                         Stage.REFRESH,
                         {"claims": [str(c) for c in claim_ids], "searched": False},
                         Decimal(0),
+                        agent=AgentName.ORCHESTRATOR,
                     )
                 ],
             }
@@ -93,6 +94,7 @@ def refresh_node(worker: Worker) -> Node:
                 Stage.REFRESH,
                 {"claims": [str(c) for c in claim_ids], "searched": True},
                 update["spent"].cost_usd,
+                agent=AgentName.SCOUT,
             )
         ]
         return update

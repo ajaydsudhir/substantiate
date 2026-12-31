@@ -1,6 +1,6 @@
 """Single entry point: run one investigation on a compiled graph with its limits."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, cast
 from uuid import UUID, uuid4
@@ -192,7 +192,7 @@ def advance_investigation(
             request=final["review_request"],
             state=cast(InvestigationState, dict(final)),
         )
-    claims = tuple(final.get("claims", []))
+    claims = mark_human_confirmed(final.get("claims", []), final.get("confirmed", []))
     claim_ids = {claim.id for claim in claims}
     # Verdicts reused from an earlier run can sit on a question that extraction
     # replaced with its claims. They fed extraction, but no stored claim owns them,
@@ -211,6 +211,17 @@ def advance_investigation(
         answer_claim_ids=tuple(final.get("answer_claim_ids", [])),
         answer_confidence=final["answer_confidence"],
         generator_model=final.get("generator_model"),
+    )
+
+
+def mark_human_confirmed(
+    claims: Iterable[Claim], confirmed: Iterable[UUID]
+) -> tuple[Claim, ...]:
+    """The claims, with `human_confirmed` set for each id a person confirmed."""
+    ids = set(confirmed)
+    return tuple(
+        claim.model_copy(update={"human_confirmed": claim.id in ids})
+        for claim in claims
     )
 
 

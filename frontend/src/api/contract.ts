@@ -54,6 +54,7 @@ export const CitedEvidenceSchema = z.object({
 });
 
 export const AnswerClaimSchema = z.object({
+  human_confirmed: z.boolean(),
   id,
   text,
   verification_status: text,
@@ -96,6 +97,7 @@ export const TraceEventSchema = z.object({
   stage: text,
   decision: z.record(z.string(), z.unknown()),
   cost_usd: text,
+  agent: nullableText,
 });
 
 export const BoundingBoxSchema = z.object({

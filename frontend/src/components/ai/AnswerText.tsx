@@ -3,7 +3,13 @@ import { ClaimMarker } from "./ClaimMarker";
 export interface AnswerSentenceView {
   text: string;
   /** Null when a sentence rests on no claim. Such a sentence gets no marker. */
-  marker: { number: number; claimId: string; claimText: string; status: string } | null;
+  marker: {
+    number: number;
+    claimId: string;
+    claimText: string;
+    status: string;
+    humanConfirmed: boolean;
+  } | null;
 }
 
 export interface AnswerTextProps {
@@ -29,6 +35,7 @@ export function AnswerText({ sentences, activeClaimId, onSelectClaim }: AnswerTe
                 number={marker.number}
                 claimText={marker.claimText}
                 status={marker.status}
+                humanConfirmed={marker.humanConfirmed}
                 active={activeClaimId === marker.claimId}
                 onSelect={() => onSelectClaim(marker.claimId)}
               />

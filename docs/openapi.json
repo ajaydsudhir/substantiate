@@ -12,6 +12,10 @@
             "title": "Evidence",
             "type": "array"
           },
+          "human_confirmed": {
+            "title": "Human Confirmed",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -30,6 +34,7 @@
           "id",
           "text",
           "verification_status",
+          "human_confirmed",
           "evidence"
         ],
         "title": "AnswerClaimOut",
@@ -409,6 +414,10 @@
             "title": "Claim Type",
             "type": "string"
           },
+          "human_confirmed": {
+            "title": "Human Confirmed",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -435,6 +444,7 @@
           "text",
           "claim_type",
           "verification_status",
+          "human_confirmed",
           "relationships"
         ],
         "title": "ClaimOut",
@@ -1485,6 +1495,17 @@
       "TraceEventOut": {
         "additionalProperties": false,
         "properties": {
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent"
+          },
           "cost_usd": {
             "title": "Cost Usd",
             "type": "string"
@@ -2515,6 +2536,64 @@
           }
         },
         "summary": "Close Session",
+        "tags": [
+          "sessions"
+        ]
+      },
+      "get": {
+        "description": "The session as it stands, for a client that reloads. A closed or expired session\nstill reads back, as closed. Reading an open session counts as activity.",
+        "operationId": "read_session_v1_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Session",
         "tags": [
           "sessions"
         ]

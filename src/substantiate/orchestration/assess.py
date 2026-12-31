@@ -23,7 +23,7 @@ from substantiate.domain.budget import Budget, BudgetExceeded, Usage
 from substantiate.domain.claims import Claim, EvidenceRelationship
 from substantiate.domain.enums import SourceTier, VerificationStatus
 from substantiate.domain.independence import lineage_key
-from substantiate.domain.investigation import Stage
+from substantiate.domain.investigation import AgentName, Stage
 from substantiate.domain.review import find_review_request
 from substantiate.domain.sufficiency import (
     ClaimState,
@@ -251,6 +251,7 @@ def assess_node(client: LLMClient | None, *, today: Callable[[], date]) -> Node:
                     Stage.ASSESS,
                     {"outcome": outcome, "gaps": len(decision.gaps)},
                     spent.cost_usd if spent.calls else Decimal(0),
+                    agent=AgentName.ORCHESTRATOR,
                 )
             ],
         }
