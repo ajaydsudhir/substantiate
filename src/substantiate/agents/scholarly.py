@@ -36,6 +36,7 @@ from substantiate.retrieval.interfaces import SearchResult
 from substantiate.retrieval.providers.registry import ProviderRegistry, RegistrySearch
 
 ABSTRACT_METHOD = "abstract_only"
+RECORD_METHOD = "structured_record"
 # Only papers have abstracts to read. A repository description is not one.
 _PAPER_TYPES = frozenset({SourceType.PREPRINT, SourceType.PEER_REVIEWED_PAPER})
 
@@ -49,6 +50,8 @@ def scholarly_ingest(web: Ingest, abstracts: Ingest) -> Ingest:
     """Read the full text first; fall back to the abstract; else the own page."""
 
     def ingest(result: SearchResult, url: str, budget: Budget) -> IngestOutcome:
+        if result.record_text is not None:
+            return abstracts(result, url, budget)
         if result.full_text_url is None and _has_abstract(result):
             return abstracts(result, url, budget)
         try:
@@ -62,10 +65,22 @@ def scholarly_ingest(web: Ingest, abstracts: Ingest) -> Ingest:
 
 
 def make_abstract_ingest(engine: Engine, embedder: Embedder) -> Ingest:
-    """Store a paper's abstract as one `abstract_only` evidence row. No model call."""
+    """Store one text-only result as one evidence row. No model call.
+
+    A paper's abstract becomes `abstract_only` evidence. A structured record (a data
+    value with its period and unit) becomes `structured_record` evidence.
+    """
 
     def ingest(result: SearchResult, _url: str, budget: Budget) -> IngestOutcome:
-        if not _has_abstract(result):
+        if result.record_text is not None:
+            text = result.record_text
+            method = RECORD_METHOD
+            modality = Modality.STRUCTURED_RECORD
+        elif _has_abstract(result):
+            text = result.snippet
+            method = ABSTRACT_METHOD
+            modality = Modality.TEXT
+        else:
             raise IngestError("no abstract")
         source = Source(
             id=uuid4(),
@@ -73,13 +88,13 @@ def make_abstract_ingest(engine: Engine, embedder: Embedder) -> Ingest:
             origin=result.origin,
             published_on=result.published_on,
         )
-        element = Element(text=result.snippet, modality=Modality.TEXT)
+        element = Element(text=text, modality=modality)
         with Session(engine) as db:
             report = ingest_elements(
                 db,
                 source=source,
                 elements=[element],
-                extraction_method=ABSTRACT_METHOD,
+                extraction_method=method,
                 embedder=embedder,
             )
             ids = evidence_ids_of(db, report.source_id)

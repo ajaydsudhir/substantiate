@@ -1,8 +1,8 @@
 """Add-on source catalog: descriptors for the domain sources the code can search.
 
-Each entry records the terms as checked on `terms_checked` (ADR 0026). A source is
-searched only when its credential variable is set (ADR 0029). Keyless base sources
-are not listed here.
+Each entry records the terms as checked on `terms_checked` (ADR 0026). A keyed
+source is searched only when its credential variable is set (ADR 0029). Keyless base
+sources are not listed here; keyless domain sources are, and are always on.
 """
 
 from datetime import date
@@ -101,10 +101,61 @@ FMP = SourceDescriptor(
     terms_checked=TERMS_CHECKED,
 )
 
+WORLD_BANK = SourceDescriptor(
+    id="world_bank",
+    name="World Bank",
+    domain=Domain.GOVERNMENT,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "Non-commercial use with attribution to the World Bank Group; no derivative "
+        "or commercial use of the Materials; reasonable request volume. Private "
+        "research use only."
+    ),
+    terms_url="https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets",
+    # No numeric limit is published; 2 per second is this project's own cap.
+    rate_limit_per_second=2,
+    terms_checked=TERMS_CHECKED,
+)
+
+ECB_RATES = SourceDescriptor(
+    id="ecb",
+    name="European Central Bank",
+    domain=Domain.FINANCE,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "Free use if the information appears accurately and the ECB is cited. "
+        "Modifications must be stated. Private research use in this project."
+    ),
+    terms_url="https://www.ecb.europa.eu/services/disclaimer/html/index.en.html",
+    rate_limit_per_second=2,
+    terms_checked=TERMS_CHECKED,
+)
+
+EUROSTAT = SourceDescriptor(
+    id="eurostat",
+    name="Eurostat",
+    domain=Domain.GOVERNMENT,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "Reuse free with the source credited, a disclaimer that Eurostat is not "
+        "responsible for the reuse, and a statement of any modification "
+        "(Decision 2011/833/EU)."
+    ),
+    terms_url="https://ec.europa.eu/eurostat/help/copyright-notice",
+    rate_limit_per_second=2,
+    terms_checked=TERMS_CHECKED,
+)
+
 CATALOG: tuple[SourceDescriptor, ...] = (
     SEC_EDGAR,
     FRED,
     ALPHA_VANTAGE,
     POLYGON,
     FMP,
+    WORLD_BANK,
+    ECB_RATES,
+    EUROSTAT,
 )

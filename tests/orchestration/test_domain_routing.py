@@ -12,7 +12,7 @@ from substantiate.domain.enums import QueryType
 from substantiate.domain.investigation import Stage
 from substantiate.orchestration import intake
 from substantiate.sources.catalog import CATALOG
-from substantiate.sources.descriptor import Domain
+from substantiate.sources.descriptor import Access, Domain
 from substantiate.verification.interpret import PROMPT, QueryInterpretation
 
 T0 = datetime(2026, 12, 31, 12, 0, tzinfo=UTC)
@@ -73,7 +73,11 @@ def test_missing_keys_add_one_not_searched_event_per_domain_source(
     query_event, *skips = update["trace"]
     assert query_event.stage is Stage.INTERPRET
     assert query_event.sequence == 2
-    finance = [source.id for source in CATALOG if source.domain is Domain.FINANCE]
+    finance = [
+        source.id
+        for source in CATALOG
+        if source.domain is Domain.FINANCE and source.access is not Access.KEYLESS
+    ]
     assert [event.decision["source"] for event in skips] == finance
     assert [event.sequence for event in skips] == list(range(3, 3 + len(finance)))
     assert skips[1].decision == {

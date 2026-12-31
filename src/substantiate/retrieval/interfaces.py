@@ -51,6 +51,9 @@ class SearchResult:
     # Open-access PDF of the work, when the provider knows one. Preferred to the
     # snippet (the abstract) as the text to read.
     full_text_url: str | None = None
+    # A structured record (a data value with its period and unit). When set, it is
+    # stored as the evidence itself and no page is fetched.
+    record_text: str | None = None
 
 
 @dataclass(frozen=True)

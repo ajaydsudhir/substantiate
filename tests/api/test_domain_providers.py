@@ -4,71 +4,80 @@ import httpx
 from pydantic import SecretStr
 
 from substantiate.api.composition import _domain_providers
+from substantiate.retrieval.interfaces import SearchProvider
 from substantiate.settings import Settings
 from substantiate.sources.descriptor import Domain
+
+KEYLESS = ["world_bank", "ecb", "eurostat"]
+MARKET = ["alpha_vantage", "polygon", "fmp"]
+KEY = SecretStr("fakekey0123456789abcdefghijklmn")  # not a real key; fixtures only
 
 
 def _settings(**values: Any) -> Settings:
     return Settings(_env_file=None, **values)
 
 
-def test_no_add_on_credential_means_no_domain_route() -> None:
-    client = httpx.Client()
-
-    assert _domain_providers(_settings(), client) == []
-    assert _domain_providers(_settings(fred_api_key=SecretStr("  ")), client) == []
+def _names(providers: list[tuple[Domain, SearchProvider]]) -> list[str]:
+    return [provider.name for _, provider in providers]
 
 
-def test_each_credential_enables_its_finance_provider() -> None:
+def _domains(providers: list[tuple[Domain, SearchProvider]]) -> dict[str, Domain]:
+    return {provider.name: domain for domain, provider in providers}
+
+
+def test_keyless_statistics_are_always_on() -> None:
+    providers = _domain_providers(_settings(), httpx.Client())
+
+    assert _names(providers) == KEYLESS
+    domains = _domains(providers)
+    assert domains["world_bank"] is Domain.GOVERNMENT
+    assert domains["ecb"] is Domain.FINANCE
+    assert domains["eurostat"] is Domain.GOVERNMENT
+
+
+def test_blank_credentials_add_no_keyed_provider() -> None:
+    providers = _domain_providers(
+        _settings(fred_api_key=SecretStr("  ")), httpx.Client()
+    )
+
+    assert _names(providers) == KEYLESS
+
+
+def test_each_credential_enables_its_provider() -> None:
     client = httpx.Client()
 
     sec_only = _domain_providers(
         _settings(sec_user_agent="Lab lab@example.org"), client
     )
     both = _domain_providers(
-        _settings(
-            sec_user_agent="Lab lab@example.org",
-            fred_api_key=SecretStr("fakekey0123456789abcdefghijklmn"),
-        ),
-        client,
+        _settings(sec_user_agent="Lab lab@example.org", fred_api_key=KEY), client
     )
 
-    assert [provider.name for _, provider in sec_only] == ["sec_edgar"]
-    assert [provider.name for _, provider in both] == ["sec_edgar", "fred"]
-    assert {domain for domain, _ in both} == {Domain.FINANCE}
+    assert _names(sec_only) == [*KEYLESS, "sec_edgar"]
+    assert _names(both) == [*KEYLESS, "sec_edgar", "fred"]
+    assert _domains(both)["fred"] is Domain.FINANCE
+    assert _domains(both)["sec_edgar"] is Domain.FINANCE
 
 
 def test_each_market_key_enables_its_finance_provider() -> None:
-    client = httpx.Client()
-    key = SecretStr("fakekey0123456789abcdefghijklmn")
-
     enabled = _domain_providers(
-        _settings(
-            alpha_vantage_api_key=key,
-            polygon_api_key=key,
-            fmp_api_key=key,
-        ),
-        client,
+        _settings(alpha_vantage_api_key=KEY, polygon_api_key=KEY, fmp_api_key=KEY),
+        httpx.Client(),
     )
 
-    assert [provider.name for _, provider in enabled] == [
-        "alpha_vantage",
-        "polygon",
-        "fmp",
-    ]
-    assert {domain for domain, _ in enabled} == {Domain.FINANCE}
+    assert _names(enabled) == [*KEYLESS, *MARKET]
+    domains = _domains(enabled)
+    assert {domains[name] for name in MARKET} == {Domain.FINANCE}
 
 
-def test_blank_market_key_adds_no_provider() -> None:
-    client = httpx.Client()
+def test_blank_market_key_adds_no_market_provider() -> None:
     blank = SecretStr("   ")
 
-    assert (
-        _domain_providers(
-            _settings(
-                alpha_vantage_api_key=blank, polygon_api_key=blank, fmp_api_key=blank
-            ),
-            client,
-        )
-        == []
+    providers = _domain_providers(
+        _settings(
+            alpha_vantage_api_key=blank, polygon_api_key=blank, fmp_api_key=blank
+        ),
+        httpx.Client(),
     )
+
+    assert _names(providers) == KEYLESS

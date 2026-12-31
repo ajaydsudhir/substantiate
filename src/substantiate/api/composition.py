@@ -84,6 +84,8 @@ from substantiate.retrieval.providers.alpha_vantage import AlphaVantageProvider
 from substantiate.retrieval.providers.arxiv import ArxivProvider
 from substantiate.retrieval.providers.base import CreditCap, ProviderError
 from substantiate.retrieval.providers.crossref import CrossrefProvider
+from substantiate.retrieval.providers.ecb import EcbProvider
+from substantiate.retrieval.providers.eurostat import EurostatProvider
 from substantiate.retrieval.providers.fmp import FmpProvider
 from substantiate.retrieval.providers.fred import FredProvider
 from substantiate.retrieval.providers.github import GitHubProvider
@@ -93,6 +95,7 @@ from substantiate.retrieval.providers.registry import ProviderEntry, ProviderReg
 from substantiate.retrieval.providers.sec_edgar import SecEdgarProvider
 from substantiate.retrieval.providers.semantic_scholar import SemanticScholarProvider
 from substantiate.retrieval.providers.tavily import TavilyProvider
+from substantiate.retrieval.providers.worldbank import WorldBankProvider
 from substantiate.settings import Settings
 from substantiate.sources.descriptor import Domain
 from substantiate.sources.registry import configured_variables
@@ -215,8 +218,15 @@ def _web_pdf_reader(store: PageStore) -> PdfReader | None:
 def _domain_providers(
     settings: Settings, http: httpx.Client
 ) -> list[tuple[Domain, SearchProvider]]:
-    """Add-on providers whose credential is set. Descriptors: sources/catalog.py."""
-    providers: list[tuple[Domain, SearchProvider]] = []
+    """Add-on providers whose credential is set. Descriptors: sources/catalog.py.
+
+    Keyless official statistics are always on: they need no credential.
+    """
+    providers: list[tuple[Domain, SearchProvider]] = [
+        (Domain.GOVERNMENT, WorldBankProvider(http)),
+        (Domain.FINANCE, EcbProvider(http)),
+        (Domain.GOVERNMENT, EurostatProvider(http)),
+    ]
     if settings.sec_user_agent.strip():
         sec = SecEdgarProvider(http, user_agent=settings.sec_user_agent)
         providers.append((Domain.FINANCE, sec))
@@ -322,6 +332,7 @@ def _workers(
             domain_providers,
             ingest=scholarly_fetch,
             bounds=Bounds(max_steps=SCHOLARLY_MAX_STEPS, max_calls=SCHOLARLY_MAX_CALLS),
+            client=llm,
         )
     return {
         "scout": Scout(routes),

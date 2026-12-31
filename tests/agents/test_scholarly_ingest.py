@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from substantiate.agents.scholarly import (
     ABSTRACT_METHOD,
+    RECORD_METHOD,
     make_abstract_ingest,
     scholarly_ingest,
 )
@@ -143,3 +144,49 @@ class _FakeEmbedder:
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         return [[0.0] * EMBEDDING_DIMENSION for _ in texts]
+
+
+_RECORD_TEXT = "US dollar per euro. Latest 1 periods (unit: USD per EUR): 2026-11: 1.1"
+
+
+def _record() -> SearchResult:
+    return SearchResult(
+        provider="ecb",
+        title="US dollar per euro (European Central Bank)",
+        url="https://data.ecb.europa.eu/data/datasets/EXR",
+        origin="ecb:M.USD.EUR.SP00.A",
+        source_type=SourceType.OFFICIAL_REPORT,
+        published_on=None,
+        snippet=_RECORD_TEXT,
+        record_text=_RECORD_TEXT,
+    )
+
+
+def test_record_is_stored_without_fetching_its_page() -> None:
+    web, stored = _Recorder(), _Recorder()
+    ingest = scholarly_ingest(web, stored)
+
+    ingest(_record(), "https://data.ecb.europa.eu/data/datasets/EXR", _budget())
+
+    assert web.calls == []
+    assert stored.calls == ["https://data.ecb.europa.eu/data/datasets/EXR"]
+
+
+def test_record_is_stored_once_as_structured_record_evidence(
+    migrated_engine: Engine,
+) -> None:
+    ingest = make_abstract_ingest(migrated_engine, _FakeEmbedder())
+    record = _record()
+
+    outcome = ingest(record, "https://data.ecb.europa.eu/data/datasets/EXR", _budget())
+
+    (evidence_id,) = outcome.evidence_ids
+    with Session(migrated_engine) as db:
+        row = db.get(EvidenceRow, evidence_id)
+        assert row is not None
+        assert row.extraction_method == RECORD_METHOD
+        assert row.content == _RECORD_TEXT
+    with migrated_engine.begin() as conn:
+        conn.execute(
+            text("DELETE FROM persistent.evidence WHERE id = :i"), {"i": evidence_id}
+        )
