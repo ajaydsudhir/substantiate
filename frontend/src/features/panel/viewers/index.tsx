@@ -3,11 +3,13 @@ import { PageImage } from "../PageImage";
 import { CodeViewer } from "./code";
 import { FactView } from "./fact";
 import { TableViewer } from "./table";
+import { QuoteView, parseLegalQuote } from "./quote";
+import { TranscriptView } from "./transcript";
 import { TreeView } from "./tree";
 
 /**
- * Which viewer shows a passage. Transcript and legal-quote renderers come in 10.6; until then
- * transcripts show the passage text.
+ * Which viewer shows a passage. A court opinion is recognised by its text, since the record
+ * has no legal modality.
  */
 export type ViewerKind =
   "passage" | "page" | "table" | "code" | "tree" | "fact" | "transcript";
@@ -44,12 +46,17 @@ function body(evidence: EvidenceOut) {
       return <TreeView content={content} />;
     case "fact":
       return <FactView content={content} origin={source.origin} />;
-    default:
+    case "transcript":
+      return <TranscriptView content={content} />;
+    default: {
+      const quote = parseLegalQuote(content);
+      if (quote !== null) return <QuoteView quote={quote} origin={source.origin} />;
       return (
         <blockquote className="border-l-2 border-border-strong pl-3 text-ui text-fg whitespace-pre-wrap">
           {content}
         </blockquote>
       );
+    }
   }
 }
 
