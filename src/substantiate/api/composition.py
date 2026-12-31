@@ -87,10 +87,13 @@ from substantiate.retrieval.providers.base import CreditCap, ProviderError
 from substantiate.retrieval.providers.courtlistener import CourtListenerProvider
 from substantiate.retrieval.providers.crossref import CrossrefProvider
 from substantiate.retrieval.providers.ecb import EcbProvider
+from substantiate.retrieval.providers.ecfr import EcfrProvider
+from substantiate.retrieval.providers.eurlex import EurLexProvider
 from substantiate.retrieval.providers.eurostat import EurostatProvider
 from substantiate.retrieval.providers.fmp import FmpProvider
 from substantiate.retrieval.providers.fred import FredProvider
 from substantiate.retrieval.providers.github import GitHubProvider
+from substantiate.retrieval.providers.govinfo import GovInfoProvider
 from substantiate.retrieval.providers.medlineplus import MedlinePlusProvider
 from substantiate.retrieval.providers.openalex import OpenAlexProvider
 from substantiate.retrieval.providers.openfda import OpenFdaProvider
@@ -250,10 +253,17 @@ def _domain_providers(
         (Domain.HEALTHCARE, RxNavProvider(http)),
         (Domain.HEALTHCARE, MedlinePlusProvider(http)),
         (Domain.GOVERNMENT, WhoGhoProvider(http)),
+        (Domain.LAW, EcfrProvider(http)),
+        (Domain.LAW, EurLexProvider(http)),
     ]
     if settings.sec_user_agent.strip():
         sec = SecEdgarProvider(http, user_agent=settings.sec_user_agent)
         providers.append((Domain.FINANCE, sec))
+    govinfo_key = settings.govinfo_api_key
+    if govinfo_key is not None and govinfo_key.get_secret_value().strip():
+        providers.append(
+            (Domain.LAW, GovInfoProvider(http, api_key=govinfo_key.get_secret_value()))
+        )
     token = settings.courtlistener_token
     if token is not None and token.get_secret_value().strip():
         cl = CourtListenerProvider(http, token=token.get_secret_value())

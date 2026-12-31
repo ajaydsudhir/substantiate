@@ -1,0 +1,13 @@
+{
+  "_note": "PARTIAL live capture, 2026-12-31, DEMO_KEY, query 'copyright'. The first result is kept as returned; its lastModified value was cut off in the capture, so it is kept as far as it was seen. A later call with DEMO_KEY returned HTTP 500, so no full capture exists. Re-capture with a real api.data.gov key before release.",
+  "count": 90548,
+  "offsetMark": "AoIIQfa/Kz8VVVNDT0RFLTIwMjQtdGl0bGUxNy1VU0NPREUtMjAyNC10aXRsZTE3LWNoYXAzLXNlYzMwNA==",
+  "results": [
+    {
+      "title": "Copyright Rules and Regulations: Copyright, Registration of Claims to Copyright",
+      "packageId": "FR-2000-06-28",
+      "granuleId": "00-16240",
+      "lastModified": "2026-12-02T02:44"
+    }
+  ]
+}

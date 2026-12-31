@@ -235,6 +235,57 @@ COURTLISTENER = SourceDescriptor(
     terms_checked=TERMS_CHECKED,
 )
 
+ECFR = SourceDescriptor(
+    id="ecfr",
+    name="eCFR (Code of Federal Regulations)",
+    domain=Domain.LAW,
+    modalities=frozenset({Modality.TEXT}),
+    access=Access.KEYLESS,
+    licence=(
+        "Most CFR text is US government work (public domain); reprinted material may "
+        "keep its own copyright. The eCFR is not an official legal edition. Terms page "
+        "not read directly; checked from secondary sources."
+    ),
+    terms_url="https://www.ecfr.gov/reader-aids/ecfr-developer-resources",
+    # No published limit found; 1 per second is this project's own cap.
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+EURLEX = SourceDescriptor(
+    id="eurlex",
+    name="EUR-Lex (CELLAR)",
+    domain=Domain.LAW,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEYLESS,
+    licence=(
+        "Reuse free of charge subject to copyright conditions (Commission Decision "
+        "2011/833/EU). Attribution wording not confirmed: decision text not read."
+    ),
+    terms_url="https://eur-lex.europa.eu/content/help/data-reuse/reuse-contents-eurlex-details.html",
+    # No published limit found; 1 per second is this project's own cap.
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+GOVINFO = SourceDescriptor(
+    id="govinfo",
+    name="GovInfo (GPO)",
+    domain=Domain.LAW,
+    modalities=frozenset({Modality.TEXT}),
+    access=Access.KEY,
+    credential_env="GOVINFO_API_KEY",
+    licence=(
+        "api.data.gov key required. US government publications are generally public "
+        "domain (17 U.S.C. 105); contractor and third-party material may be copyright. "
+        "Cite GPO and govinfo. 36,000 requests an hour per GPO."
+    ),
+    terms_url="https://www.govinfo.gov/features/api",
+    # 36,000 requests an hour is 10 a second; 2 a second is this project's own cap.
+    rate_limit_per_second=2,
+    terms_checked=TERMS_CHECKED,
+)
+
 CATALOG: tuple[SourceDescriptor, ...] = (
     SEC_EDGAR,
     FRED,
@@ -249,4 +300,7 @@ CATALOG: tuple[SourceDescriptor, ...] = (
     MEDLINEPLUS,
     WHO_GHO,
     COURTLISTENER,
+    ECFR,
+    EURLEX,
+    GOVINFO,
 )

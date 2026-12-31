@@ -16,6 +16,8 @@ KEYLESS = [
     "rxnav",
     "medlineplus",
     "who_gho",
+    "ecfr",
+    "eurlex",
 ]
 MARKET = ["alpha_vantage", "polygon", "fmp"]
 KEY = SecretStr("fakekey0123456789abcdefghijklmn")  # not a real key; fixtures only
@@ -45,6 +47,8 @@ def test_keyless_statistics_are_always_on() -> None:
     assert domains["rxnav"] is Domain.HEALTHCARE
     assert domains["medlineplus"] is Domain.HEALTHCARE
     assert domains["who_gho"] is Domain.GOVERNMENT
+    assert domains["ecfr"] is Domain.LAW
+    assert domains["eurlex"] is Domain.LAW
 
 
 def test_blank_credentials_add_no_keyed_provider() -> None:
@@ -105,3 +109,15 @@ def test_courtlistener_token_enables_law_provider_only_when_set() -> None:
     assert "courtlistener" not in _names(blank)
     assert _names(with_token) == [*KEYLESS, "courtlistener"]
     assert _domains(with_token)["courtlistener"] is Domain.LAW
+
+
+def test_govinfo_key_enables_law_provider_only_when_set() -> None:
+    client = httpx.Client()
+    without = _domain_providers(_settings(), client)
+    blank = _domain_providers(_settings(govinfo_api_key=SecretStr(" ")), client)
+    with_key = _domain_providers(_settings(govinfo_api_key=KEY), client)
+
+    assert "govinfo" not in _names(without)
+    assert "govinfo" not in _names(blank)
+    assert _names(with_key) == [*KEYLESS, "govinfo"]
+    assert _domains(with_key)["govinfo"] is Domain.LAW
