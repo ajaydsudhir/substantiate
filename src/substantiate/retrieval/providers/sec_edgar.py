@@ -71,21 +71,26 @@ class SecEdgarProvider:
         self._limiter = limiter or IntervalLimiter(INTERVAL_S)
 
     def search(self, query: str) -> list[SearchResult]:
-        """Recent filings for a company. A trailing form name narrows the list."""
+        """Recent filings for the company a question names. A form name in the query
+        (for example 10-K) narrows the list. The query can be a sentence: the company
+        is found from its words, by ticker or by name."""
         words = query.split()
         if not words:
             raise ValueError("query must not be blank")
-        form = (
-            words[-1].upper() if len(words) > 1 and words[-1].upper() in FORMS else None
-        )
-        company = " ".join(words[:-1] if form else words)
-        return self.filings(company, form=form)
-
-    def filings(self, company: str, *, form: str | None = None) -> list[SearchResult]:
-        resolved = self._resolve(company)
+        form = next((w.upper() for w in words if w.upper() in FORMS), None)
+        rest = [w for w in words if w.upper() != form]
+        resolved = _resolve_words(rest, self._tickers())
         if resolved is None:
             return []
-        cik, name = resolved
+        return self._filings(*resolved, form=form)
+
+    def filings(self, company: str, *, form: str | None = None) -> list[SearchResult]:
+        resolved = _resolve_words(company.split(), self._tickers())
+        if resolved is None:
+            return []
+        return self._filings(*resolved, form=form)
+
+    def _filings(self, cik: int, name: str, *, form: str | None) -> list[SearchResult]:
         data = self._get_json(SUBMISSIONS_URL.format(cik=_cik(cik)))
         recent = data.get("filings", {}).get("recent", {})
         results: list[SearchResult] = []
@@ -105,7 +110,7 @@ class SecEdgarProvider:
                     provider=self.name,
                     title=f"{name} {filed_form} filed {filed}",
                     url=ARCHIVE_URL.format(
-                        cik=int(cik), accession=_nodash(accession), document=document
+                        cik=cik, accession=_nodash(accession), document=document
                     ),
                     origin=f"sec:{_cik(cik)}:{accession}",
                     source_type=SourceType.OFFICIAL_REPORT,
@@ -121,7 +126,7 @@ class SecEdgarProvider:
         """XBRL facts for the given us-gaap concepts, newest period first."""
         if not concepts:
             raise ValueError("concepts must not be empty")
-        resolved = self._resolve(company)
+        resolved = _resolve_words(company.split(), self._tickers())
         if resolved is None:
             return []
         cik, _ = resolved
@@ -138,20 +143,9 @@ class SecEdgarProvider:
         found.sort(key=lambda fact: (fact.period_end, fact.filed), reverse=True)
         return found[: self._max_results * len(concepts)]
 
-    def _resolve(self, company: str) -> tuple[int, str] | None:
-        """CIK and name for a ticker (exact) or a company name (contains)."""
-        needle = company.strip().lower()
-        if not needle:
-            raise ValueError("company must not be blank")
+    def _tickers(self) -> list[dict[str, Any]]:
         tickers = self._get_json(TICKERS_URL)
-        rows = [row for row in tickers.values() if isinstance(row, dict)]
-        for row in rows:
-            if str(row.get("ticker", "")).lower() == needle:
-                return _row(row)
-        for row in rows:
-            if needle in str(row.get("title", "")).lower():
-                return _row(row)
-        return None
+        return [row for row in tickers.values() if isinstance(row, dict)]
 
     def _get_json(self, url: str) -> dict[str, Any]:
         self._limiter.wait()
@@ -161,6 +155,39 @@ class SecEdgarProvider:
         if not isinstance(body, dict):
             raise ProviderError("SEC response is not a JSON object")
         return body
+
+
+def _resolve_words(
+    words: Sequence[str], rows: Sequence[dict[str, Any]]
+) -> tuple[int, str] | None:
+    """CIK and name for the company named by `words`, or None.
+
+    In order: the whole phrase as a ticker, then as part of a name; then each word as
+    a ticker; then each word of four or more letters as a whole word of a name. The
+    last step can match a common word that is also in a company name, so the caller
+    should use company-specific words where it can.
+    """
+    if not words:
+        raise ValueError("company must not be blank")
+    phrase = " ".join(words).lower()
+    for row in rows:
+        if str(row.get("ticker", "")).lower() == phrase:
+            return _row(row)
+    for row in rows:
+        if phrase in str(row.get("title", "")).lower():
+            return _row(row)
+    for word in words:
+        for row in rows:
+            if str(row.get("ticker", "")).lower() == word.lower():
+                return _row(row)
+    for word in words:
+        if len(word) < 4:
+            continue
+        pattern = re.compile(rf"\b{re.escape(word.lower())}\b")
+        for row in rows:
+            if pattern.search(str(row.get("title", "")).lower()):
+                return _row(row)
+    return None
 
 
 def _row(row: dict[str, Any]) -> tuple[int, str] | None:

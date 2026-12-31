@@ -117,3 +117,21 @@ def test_facts_carry_filing_index_url_and_skip_malformed_entries() -> None:
         "https://www.sec.gov/Archives/edgar/data/320193/"
         "000032019324000123/0000320193-24-000123-index.htm"
     )
+
+
+def test_a_question_sentence_finds_the_company_by_name_and_form() -> None:
+    results = _provider([]).search("What was Apple revenue in 2024? 10-K")
+
+    assert [r.title for r in results] == [
+        "Apple Inc. 10-K filed 2024-11-01",
+    ]
+
+
+def test_a_question_sentence_finds_the_company_by_ticker() -> None:
+    results = _provider([]).search("AAPL outlook")
+
+    assert len(results) == 2
+
+
+def test_a_sentence_with_no_company_returns_no_results() -> None:
+    assert _provider([]).search("how do interest rates affect housing") == []
