@@ -12,6 +12,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from substantiate.domain.claims import Claim, EvidenceRelationship
@@ -296,13 +297,23 @@ class SessionRepository:
         return True
 
     def _commit_to_day(self, created_at: datetime, amount: Decimal) -> None:
-        """Add to the UTC day's committed total. Upserts the day's row."""
+        """Add to the UTC day's committed total in one atomic upsert.
+
+        A read-then-insert loses a race: two runs ending on the same new day both see
+        no row, and the second insert fails. ON CONFLICT makes the second add the
+        amount to the first's row, and waits for the first run's commit to do so.
+        """
         day = created_at.astimezone(UTC).date()
-        ledger = self._session.get(DailySpendRow, day)
-        if ledger is None:
-            self._session.add(DailySpendRow(day=day, committed_usd=amount))
-        else:
-            ledger.committed_usd = ledger.committed_usd + amount
+        insert = pg_insert(DailySpendRow).values(day=day, committed_usd=amount)
+        self._session.execute(
+            insert.on_conflict_do_update(
+                index_elements=[DailySpendRow.day],
+                set_={
+                    "committed_usd": DailySpendRow.committed_usd
+                    + insert.excluded.committed_usd
+                },
+            )
+        )
         self._session.flush()
 
     def get_record(self, investigation_id: UUID) -> InvestigationRecord | None:
