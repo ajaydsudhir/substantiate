@@ -1,5 +1,5 @@
 import os
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -216,6 +216,7 @@ def _runner(
         review_before_answer: bool = False,
         resume: InvestigationState | None = None,
         cancelled: Callable[[], bool] | None = None,
+        keys: Mapping[str, str] | None = None,
     ) -> RunOutcome:
         replies = ConflictReplies if conflict else SchemaReplies
         client = StructuredClient(

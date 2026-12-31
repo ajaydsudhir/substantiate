@@ -244,6 +244,16 @@ async def decide(
         raise HTTPException(status_code=409, detail="replay is read-only")
     if request.app.state.kill_switch:
         raise HTTPException(status_code=503, detail="investigations are paused")
+    key_check = request.app.state.key_check
+    if key_check is not None:
+        # Before the decision is applied: a resume with a missing base key changes
+        # nothing, and the run stays waiting until the key is given (task 11.4).
+        try:
+            key_check(body.keys.supplied() if body.keys else {})
+        except MissingKeyError as error:
+            # The names let the client ask only for the keys that are missing.
+            detail = {"message": str(error), "missing": list(error.variables)}
+            raise HTTPException(status_code=422, detail=detail) from error
     service = get_service(request)
     investigation_id = record.investigation.id
     session_id = record.investigation.session_id

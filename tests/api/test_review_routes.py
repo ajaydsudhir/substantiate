@@ -5,7 +5,8 @@ here calls a model or a search provider. Storage, the graph, the service and the
 routes are the real code.
 """
 
-from collections.abc import Iterator
+from collections.abc import Callable, Generator, Iterator, Mapping
+from contextlib import contextmanager
 from types import SimpleNamespace
 from uuid import UUID, uuid4
 
@@ -15,6 +16,7 @@ from sqlalchemy import Engine
 
 from substantiate.api.app import create_app
 from substantiate.api.investigations import SESSION_HEADER
+from substantiate.llm.keys import MissingKeyError
 
 QUERY = "does tool X support JSON output"
 
@@ -208,3 +210,103 @@ def test_review_before_answer_needs_review(client: TestClient) -> None:
     )
 
     assert response.status_code == 422
+
+
+def _pending_claim(client: TestClient, investigation_id: str, session_id: str) -> str:
+    review = client.get(
+        f"/v1/investigations/{investigation_id}/review",
+        headers={SESSION_HEADER: session_id},
+    )
+    assert review.status_code == 200
+    claim_id: str = review.json()["claims"][0]["id"]
+    return claim_id
+
+
+@contextmanager
+def _client_with_key_check(
+    engine: Engine,
+    stored: tuple[UUID, UUID],
+    stored_pipeline: SimpleNamespace,
+    key_check: Callable[[Mapping[str, str]], None],
+) -> Generator[TestClient]:
+    runner = stored_pipeline.runner(engine, stored)
+    with TestClient(create_app(engine, runner=runner, key_check=key_check)) as client:
+        yield client
+
+
+def _pending_claim(client: TestClient, investigation_id: str, session_id: str) -> str:
+    review = client.get(
+        f"/v1/investigations/{investigation_id}/review",
+        headers={SESSION_HEADER: session_id},
+    )
+    assert review.status_code == 200
+    claim_id: str = review.json()["claims"][0]["id"]
+    return claim_id
+
+
+def test_a_resume_without_a_base_key_is_refused_and_changes_nothing(
+    migrated_engine: Engine,
+    stored: tuple[UUID, UUID],
+    stored_pipeline: SimpleNamespace,
+) -> None:
+    """Resume asks only for missing keys (task 11.4). A refused decision applies
+    nothing: the run stays waiting, so the person can resume once the key is given."""
+
+    armed = [False]  # the check also guards `ask`; refuse only once the run is paused
+
+    def refuse(supplied: Mapping[str, str]) -> None:
+        if armed[0]:
+            raise MissingKeyError(["ANTHROPIC_API_KEY"])
+
+    with _client_with_key_check(migrated_engine, stored, stored_pipeline, refuse) as c:
+        session_id, investigation_id = _paused_before_answer(c)
+        claim_id = _pending_claim(c, investigation_id, session_id)
+        armed[0] = True
+        response = c.post(
+            f"/v1/investigations/{investigation_id}/decisions",
+            headers={SESSION_HEADER: session_id},
+            json={"actions": [{"type": "confirm", "claim_id": claim_id}]},
+        )
+
+        assert response.status_code == 422
+        detail = response.json()["detail"]
+        assert detail["missing"] == ["ANTHROPIC_API_KEY"]
+        assert "ANTHROPIC_API_KEY" in detail["message"]
+        status = _read(c, investigation_id, session_id)["status"]
+        assert status == "awaiting_review"
+
+
+def test_a_resume_with_the_missing_key_proceeds_and_the_key_is_not_stored(
+    migrated_engine: Engine,
+    stored: tuple[UUID, UUID],
+    stored_pipeline: SimpleNamespace,
+) -> None:
+    seen: list[Mapping[str, str]] = []
+    secret = "sk-test-not-stored-123"
+
+    def accept(supplied: Mapping[str, str]) -> None:
+        seen.append(supplied)
+
+    with _client_with_key_check(migrated_engine, stored, stored_pipeline, accept) as c:
+        session_id, investigation_id = _paused_before_answer(c)
+        claim_id = _pending_claim(c, investigation_id, session_id)
+        decided = c.post(
+            f"/v1/investigations/{investigation_id}/decisions",
+            headers={SESSION_HEADER: session_id},
+            json={
+                "actions": [{"type": "confirm", "claim_id": claim_id}],
+                "keys": {"anthropic_api_key": secret},
+            },
+        )
+        assert decided.status_code == 202
+        _wait(c, investigation_id, session_id)
+
+        # `ask` checks keys too (with none supplied); the decision is the last call.
+        assert seen[-1] == {"anthropic": secret}
+        assert _read(c, investigation_id, session_id)["status"] == "answered"
+        headers = {SESSION_HEADER: session_id}
+        for url in (
+            f"/v1/investigations/{investigation_id}",
+            f"/v1/investigations/{investigation_id}/trace",
+        ):
+            assert secret not in c.get(url, headers=headers).text

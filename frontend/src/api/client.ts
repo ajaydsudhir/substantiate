@@ -8,12 +8,20 @@ export const SESSION_HEADER = "X-Session-ID";
 export class ApiError extends Error {
   readonly status: number;
   readonly retryAfterSeconds: number | null;
+  /** Environment names of provider keys a refused resume needs (decision 422 only). */
+  readonly missingKeys: readonly string[];
 
-  constructor(status: number, message: string, retryAfterSeconds: number | null = null) {
+  constructor(
+    status: number,
+    message: string,
+    retryAfterSeconds: number | null = null,
+    missingKeys: readonly string[] = [],
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.missingKeys = missingKeys;
   }
 }
 
@@ -26,7 +34,8 @@ interface RequestOptions {
   sessionId?: string;
 }
 
-/** FastAPI returns a string detail, or a list of field errors for 422. */
+/** FastAPI returns a string detail, a list of field errors for 422, or for a refused
+ * resume an object with `message` and the `missing` key names. */
 function serverMessage(payload: unknown): string | null {
   if (typeof payload !== "object" || payload === null || !("detail" in payload)) {
     return null;
@@ -34,6 +43,10 @@ function serverMessage(payload: unknown): string | null {
   const detail = (payload as { detail: unknown }).detail;
   if (typeof detail === "string") {
     return detail;
+  }
+  if (typeof detail === "object" && detail !== null && "message" in detail) {
+    const message = (detail as { message: unknown }).message;
+    return typeof message === "string" ? message : null;
   }
   if (Array.isArray(detail) && typeof detail[0]?.msg === "string") {
     return detail[0].msg as string;
@@ -100,11 +113,21 @@ export async function apiFetchBlob(path: string, sessionId?: string): Promise<Bl
   return response.blob();
 }
 
+/** The environment names listed in a refused resume's `detail.missing`, else none. */
+function missingKeyNames(payload: unknown): string[] {
+  if (typeof payload !== "object" || payload === null || !("detail" in payload)) return [];
+  const detail = (payload as { detail: unknown }).detail;
+  if (typeof detail !== "object" || detail === null || !("missing" in detail)) return [];
+  const missing = (detail as { missing: unknown }).missing;
+  return Array.isArray(missing) ? missing.filter((name) => typeof name === "string") : [];
+}
+
 export function failure(response: Response, payload: unknown): ApiError {
   const retry = Number(response.headers.get("Retry-After"));
   return new ApiError(
     response.status,
     serverMessage(payload) ?? `Request failed with status ${response.status}.`,
     Number.isFinite(retry) && retry > 0 ? retry : null,
+    missingKeyNames(payload),
   );
 }

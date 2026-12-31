@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { ApiError } from "../../api/client";
 import { useDecide, useReview } from "../../api/queries";
+import type { ProviderKeysIn } from "../../api/types";
 import { errorMessage } from "../../api/errors";
 import { ApprovalCard } from "../../components/ai/ApprovalCard";
 import { Button } from "../../components/ui/Button";
@@ -8,6 +10,7 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { Input } from "../../components/ui/Input";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { keysIfSet } from "../../lib/ask-body";
+import { PROVIDER_FIELDS } from "../../lib/provider-keys";
 import {
   decisionActions,
   MAX_ACTIONS,
@@ -33,6 +36,12 @@ export function ReviewPanel({
   const { data: review, error, isPending } = useReview(investigationId, sessionId, waiting);
   const decide = useDecide();
   const keys = useCredentials((state) => state.providerKeys);
+  // Keys typed for a refused resume. Sent with that decision only, never stored.
+  const [typed, setTyped] = useState<ProviderKeysIn>({});
+  const needed = decide.error instanceof ApiError ? decide.error.missingKeys : [];
+  const askFor = PROVIDER_FIELDS.filter((field) =>
+    needed.includes(field.key.toUpperCase()),
+  );
   const [choices, setChoices] = useState<Record<string, CandidateChoice>>({});
   const [claimMode, setClaimMode] = useState<ClaimMode>("none");
   const [hint, setHint] = useState("");
@@ -69,7 +78,7 @@ export function ReviewPanel({
   }
 
   function send() {
-    const setKeys = keysIfSet(keys);
+    const setKeys = keysIfSet({ ...keys, ...typed });
     decide.mutate(
       {
         investigationId,
@@ -81,6 +90,7 @@ export function ReviewPanel({
           setChoices({});
           setClaimMode("none");
           setHint("");
+          setTyped({});
         },
       },
     );
@@ -160,6 +170,26 @@ export function ReviewPanel({
           Ask for more search
         </Button>
       </ApprovalCard>
+
+      {askFor.length > 0 ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-ui font-medium">Keys this resume needs</legend>
+          <p className="text-dense text-fg-muted">
+            Used for this decision only. Not stored.
+          </p>
+          {askFor.map((field) => (
+            <Input
+              key={field.key}
+              type="password"
+              autoComplete="off"
+              aria-label={field.label}
+              placeholder={field.label}
+              value={typed[field.key] ?? ""}
+              onChange={(event) => setTyped({ ...typed, [field.key]: event.target.value })}
+            />
+          ))}
+        </fieldset>
+      ) : null}
 
       <div className="flex flex-col gap-2">
         <Button
