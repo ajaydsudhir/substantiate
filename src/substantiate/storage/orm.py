@@ -13,6 +13,7 @@ from pgvector.sqlalchemy import VECTOR
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    ColumnElement,
     Date,
     DateTime,
     ForeignKey,
@@ -25,6 +26,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    or_,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -119,6 +121,14 @@ class EvidenceRow(Base):
     content_hash: Mapped[str] = mapped_column(Text)
     embedding: Mapped[list[float] | None] = mapped_column(VECTOR(EMBEDDING_DIMENSION))
     session_id: Mapped[UUID | None] = mapped_column(Uuid, index=True)
+
+
+def evidence_visible_to(scope: UUID | None) -> ColumnElement[bool]:
+    """Rows a caller may read: global rows, plus rows of its own session. None means
+    no session, so global rows only. This is the one rule every read path uses."""
+    if scope is None:
+        return EvidenceRow.session_id.is_(None)
+    return or_(EvidenceRow.session_id.is_(None), EvidenceRow.session_id == scope)
 
 
 class EvidenceOccurrenceRow(Base):

@@ -131,7 +131,12 @@ from substantiate.sources.descriptor import Domain
 from substantiate.sources.registry import configured_variables
 from substantiate.storage.call_cache import CallCache
 from substantiate.storage.engine import make_engine
-from substantiate.storage.orm import EMBEDDING_DIMENSION, EvidenceRow, SourceRow
+from substantiate.storage.orm import (
+    EMBEDDING_DIMENSION,
+    EvidenceRow,
+    SourceRow,
+    evidence_visible_to,
+)
 from substantiate.storage.repositories import EvidenceRepository
 from substantiate.storage.session_repository import SessionRepository
 from substantiate.verification.relationship import SupportJudge
@@ -405,6 +410,7 @@ def _workers(
     store: PageStore,
     tavily_key: str | None = None,
     search_cache: CallStore | None = None,
+    scope: UUID | None = None,
 ) -> dict[str, Worker]:
     fetcher = Fetcher(http, check_url=public_only)
     embedder = _embedder(settings.embedding_device)
@@ -458,7 +464,7 @@ def _workers(
     )
     live_web = web_worker(search=search, ingest=ingest, bounds=bounds)
     reranker = _lazy_reranker() if settings.reranker_enabled else None
-    stored = _StoredHybrid(engine, embedder, reranker)
+    stored = _StoredHybrid(engine, embedder, reranker, scope)
     routes: dict[str, Worker] = {
         "web": KnowledgeFirstWorker(
             retriever=stored,
@@ -556,7 +562,10 @@ class _StoredHybrid:
         engine: Engine,
         embedder: QueryEmbedder,
         reranker: Reranker | None = None,
+        scope: UUID | None = None,
     ) -> None:
+        # `scope`: the asking session. Its uploads are searched with the global ones.
+        self._scope = scope
         self._engine = engine
         self._embedder = embedder
         self._reranker = reranker
@@ -581,13 +590,15 @@ class _StoredHybrid:
                         EvidenceRow.modality,
                         SourceRow.source_type,
                         SourceRow.published_on,
-                    ).join(SourceRow, SourceRow.id == EvidenceRow.source_id)
+                    )
+                    .join(SourceRow, SourceRow.id == EvidenceRow.source_id)
+                    .where(evidence_visible_to(self._scope))
                 )
             ]
             retriever = HybridRetriever(
                 config=HybridConfig(use_rerank=self._reranker is not None),
                 keyword=Bm25Retriever(items),
-                dense=DenseRetriever(db, self._embedder),
+                dense=DenseRetriever(db, self._embedder, self._scope),
                 reranker=self._reranker,
             )
             return retriever.retrieve(query, filters, k)
@@ -599,9 +610,10 @@ def _dense_hits(
     query: str,
     filters: Filters,
     k: int,
+    scope: UUID | None = None,
 ) -> list[Hit]:
     with Session(engine) as db:
-        return DenseRetriever(db, embedder).retrieve(query, filters, k)
+        return DenseRetriever(db, embedder, scope).retrieve(query, filters, k)
 
 
 def _image_of(engine: Engine, store: PageStore, evidence_id: UUID) -> bytes | None:
@@ -616,7 +628,18 @@ def _image_of(engine: Engine, store: PageStore, evidence_id: UUID) -> bytes | No
         return None
 
 
-def evidence_loader(engine: Engine) -> EvidenceLoader:
+def _visible(evidence_id: UUID, scope: UUID | None, db: Session) -> bool:
+    found = db.scalar(
+        select(EvidenceRow.id).where(
+            EvidenceRow.id == evidence_id, evidence_visible_to(scope)
+        )
+    )
+    return found is not None
+
+
+def evidence_loader(engine: Engine, scope: UUID | None = None) -> EvidenceLoader:
+    """Loads evidence by id for one scope. Another session's upload is not found."""
+
     def load(ids: Sequence[UUID]) -> dict[UUID, tuple[Evidence, SourceFacts]]:
         if not ids:
             return {}
@@ -625,7 +648,7 @@ def evidence_loader(engine: Engine) -> EvidenceLoader:
             evidence_repo = EvidenceRepository(db)
             for evidence_id in ids:
                 evidence = evidence_repo.get(evidence_id)
-                if evidence is None:
+                if evidence is None or not _visible(evidence_id, scope, db):
                     continue
                 row = db.get(SourceRow, evidence.source_id)
                 if row is None:
@@ -687,7 +710,6 @@ def build_run_investigation(
     """The runner the API uses. Each call builds a graph for that session's history.
     `durable` (workers, 7.4) checkpoints each node, so a restart resumes the run."""
     models = load_tier_models()
-    load = evidence_loader(engine)
     store = PageStore(settings.page_store_dir)
     embedder = _embedder(settings.embedding_device)
     from_settings = _settings_keys(settings)
@@ -744,7 +766,7 @@ def build_run_investigation(
         http = httpx.Client(timeout=HTTP_TIMEOUT_SECONDS, follow_redirects=False)
         visual_for = stored_visual_candidates(
             search=lambda query, filters, k: _dense_hits(
-                engine, embedder, query, filters, k
+                engine, embedder, query, filters, k, session_id
             ),
             image_of=lambda evidence_id: _image_of(engine, store, evidence_id),
             k=STORED_VISUAL_K,
@@ -760,6 +782,7 @@ def build_run_investigation(
                 store=store,
                 tavily_key=supplied.get("tavily"),
                 search_cache=CallCache(engine, investigation_id) if durable else None,
+                scope=session_id,
             )
             if github_only:
                 # A follow-up searches GitHub only, and keeps the session's earlier
@@ -776,7 +799,7 @@ def build_run_investigation(
                 checkpointer=checkpointer,
                 client=llm,
                 workers=workers,
-                load=load,
+                load=evidence_loader(engine, session_id),
                 today=date.today,
                 prior=prior,
                 visual_for=visual_for,

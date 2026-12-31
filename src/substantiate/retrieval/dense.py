@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from substantiate.retrieval.filters import Filters
 from substantiate.retrieval.interfaces import Hit
-from substantiate.storage.orm import EvidenceRow, SourceRow
+from substantiate.storage.orm import EvidenceRow, SourceRow, evidence_visible_to
 
 
 class QueryEmbedder(Protocol):
@@ -47,9 +47,13 @@ def filter_clauses(filters: Filters) -> list[ColumnElement[bool]]:
 class DenseRetriever:
     name = "dense"
 
-    def __init__(self, session: Session, embedder: QueryEmbedder) -> None:
+    def __init__(
+        self, session: Session, embedder: QueryEmbedder, scope: UUID | None = None
+    ) -> None:
+        # `scope` is the caller's session; None reads global passages only.
         self._session = session
         self._embedder = embedder
+        self._scope = scope
 
     def retrieve(self, query: str, filters: Filters, k: int) -> list[Hit]:
         if k < 1:
@@ -59,7 +63,11 @@ class DenseRetriever:
         statement = (
             select(EvidenceRow.id, EvidenceRow.content, distance)
             .join(SourceRow, SourceRow.id == EvidenceRow.source_id)
-            .where(EvidenceRow.embedding.is_not(None), *filter_clauses(filters))
+            .where(
+                EvidenceRow.embedding.is_not(None),
+                evidence_visible_to(self._scope),
+                *filter_clauses(filters),
+            )
             .order_by(distance)
             .limit(k)
         )
