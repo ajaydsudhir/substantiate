@@ -46,4 +46,65 @@ FRED = SourceDescriptor(
     terms_checked=TERMS_CHECKED,
 )
 
-CATALOG: tuple[SourceDescriptor, ...] = (SEC_EDGAR, FRED)
+ALPHA_VANTAGE = SourceDescriptor(
+    id="alpha_vantage",
+    name="Alpha Vantage",
+    domain=Domain.FINANCE,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEY,
+    credential_env="ALPHA_VANTAGE_API_KEY",
+    licence=(
+        "Personal, non-commercial research use (terms section 2). Commercial use, "
+        "including giving other people access to the data, needs a separate "
+        "agreement. This project uses it for private research only."
+    ),
+    terms_url="https://www.alphavantage.co/terms_of_service/",
+    # Free key: 5 requests a minute, so one call per 12 seconds.
+    rate_limit_per_second=5 / 60,
+    terms_checked=TERMS_CHECKED,
+)
+
+POLYGON = SourceDescriptor(
+    id="polygon",
+    name="Polygon (Massive)",
+    domain=Domain.FINANCE,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEY,
+    credential_env="POLYGON_API_KEY",
+    licence=(
+        "Individual terms cover personal use. Business use and market-data display "
+        "fall under stricter terms that this project has not accepted. Private "
+        "research use only."
+    ),
+    terms_url="https://massive.com/individuals-terms-of-service",
+    # Free plan: 5 requests a minute.
+    rate_limit_per_second=5 / 60,
+    terms_checked=TERMS_CHECKED,
+)
+
+FMP = SourceDescriptor(
+    id="fmp",
+    name="Financial Modeling Prep",
+    domain=Domain.FINANCE,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEY,
+    credential_env="FMP_API_KEY",
+    licence=(
+        "Personal, non-business, non-commercial use only. Public display, "
+        "distribution and derivative works need FMP's prior written approval. "
+        "Private research use only."
+    ),
+    terms_url="https://site.financialmodelingprep.com/terms-of-service",
+    # The free plan's cap is 250 requests a day; the per-day cap is not enforced
+    # in code (see fmp.py). 1 per second is this project's own pacing cap.
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+CATALOG: tuple[SourceDescriptor, ...] = (
+    SEC_EDGAR,
+    FRED,
+    ALPHA_VANTAGE,
+    POLYGON,
+    FMP,
+)

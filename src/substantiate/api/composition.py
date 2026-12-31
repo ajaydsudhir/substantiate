@@ -16,6 +16,7 @@ from uuid import UUID
 import httpx
 import structlog
 from fastapi import FastAPI
+from pydantic import SecretStr
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
@@ -79,12 +80,15 @@ from substantiate.retrieval.interfaces import (
     WebImage,
 )
 from substantiate.retrieval.keyword import Bm25Retriever, IndexedEvidence
+from substantiate.retrieval.providers.alpha_vantage import AlphaVantageProvider
 from substantiate.retrieval.providers.arxiv import ArxivProvider
 from substantiate.retrieval.providers.base import CreditCap, ProviderError
 from substantiate.retrieval.providers.crossref import CrossrefProvider
+from substantiate.retrieval.providers.fmp import FmpProvider
 from substantiate.retrieval.providers.fred import FredProvider
 from substantiate.retrieval.providers.github import GitHubProvider
 from substantiate.retrieval.providers.openalex import OpenAlexProvider
+from substantiate.retrieval.providers.polygon import PolygonProvider
 from substantiate.retrieval.providers.registry import ProviderEntry, ProviderRegistry
 from substantiate.retrieval.providers.sec_edgar import SecEdgarProvider
 from substantiate.retrieval.providers.semantic_scholar import SemanticScholarProvider
@@ -222,6 +226,15 @@ def _domain_providers(
     ):
         fred = FredProvider(http, api_key=settings.fred_api_key.get_secret_value())
         providers.append((Domain.FINANCE, fred))
+    market: tuple[tuple[SecretStr | None, Callable[..., SearchProvider]], ...] = (
+        (settings.alpha_vantage_api_key, AlphaVantageProvider),
+        (settings.polygon_api_key, PolygonProvider),
+        (settings.fmp_api_key, FmpProvider),
+    )
+    for secret, make in market:
+        if secret is not None and secret.get_secret_value().strip():
+            provider = make(http, api_key=secret.get_secret_value())
+            providers.append((Domain.FINANCE, provider))
     return providers
 
 

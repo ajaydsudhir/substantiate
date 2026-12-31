@@ -11,6 +11,7 @@ from substantiate.domain.budget import Limits, Usage
 from substantiate.domain.enums import QueryType
 from substantiate.domain.investigation import Stage
 from substantiate.orchestration import intake
+from substantiate.sources.catalog import CATALOG
 from substantiate.sources.descriptor import Domain
 from substantiate.verification.interpret import PROMPT, QueryInterpretation
 
@@ -72,8 +73,9 @@ def test_missing_keys_add_one_not_searched_event_per_domain_source(
     query_event, *skips = update["trace"]
     assert query_event.stage is Stage.INTERPRET
     assert query_event.sequence == 2
-    assert [event.decision["source"] for event in skips] == ["sec_edgar", "fred"]
-    assert [event.sequence for event in skips] == [3, 4]
+    finance = [source.id for source in CATALOG if source.domain is Domain.FINANCE]
+    assert [event.decision["source"] for event in skips] == finance
+    assert [event.sequence for event in skips] == list(range(3, 3 + len(finance)))
     assert skips[1].decision == {
         "source": "fred",
         "outcome": "not searched",
@@ -87,7 +89,9 @@ def test_set_keys_add_no_skip_events(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(intake, "interpret", lambda *a, **k: _reply((Domain.FINANCE,)))
     node = intake.interpret_node(
         client=NO_CLIENT,
-        configured_keys=frozenset({"FRED_API_KEY", "SEC_USER_AGENT"}),
+        configured_keys=frozenset(
+            s.credential_env for s in CATALOG if s.credential_env
+        ),
     )
 
     update = node(_state())
