@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Menu, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { usePanelRef } from "react-resizable-panels";
 import { useHealth, useInvestigation } from "../api/queries";
+import { closedSessionIds } from "../api/reconcile";
 import { useLiveRun } from "../api/live";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { Conversation } from "../features/conversation/Conversation";
@@ -36,6 +37,20 @@ export function Workspace() {
   const layout = useLayout();
   const panelRef = usePanelRef();
   const composerRef = useRef<HTMLDivElement>(null);
+
+  // After a reload, forget this tab's sessions the server has closed or expired (11.3).
+  const dropSessions = useWorkspace((state) => state.dropSessions);
+  useEffect(() => {
+    const ids = useWorkspace.getState().sessions.map((item) => item.id);
+    if (ids.length === 0) return;
+    let cancelled = false;
+    void closedSessionIds(ids).then((closed) => {
+      if (!cancelled && closed.length > 0) dropSessions(closed);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [dropSessions]);
 
   const sessionId = params.get("s");
   const session = useWorkspace(

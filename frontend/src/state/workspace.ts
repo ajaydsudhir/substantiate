@@ -12,6 +12,8 @@ interface WorkspaceState {
   sessions: SessionEntry[];
   addSession: (id: string, title: string) => void;
   addInvestigation: (sessionId: string, investigationId: string) => void;
+  /** Forget sessions the server no longer holds open (closed, expired, or unknown). */
+  dropSessions: (ids: readonly string[]) => void;
 }
 
 /** This tab's sessions. sessionStorage ends them with the tab (frontend plan 5.3). */
@@ -36,6 +38,10 @@ export const useWorkspace = create<WorkspaceState>()(
                 }
               : session,
           ),
+        })),
+      dropSessions: (ids) =>
+        set((state) => ({
+          sessions: state.sessions.filter((session) => !ids.includes(session.id)),
         })),
     }),
     {
