@@ -1,0 +1,11 @@
+From a@example.org Mon Dec  1 09:00:00 2025
+From: a@example.org
+Subject: One
+
+Body one.
+
+From b@example.org Mon Dec  1 10:00:00 2025
+From: b@example.org
+Subject: Two
+
+Body two.

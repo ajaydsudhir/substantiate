@@ -1,0 +1,38 @@
+[
+  {
+    "text": "From: a@example.org\nSubject: One",
+    "modality": "email",
+    "section": "One",
+    "page": null,
+    "parent": null,
+    "cell_range": null,
+    "line_range": null
+  },
+  {
+    "text": "Body one.",
+    "modality": "text",
+    "section": "One",
+    "page": null,
+    "parent": 0,
+    "cell_range": null,
+    "line_range": null
+  },
+  {
+    "text": "From: b@example.org\nSubject: Two",
+    "modality": "email",
+    "section": "Two",
+    "page": null,
+    "parent": null,
+    "cell_range": null,
+    "line_range": null
+  },
+  {
+    "text": "Body two.",
+    "modality": "text",
+    "section": "Two",
+    "page": null,
+    "parent": 2,
+    "cell_range": null,
+    "line_range": null
+  }
+]

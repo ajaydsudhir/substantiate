@@ -1,0 +1,20 @@
+[
+  {
+    "text": "Line one.",
+    "modality": "text",
+    "section": null,
+    "page": null,
+    "parent": null,
+    "cell_range": null,
+    "line_range": null
+  },
+  {
+    "text": "Line two of the note.",
+    "modality": "text",
+    "section": null,
+    "page": null,
+    "parent": null,
+    "cell_range": null,
+    "line_range": null
+  }
+]

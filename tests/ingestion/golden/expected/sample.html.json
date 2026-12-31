@@ -1,0 +1,29 @@
+[
+  {
+    "text": "Ignored",
+    "modality": "text",
+    "section": null,
+    "page": null,
+    "parent": null,
+    "cell_range": null,
+    "line_range": null
+  },
+  {
+    "text": "First para.",
+    "modality": "text",
+    "section": "Intro",
+    "page": null,
+    "parent": null,
+    "cell_range": null,
+    "line_range": null
+  },
+  {
+    "text": "Second para.",
+    "modality": "text",
+    "section": "Intro > Data",
+    "page": null,
+    "parent": null,
+    "cell_range": null,
+    "line_range": null
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "text": "year: 2024; region: North; value: 10",
+    "modality": "table",
+    "section": null,
+    "page": null,
+    "parent": null,
+    "cell_range": "A2:C2",
+    "line_range": null
+  },
+  {
+    "text": "year: 2025; region: South; value: 12",
+    "modality": "table",
+    "section": null,
+    "page": null,
+    "parent": null,
+    "cell_range": "A4:C4",
+    "line_range": null
+  }
+]

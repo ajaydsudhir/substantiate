@@ -1,0 +1,29 @@
+[
+  {
+    "text": "Revenue grew in 2025.",
+    "modality": "text",
+    "section": "Results",
+    "page": null,
+    "parent": null,
+    "cell_range": null,
+    "line_range": null
+  },
+  {
+    "text": "Year | Revenue\n2024 | 10\n2025 | 12",
+    "modality": "table",
+    "section": "Results > Table",
+    "page": null,
+    "parent": null,
+    "cell_range": null,
+    "line_range": null
+  },
+  {
+    "text": "print(\"hi\")",
+    "modality": "code",
+    "section": "Results > Table",
+    "page": null,
+    "parent": null,
+    "cell_range": null,
+    "line_range": null
+  }
+]
