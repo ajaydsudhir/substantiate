@@ -15,7 +15,7 @@ from substantiate.domain.budget import Budget
 from substantiate.llm.types import LLMClient
 from substantiate.retrieval.interfaces import SearchProvider, SearchResult
 from substantiate.retrieval.providers.registry import ProviderEntry, ProviderRegistry
-from substantiate.retrieval.providers.statistics import CuratedProvider
+from substantiate.retrieval.providers.statistics import CuratedProvider, countries_in
 from substantiate.sources.descriptor import Domain
 
 
@@ -79,11 +79,15 @@ def _choose(
     selected: Sequence[SearchProvider],
     budget: Budget,
 ) -> tuple[Budget, SearchProvider | None]:
-    """Model fallback (task 8.4): when no curated series matches the query, the model
-    picks one from the curated list of the chosen domains. Its call is charged to the
-    returned budget, which the worker then uses, so the spend is recorded."""
+    """Model fallback (task 8.4). When no curated series matches a question that
+    names a country, the model picks one from the curated list of the chosen domains.
+    Its call is charged to the returned budget, which the worker then uses, so the
+    spend is recorded."""
     curated = [p for p in selected if isinstance(p, CuratedProvider)]
     if not curated or any(p.matches(task.query) for p in curated):
+        return budget, None
+    # Gate: a question that names no country is not sent to the model (cost).
+    if not countries_in(task.query):
         return budget, None
     options = [option for provider in curated for option in provider.options()]
     code, budget = choose_series(client, task.query, options, budget=budget)

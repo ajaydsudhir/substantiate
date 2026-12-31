@@ -132,3 +132,12 @@ def test_a_code_outside_the_list_searches_nothing_but_keeps_the_spend() -> None:
     assert model.calls == 1
     assert ingest.urls == []
     assert run.budget.spent.cost_usd == LLM_COST
+
+
+def test_a_question_that_names_no_country_makes_no_model_call() -> None:
+    model, ingest = FakeModel("NY.GDP.MKTP.KD.ZG"), Ingest()
+
+    _route(model, ingest).run(_task("how did output change"), budget=_budget())
+
+    assert model.calls == 0
+    assert ingest.urls == []
