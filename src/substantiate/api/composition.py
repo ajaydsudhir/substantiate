@@ -611,6 +611,7 @@ def production_app() -> FastAPI:
         daily_cost_cap_usd=settings.daily_cost_cap_usd,
         kill_switch=settings.kill_switch,
         review_search_limit=settings.review_search_limit,
+        queue_mode=settings.run_mode == "queue",
         api_docs=settings.api_docs,
     )
 

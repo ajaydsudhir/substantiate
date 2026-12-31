@@ -1,5 +1,6 @@
 from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -87,6 +88,13 @@ class Settings(BaseSettings):
     # Search requests one run's reviewer may make after a pause (ADR 0018). When the
     # limit is reached, the run gets no more review pauses and ends with what it has.
     review_search_limit: int = Field(default=2, ge=0)
+    # How questions run (ADR 0024). inprocess: the API runs them in its own process.
+    # queue: the API enqueues; `python -m substantiate.worker` runs them. Queued runs
+    # use the server keys only and take no review or low-cost options.
+    run_mode: Literal["inprocess", "queue"] = "inprocess"
+    worker_lease_seconds: int = Field(default=120, gt=0)
+    worker_heartbeat_seconds: int = Field(default=30, gt=0)
+    worker_poll_seconds: float = Field(default=2.0, gt=0)
     # Spending limit for all investigations started in one UTC day. A run counts at its
     # per-investigation cap until it has finished. Set KILL_SWITCH=true to refuse every
     # question at once.

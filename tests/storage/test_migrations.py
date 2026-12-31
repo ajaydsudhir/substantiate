@@ -14,6 +14,7 @@ SESSION_TABLES = {
     "evidence_relationships",
     "trace_events",
     "session_uploads",
+    "jobs",
 }
 
 

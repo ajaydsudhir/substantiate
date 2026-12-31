@@ -30,9 +30,10 @@ class Lease:
     investigation_id: UUID
     token: UUID
     attempts: int
+    source: str
 
 
-def enqueue(db: Session, investigation_id: UUID, now: datetime) -> UUID:
+def enqueue(db: Session, investigation_id: UUID, source: str, now: datetime) -> UUID:
     """Add a queued job for an investigation. Returns the job id."""
     job_id = uuid4()
     db.add(
@@ -40,6 +41,7 @@ def enqueue(db: Session, investigation_id: UUID, now: datetime) -> UUID:
             id=job_id,
             investigation_id=investigation_id,
             state=QUEUED,
+            source=source,
             attempts=0,
             created_at=now,
             updated_at=now,
@@ -78,7 +80,7 @@ def claim(db: Session, worker: str, now: datetime, lease_seconds: int) -> Lease 
             lease_expires_at=now + timedelta(seconds=lease_seconds),
             updated_at=now,
         )
-        .returning(JobRow.id, JobRow.investigation_id, JobRow.attempts)
+        .returning(JobRow.id, JobRow.investigation_id, JobRow.attempts, JobRow.source)
         .execution_options(synchronize_session=False)
     ).one_or_none()
     if row is None:
@@ -88,6 +90,7 @@ def claim(db: Session, worker: str, now: datetime, lease_seconds: int) -> Lease 
         investigation_id=row.investigation_id,
         token=token,
         attempts=row.attempts,
+        source=row.source,
     )
 
 

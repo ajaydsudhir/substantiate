@@ -88,6 +88,7 @@ def create_app(
     daily_cost_cap_usd: Decimal | None = None,
     kill_switch: bool = False,
     review_search_limit: int = 2,
+    queue_mode: bool = False,
     api_docs: bool = False,
     store: ReadStore | None = None,
     replay: ReplayStore | None = None,
@@ -165,6 +166,7 @@ def create_app(
             daily_cap_usd=daily_cost_cap_usd,
             admission=app.state.admission,
             review_search_limit=review_search_limit,
+            queue_mode=queue_mode,
         )
         if engine is not None and runner is not None
         else None

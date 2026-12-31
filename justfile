@@ -31,6 +31,10 @@ migrate:
 api: web-build
     uv run uvicorn substantiate.api.composition:production_app --factory --port 8000
 
+# Run one queue worker (ADR 0024). Needs RUN_MODE=queue in .env. Start more copies to scale.
+worker:
+    uv run python -m substantiate.worker
+
 # Read-only replay of recorded investigations (ADR 0019): no database, no model calls.
 # Reads recordings from REPLAY_DIR (default ./replay). Chat frontend at /app/.
 replay: web-build

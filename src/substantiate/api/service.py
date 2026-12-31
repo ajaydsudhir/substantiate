@@ -32,6 +32,7 @@ from substantiate.orchestration.run import (
 )
 from substantiate.orchestration.snapshot import decode, encode
 from substantiate.orchestration.state import InvestigationState
+from substantiate.storage import jobs
 from substantiate.storage.session_repository import SessionRepository
 
 log = structlog.get_logger()
@@ -79,6 +80,7 @@ class InvestigationService:
         daily_cap_usd: Decimal | None = None,
         admission: threading.Lock | None = None,
         review_search_limit: int = 2,
+        queue_mode: bool = False,
     ) -> None:
         """`admission` is shared with the session close route, so a close and an
         ask cannot interleave. The app passes its lock; without one, the service
@@ -90,7 +92,13 @@ class InvestigationService:
         self._daily_cap = daily_cap_usd
         self._admission = admission or threading.Lock()
         self._search_limit = review_search_limit
+        self._queue_mode = queue_mode
         self._tasks: set[asyncio.Task[None]] = set()
+
+    @property
+    def queue_mode(self) -> bool:
+        """True when runs go to worker processes (ADR 0024), not this process."""
+        return self._queue_mode
 
     def accept(self, session_id: UUID, query: str, now: datetime) -> UUID:
         """Check the session, renew its expiry clock and record a running investigation.
@@ -173,6 +181,13 @@ class InvestigationService:
             db.commit()
         return prepared, source
 
+    def enqueue(self, investigation_id: UUID, source: str) -> None:
+        """Queue mode: add the run's job. A worker reads the question from its
+        investigation row and runs it with the server keys."""
+        with Session(self._engine) as db:
+            jobs.enqueue(db, investigation_id, source, datetime.now(UTC))
+            db.commit()
+
     def launch(
         self,
         investigation_id: UUID,
@@ -185,7 +200,13 @@ class InvestigationService:
         low_cost: bool = False,
         keys: Mapping[str, str] | None = None,
     ) -> None:
-        """Start the run as a background task. Must be called inside a running loop."""
+        """Start the run as a background task, or in queue mode hand it to a worker.
+        Must be called inside a running loop in in-process mode."""
+        if self._queue_mode:
+            # The route refused review, low-cost and UI keys before accept, so only
+            # the question and the scope travel to the worker.
+            self.enqueue(investigation_id, source)
+            return
         task = asyncio.create_task(
             self._execute(
                 investigation_id,
@@ -268,14 +289,14 @@ class InvestigationService:
             if isinstance(outcome, PausedRun):
                 await asyncio.to_thread(
                     self._write,
-                    lambda repo: _pause(repo, investigation_id, source, outcome),
+                    lambda repo: pause_run(repo, investigation_id, source, outcome),
                 )
                 log.info(
                     "investigation paused for review", reason=outcome.request.reason
                 )
                 return
             await asyncio.to_thread(
-                self._write, lambda repo: _store(repo, investigation_id, outcome)
+                self._write, lambda repo: store_result(repo, investigation_id, outcome)
             )
         except Exception as error:
             reason = type(error).__name__
@@ -298,7 +319,7 @@ class InvestigationService:
             db.commit()
 
 
-def _store(
+def store_result(
     repo: SessionRepository, investigation_id: UUID, result: InvestigationResult
 ) -> None:
     repo.finish(
@@ -315,7 +336,7 @@ def _store(
     )
 
 
-def _pause(
+def pause_run(
     repo: SessionRepository,
     investigation_id: UUID,
     source: str,

@@ -37,7 +37,7 @@ def _enqueue(db: Session, now: datetime = T0) -> UUID:
             created_at=now,
         )
     )
-    jobs.enqueue(db, investigation_id, now)
+    jobs.enqueue(db, investigation_id, "all", now)
     db.commit()
     return investigation_id
 

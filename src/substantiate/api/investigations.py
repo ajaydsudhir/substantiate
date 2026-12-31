@@ -89,6 +89,19 @@ async def ask(session_id: UUID, body: AskIn, now: Now, request: Request) -> AskO
         except MissingKeyError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
     service = get_service(request)
+    supplied = body.keys.supplied() if body.keys else {}
+    if service.queue_mode and (
+        supplied or body.review or body.review_before_answer or body.low_cost
+    ):
+        # Checked before accept: a refused ask creates no investigation and reserves
+        # no spend. Workers hold only server keys (ADR 0024).
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "queued runs use the server keys and take no review or low-cost "
+                "options; ask without them"
+            ),
+        )
     try:
         investigation_id = await asyncio.to_thread(
             service.accept, session_id, body.query, now

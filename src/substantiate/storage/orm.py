@@ -267,6 +267,8 @@ class JobRow(Base):
         unique=True,
     )
     state: Mapped[str] = mapped_column(Text)
+    # Retrieval scope for the run: "all" or one domain, as the API received it.
+    source: Mapped[str] = mapped_column(Text, default="all", server_default="all")
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     lease_owner: Mapped[str | None] = mapped_column(Text)
     # Fencing token: every write by a worker must present the token it was given.
