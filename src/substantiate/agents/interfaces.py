@@ -14,6 +14,7 @@ from uuid import UUID
 
 from substantiate.domain.budget import Budget
 from substantiate.domain.investigation import EvidenceBundle
+from substantiate.sources.descriptor import Domain
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,8 @@ class WorkerTask:
     query: str
     visual_candidates: tuple[VisualCandidate, ...] = ()
     reason: SearchReason = SearchReason.INITIAL
+    # Domains the question touches; the domain route searches only their sources.
+    domains: tuple[Domain, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.query.strip():

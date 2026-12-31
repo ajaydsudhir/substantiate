@@ -93,6 +93,7 @@ def worker_node(
             query=f"{claim.text} {hint}".strip() if hint else claim.text,
             visual_candidates=visual_for(claim) if visual_for else (),
             reason=reason or payload.get("reason", SearchReason.INITIAL),
+            domains=tuple(payload.get("domains", ())),
         )
         try:
             run = worker.run(task, budget=share)

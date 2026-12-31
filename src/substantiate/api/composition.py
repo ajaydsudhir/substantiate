@@ -19,6 +19,7 @@ from fastapi import FastAPI
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
+from substantiate.agents.domain_route import DomainRoute
 from substantiate.agents.github_tools import GitHubReleaseAndDocsLookup
 from substantiate.agents.interfaces import Bounds, Worker
 from substantiate.agents.knowledge_base import KnowledgeFirstWorker
@@ -73,6 +74,7 @@ from substantiate.retrieval.hybrid import HybridConfig, HybridRetriever
 from substantiate.retrieval.interfaces import (
     Hit,
     Reranker,
+    SearchProvider,
     SearchResult,
     WebImage,
 )
@@ -80,12 +82,15 @@ from substantiate.retrieval.keyword import Bm25Retriever, IndexedEvidence
 from substantiate.retrieval.providers.arxiv import ArxivProvider
 from substantiate.retrieval.providers.base import CreditCap, ProviderError
 from substantiate.retrieval.providers.crossref import CrossrefProvider
+from substantiate.retrieval.providers.fred import FredProvider
 from substantiate.retrieval.providers.github import GitHubProvider
 from substantiate.retrieval.providers.openalex import OpenAlexProvider
 from substantiate.retrieval.providers.registry import ProviderEntry, ProviderRegistry
+from substantiate.retrieval.providers.sec_edgar import SecEdgarProvider
 from substantiate.retrieval.providers.semantic_scholar import SemanticScholarProvider
 from substantiate.retrieval.providers.tavily import TavilyProvider
 from substantiate.settings import Settings
+from substantiate.sources.descriptor import Domain
 from substantiate.sources.registry import configured_variables
 from substantiate.storage.call_cache import CallCache
 from substantiate.storage.engine import make_engine
@@ -203,6 +208,23 @@ def _web_pdf_reader(store: PageStore) -> PdfReader | None:
     return StoredPdfReader(store)
 
 
+def _domain_providers(
+    settings: Settings, http: httpx.Client
+) -> list[tuple[Domain, SearchProvider]]:
+    """Add-on providers whose credential is set. Descriptors: sources/catalog.py."""
+    providers: list[tuple[Domain, SearchProvider]] = []
+    if settings.sec_user_agent.strip():
+        sec = SecEdgarProvider(http, user_agent=settings.sec_user_agent)
+        providers.append((Domain.FINANCE, sec))
+    if (
+        settings.fred_api_key is not None
+        and settings.fred_api_key.get_secret_value().strip()
+    ):
+        fred = FredProvider(http, api_key=settings.fred_api_key.get_secret_value())
+        providers.append((Domain.FINANCE, fred))
+    return providers
+
+
 def _workers(
     *,
     settings: Settings,
@@ -264,26 +286,32 @@ def _workers(
     live_web = web_worker(search=search, ingest=ingest, bounds=bounds)
     reranker = _lazy_reranker() if settings.reranker_enabled else None
     stored = _StoredHybrid(engine, embedder, reranker)
-    return {
-        "scout": Scout(
-            {
-                "web": KnowledgeFirstWorker(
-                    retriever=stored,
-                    judge=SupportJudge(client=llm),
-                    live=live_web,
-                    need=KNOWLEDGE_NEED,
-                    k=KNOWLEDGE_K,
-                ),
-                "scholarly": scholarly_worker(
-                    registry=registry,
-                    ingest=scholarly_fetch,
-                    bounds=Bounds(
-                        max_steps=SCHOLARLY_MAX_STEPS, max_calls=SCHOLARLY_MAX_CALLS
-                    ),
-                    lookups=(GitHubReleaseAndDocsLookup(github),),
-                ),
-            }
+    routes: dict[str, Worker] = {
+        "web": KnowledgeFirstWorker(
+            retriever=stored,
+            judge=SupportJudge(client=llm),
+            live=live_web,
+            need=KNOWLEDGE_NEED,
+            k=KNOWLEDGE_K,
         ),
+        "scholarly": scholarly_worker(
+            registry=registry,
+            ingest=scholarly_fetch,
+            bounds=Bounds(max_steps=SCHOLARLY_MAX_STEPS, max_calls=SCHOLARLY_MAX_CALLS),
+            lookups=(GitHubReleaseAndDocsLookup(github),),
+        ),
+    }
+    # The domain route exists only when an add-on source has its credential (ADR
+    # 0029). Without one, the Scout keeps its two routes and their budget split.
+    domain_providers = _domain_providers(settings, http)
+    if domain_providers:
+        routes["domain"] = DomainRoute(
+            domain_providers,
+            ingest=scholarly_fetch,
+            bounds=Bounds(max_steps=SCHOLARLY_MAX_STEPS, max_calls=SCHOLARLY_MAX_CALLS),
+        )
+    return {
+        "scout": Scout(routes),
         "reader": VisualReader(
             llm,
             bounds=Bounds(max_steps=VISUAL_MAX_STEPS, max_calls=VISUAL_MAX_CALLS),

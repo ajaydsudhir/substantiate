@@ -27,6 +27,7 @@ from substantiate.domain.investigation import (
     TraceEvent,
 )
 from substantiate.domain.review import ReviewRequest
+from substantiate.sources.descriptor import Domain
 
 # The round in which a claim left INSUFFICIENT gets its one retry (sufficiency rule, 1).
 # Dispatch searches it then; assess treats the claim as retried from then on.
@@ -64,6 +65,8 @@ class InvestigationState(TypedDict, total=False):
     session_id: UUID
     query: str
     query_type: QueryType
+    # Domains the interpret step chose; they select add-on sources (ADR 0029).
+    domains: tuple[Domain, ...]
     # The investigation questions, as the decompose node wrote them. They drive
     # retrieval only; they never become answer sentences (ADR 0017).
     questions: list[Claim]

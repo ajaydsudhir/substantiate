@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pydantic import SecretStr
 
 from substantiate.settings import Settings
-from substantiate.sources.descriptor import Access, SourceDescriptor
+from substantiate.sources.descriptor import Access, Domain, SourceDescriptor
 
 
 @dataclass(frozen=True)
@@ -63,3 +63,13 @@ def configured_variables(settings: Settings) -> frozenset[str]:
 
 def enabled_sources(decisions: Iterable[Decision]) -> tuple[SourceDescriptor, ...]:
     return tuple(d.source for d in decisions if d.enabled)
+
+
+def in_domains(
+    sources: Sequence[SourceDescriptor],
+    domains: Iterable[Domain],
+    configured: frozenset[str],
+) -> tuple[Decision, ...]:
+    """Decisions for the sources in the chosen domains, enabled or not (ADR 0029)."""
+    chosen = frozenset(domains)
+    return tuple(d for d in decide(sources, configured) if d.source.domain in chosen)

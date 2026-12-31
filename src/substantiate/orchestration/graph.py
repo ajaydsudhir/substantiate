@@ -125,6 +125,7 @@ def build_graph(
     *,
     client: LLMClient,
     workers: Mapping[str, Worker],
+    configured_keys: frozenset[str] = frozenset(),
     load: EvidenceLoader,
     today: Callable[[], date],
     prior: Sequence[tuple[str, EvidenceRelationship]] = (),
@@ -165,7 +166,7 @@ def build_graph(
     )
 
     graph = StateGraph(InvestigationState)  # ty: ignore[invalid-argument-type]
-    _add_node(graph, "interpret", interpret_node(client))
+    _add_node(graph, "interpret", interpret_node(client, configured_keys))
     _add_node(graph, "decompose", decompose_node(client))
     _add_node(graph, REUSE_NODE, reuse_node(prior, load, settle=settle_prior))
     _add_node(graph, PLAN_NODE, plan_node)

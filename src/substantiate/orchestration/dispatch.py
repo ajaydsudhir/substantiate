@@ -127,6 +127,7 @@ def dispatch_for(
                     "claim": claim,
                     "budget": _times(unit, count),
                     "hint": state.get("search_hints", {}).get(claim.id, ""),
+                    "domains": state.get("domains", ()),
                     "reason": (
                         SearchReason.GAP
                         if claim.verification_status is VerificationStatus.INSUFFICIENT

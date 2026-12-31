@@ -13,6 +13,8 @@ from uuid import uuid4
 from substantiate.domain.investigation import Stage, TraceEvent
 from substantiate.llm.types import LLMClient
 from substantiate.orchestration.state import InvestigationState, remaining
+from substantiate.sources.catalog import CATALOG
+from substantiate.sources.registry import in_domains
 from substantiate.verification.decompose import decompose, to_claims
 from substantiate.verification.interpret import interpret
 
@@ -36,21 +38,47 @@ def trace_event(
     )
 
 
-def interpret_node(client: LLMClient) -> Node:
+def interpret_node(
+    client: LLMClient, configured_keys: frozenset[str] = frozenset()
+) -> Node:
     def node(state: InvestigationState) -> dict[str, Any]:
         budget = remaining(state)
         result = interpret(state["query"], client=client, budget=budget)
+        cost = result.budget.spent.cost_usd
+        events = [
+            trace_event(
+                state,
+                Stage.INTERPRET,
+                {"query_type": result.output.query_type.value},
+                cost,
+            )
+        ]
+        # One event per add-on source the chosen domains would search but cannot:
+        # its credential is not set (ADR 0029). Sequence numbers follow the trace.
+        base = len(state.get("trace", []))
+        for skipped in in_domains(CATALOG, result.output.domains, configured_keys):
+            if skipped.enabled:
+                continue
+            events.append(
+                TraceEvent(
+                    id=uuid4(),
+                    investigation_id=state["investigation_id"],
+                    sequence=base + len(events),
+                    stage=Stage.INTERPRET,
+                    decision={
+                        "source": skipped.source.id,
+                        "outcome": "not searched",
+                        "reason": "no key",
+                        "variable": skipped.source.credential_env or "",
+                    },
+                    cost_usd=Decimal(0),
+                )
+            )
         return {
             "query_type": result.output.query_type,
+            "domains": result.output.domains,
             "spent": result.budget.spent,
-            "trace": [
-                trace_event(
-                    state,
-                    Stage.INTERPRET,
-                    {"query_type": result.output.query_type.value},
-                    result.budget.spent.cost_usd,
-                )
-            ],
+            "trace": events,
         }
 
     return node
