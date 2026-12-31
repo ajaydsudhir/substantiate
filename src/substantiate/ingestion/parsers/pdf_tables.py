@@ -4,6 +4,7 @@ The table element carries the structured cells and a plain-text rendering. Each
 non-empty cell also becomes its own element whose `parent` is the table's index
 in the returned list, so a claim about one number can point at that cell and
 the table it sits in. The pipeline turns `parent` into `parent_element_id`.
+A data cell's text starts with its column header ("Score: 0.71"), as tabular rows do.
 """
 
 from docling_core.types.doc import (
@@ -12,6 +13,7 @@ from docling_core.types.doc import (
     SectionHeaderItem,
     TableItem,
 )
+from docling_core.types.doc import TableCell as TableCellItem
 
 from substantiate.domain.enums import Modality
 from substantiate.ingestion.elements import Element, TableCell, render_table
@@ -25,6 +27,25 @@ def _top_left(
         return None
     box = bbox.to_top_left_origin(page_height=doc.pages[page_no].size.height)
     return (float(box.l), float(box.t), float(box.r), float(box.b))
+
+
+def _header_cells(cells: list[TableCellItem]) -> list[TableCellItem]:
+    """Cells that name columns: Docling's column-header flags, or else the first row.
+
+    Docling sets no flags on a plain ruled grid, so the first row is the fallback.
+    A table without a header row gets its first row used as headers. That is a guess."""
+    flagged = [cell for cell in cells if cell.column_header]
+    return flagged or [cell for cell in cells if cell.start_row_offset_idx == 0]
+
+
+def _column_headers(header_cells: list[TableCellItem]) -> dict[int, str]:
+    """Header text per column: the topmost header cell in each column."""
+    topmost: dict[int, tuple[int, str]] = {}
+    for cell in header_cells:
+        col, row = cell.start_col_offset_idx, cell.start_row_offset_idx
+        if col not in topmost or row < topmost[col][0]:
+            topmost[col] = (row, " ".join(cell.text.split()))
+    return {col: text for col, (_, text) in topmost.items()}
 
 
 def table_elements(doc: DoclingDocument) -> list[Element]:
@@ -55,6 +76,9 @@ def table_elements(doc: DoclingDocument) -> list[Element]:
         )
         prov = item.prov[0]
         section = " > ".join(h for _, h in headings) or None
+        header_cells = _header_cells(kept)
+        headers = _column_headers(header_cells)
+        header_rows = {cell.start_row_offset_idx for cell in header_cells}
         table_index = len(elements)
         elements.append(
             Element(
@@ -67,9 +91,10 @@ def table_elements(doc: DoclingDocument) -> list[Element]:
             )
         )
         for cell, source in zip(cells, kept, strict=True):
+            label = None if cell.row in header_rows else headers.get(cell.col)
             elements.append(
                 Element(
-                    text=cell.text,
+                    text=f"{label}: {cell.text}" if label else cell.text,
                     modality=Modality.TABLE,
                     section=section,
                     page=prov.page_no,

@@ -56,9 +56,19 @@ def test_every_cell_links_back_to_its_table(table_doc: DoclingDocument) -> None:
     assert {e.parent for e in children} == {table_index}
 
 
+def test_data_cell_text_carries_its_column_header(table_doc: DoclingDocument) -> None:
+    elements = table_elements(table_doc)
+    texts = {e.text for e in elements if e.parent is not None}
+
+    assert "Score: 0.71" in texts
+    assert "Year: 2024" in texts
+    assert "Model: Alpha" in texts
+    assert "Score" in texts  # the header cell itself keeps its own text
+
+
 def test_cell_text_and_position_are_kept(table_doc: DoclingDocument) -> None:
     elements = table_elements(table_doc)
-    score = next(e for e in elements if e.text == "0.71")
+    score = next(e for e in elements if e.text == "Score: 0.71")
 
     assert score.parent == 0
     assert score.bbox is not None
