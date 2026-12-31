@@ -105,6 +105,10 @@ def write_recording(port: ReadPort, investigation_id: UUID) -> RecordedInvestiga
             # Snapshots are not part of the recording format; replay serves no snapshot.
             source_fields = asdict(view.source)
             source_fields.pop("snapshot_sha256")
+            # A recording is public replay. A session's upload is private and is purged
+            # at close, so it is refused here rather than copied into a file.
+            if source_fields.pop("session_id") is not None:
+                raise ValueError("a session upload cannot be recorded")
             cited[relationship.evidence_id] = RecordedEvidence(
                 evidence=view.evidence,
                 source=RecordedSource(**source_fields),

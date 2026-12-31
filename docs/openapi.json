@@ -1380,6 +1380,17 @@
             ],
             "title": "Credibility Tier"
           },
+          "document_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Url"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2832,6 +2843,73 @@
           }
         },
         "summary": "Upload",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/v1/uploads/{sha256}/document": {
+      "get": {
+        "description": "The session's own PDF upload, decrypted, for the PDF viewer. Another session\ngets 404 (its upload row is not its own). The bytes are never rendered on this\norigin: attachment, nosniff, and a sandbox policy for any document that opens.",
+        "operationId": "upload_document_v1_uploads__sha256__document_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sha256",
+            "required": true,
+            "schema": {
+              "title": "Sha256",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Session-ID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "X-Session-Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Document",
         "tags": [
           "uploads"
         ]

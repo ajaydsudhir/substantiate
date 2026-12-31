@@ -17,6 +17,7 @@ keeps an upload from attaching to a session that is closing.
 import asyncio
 import hashlib
 import os
+import re
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -25,14 +26,22 @@ from urllib.parse import unquote
 from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from substantiate.api.deps import Now
 from substantiate.api.investigations import SESSION_HEADER
-from substantiate.ingestion.blob_cipher import open_sealed, seal
+from substantiate.domain.enums import SourceType
+from substantiate.domain.evidence import Source
+from substantiate.ingestion.blob_cipher import BlobError, open_sealed, seal
+from substantiate.ingestion.embedding import Embedder
+from substantiate.ingestion.page_store import PageStore
+from substantiate.ingestion.parsers.base import ParseError
+from substantiate.ingestion.parsers.pdf_document import ingest_pdf
 from substantiate.ingestion.sniff import UnsupportedUpload, check_upload
+from substantiate.storage.orm import SessionUploadRow
 from substantiate.storage.session_repository import SessionRepository
 
 router = APIRouter(tags=["uploads"])
@@ -101,6 +110,22 @@ async def upload(
         if error.reason == "closed":
             raise HTTPException(status_code=409, detail="session is closed") from error
         raise HTTPException(status_code=404, detail="session not found") from error
+    embedder = request.app.state.upload_embedder
+    if kind == "pdf" and embedder is not None:
+        try:
+            await asyncio.to_thread(
+                ingest_upload_pdf,
+                engine,
+                request.app.state.page_store,
+                embedder,
+                session_id=session_id,
+                digest=digest,
+                data=data,
+            )
+        except ParseError as error:
+            raise HTTPException(
+                status_code=422, detail="this PDF could not be read"
+            ) from error
     return UploadOut(
         sha256=digest,
         filename=filename,
@@ -163,9 +188,85 @@ def release_session_uploads(engine: Engine, root: Path, session_id: UUID) -> int
     return deleted
 
 
+_SESSION_UPLOAD_LOCK = text("SELECT pg_advisory_xact_lock(hashtext(:key))")
+
+
+def ingest_upload_pdf(
+    engine: Engine,
+    store: PageStore,
+    embedder: Embedder,
+    *,
+    session_id: UUID,
+    digest: str,
+    data: bytes,
+) -> None:
+    """Parse one PDF upload into the session's own passages and page images.
+
+    The source is the session's copy of the file: its lineage key carries the session,
+    so another session's upload of the same bytes is a separate source. The lock is
+    per session and file, so a repeated upload does not race itself.
+    """
+    # The id is derived from the session and the hash, so a repeated upload names the
+    # same source and the same page folder. Its pages are then removed with it.
+    source = Source(
+        id=uuid.uuid5(uuid.NAMESPACE_URL, f"substantiate-upload:{session_id}:{digest}"),
+        source_type=SourceType.OTHER,
+        origin=f"upload:{digest}",
+        snapshot_sha256=digest,
+    )
+    with Session(engine) as db:
+        db.execute(_SESSION_UPLOAD_LOCK, {"key": f"{session_id}:{digest}"})
+        ingest_pdf(
+            db,
+            source=source,
+            body=data,
+            store=store,
+            embedder=embedder,
+            session_id=session_id,
+        )
+        db.commit()
+
+
 def open_blob(root: Path, key: bytes, digest: str) -> bytes:
     """The plaintext of a stored upload. Raises BlobError if it was altered."""
     return open_sealed(key, _blob_path(root, digest).read_bytes(), digest)
+
+
+_DIGEST = re.compile(r"^[0-9a-f]{64}$")
+
+
+@router.get("/uploads/{sha256}/document")
+def upload_document(
+    sha256: str,
+    request: Request,
+    session_id: Annotated[UUID, Header(alias=SESSION_HEADER)],
+) -> Response:
+    """The session's own PDF upload, decrypted, for the PDF viewer. Another session
+    gets 404 (its upload row is not its own). The bytes are never rendered on this
+    origin: attachment, nosniff, and a sandbox policy for any document that opens."""
+    root = request.app.state.upload_dir
+    key = request.app.state.upload_key
+    engine = request.app.state.engine
+    if root is None or key is None or engine is None or not _DIGEST.match(sha256):
+        raise HTTPException(status_code=404, detail="document not found")
+    with Session(engine) as db:
+        row = db.get(SessionUploadRow, (session_id, sha256))
+        if row is None or row.kind != "pdf":
+            raise HTTPException(status_code=404, detail="document not found")
+    try:
+        data = open_blob(Path(root), key, sha256)
+    except (BlobError, OSError) as error:
+        raise HTTPException(status_code=404, detail="document not found") from error
+    return Response(
+        content=data,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'attachment; filename="document.pdf"',
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "sandbox",
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 def _blob_path(root: Path, digest: str) -> Path:

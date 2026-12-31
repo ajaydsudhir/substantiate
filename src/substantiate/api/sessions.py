@@ -76,6 +76,7 @@ def close_session(
         repo = SessionRepository(db)
         if repo.get_session(session_id) is None:
             raise HTTPException(status_code=404, detail="session not found")
+        sources = repo.session_source_ids(session_id)
         try:
             purged = repo.close(session_id, now)
         except SessionBusy as error:
@@ -88,6 +89,10 @@ def close_session(
     if upload_root is not None:
         # After the commit: a blob is deleted only once no session refers to it.
         release_session_uploads(_engine_of(request), Path(upload_root), session_id)
+    page_store = request.app.state.page_store
+    if page_store is not None:
+        for source_id in sources:
+            page_store.remove_source(source_id)
     return SessionClosedOut(
         id=session_id, status="closed", purged_investigations=purged
     )

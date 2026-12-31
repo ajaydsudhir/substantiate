@@ -13,6 +13,7 @@ import io
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Protocol
+from uuid import UUID
 
 import pypdfium2 as pdfium
 from sqlalchemy.orm import Session
@@ -142,6 +143,7 @@ def ingest_pdf(
     extraction_method: str = "docling",
     page_images: Sequence[bytes] | None = None,
     parser: PdfParser | None = None,
+    session_id: UUID | None = None,
 ) -> IngestReport:
     """Store page images and crops, then ingest the parsed elements of one PDF.
 
@@ -171,4 +173,5 @@ def ingest_pdf(
         elements=stored,
         extraction_method=extraction_method,
         embedder=embedder,
+        session_id=session_id,
     )

@@ -29,6 +29,8 @@ class SourceView:
     credibility_tier: str | None
     credibility_rationale: str | None
     snapshot_sha256: str | None = None
+    # Set for an upload: the session that owns the copy.
+    session_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,7 @@ def evidence_view(db: Session, evidence_id: UUID) -> EvidenceView | None:
             credibility_tier=source_row.credibility_tier,
             credibility_rationale=source_row.credibility_rationale,
             snapshot_sha256=source_row.snapshot_sha256,
+            session_id=source_row.session_id,
         ),
     )
 

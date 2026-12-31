@@ -157,16 +157,32 @@ class SessionRepository:
         and has no running question. The check runs under the row lock, so a question
         that renewed the session after the idle list was read keeps it open.
         Returns False when the session was left open."""
+        return self.expire_listing_sources(session_id, cutoff, now) is not None
+
+    def expire_listing_sources(
+        self, session_id: UUID, cutoff: datetime, now: datetime
+    ) -> list[UUID] | None:
+        """As `expire`. Returns the removed upload sources (their page folders are
+        deleted by the caller), or None when the session was left open."""
         row = self._session.get(SessionRow, session_id, with_for_update=True)
         if row is None or row.closed_at is not None or row.last_seen_at >= cutoff:
-            return False
+            return None
         if self.has_running(session_id):
-            return False
+            return None
         self._abandon_paused(session_id)
         row.closed_at = now
         self._session.flush()
+        sources = self.session_source_ids(session_id)
         self.purge(session_id)
-        return True
+        return sources
+
+    def session_source_ids(self, session_id: UUID) -> list[UUID]:
+        """The upload sources of one session, read before its purge removes them."""
+        return list(
+            self._session.scalars(
+                select(SourceRow.id).where(SourceRow.session_id == session_id)
+            )
+        )
 
     def record_stage(self, investigation_id: UUID, stage: str) -> None:
         """Note that one more graph node finished, and which one it was."""

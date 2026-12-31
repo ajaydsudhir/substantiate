@@ -858,6 +858,7 @@ def production_app() -> FastAPI:
         configured_keys=configured_variables(settings),
         upload_dir=settings.upload_dir,
         upload_key=upload_key,
+        upload_embedder=_embedder(settings.embedding_device),
         max_upload_bytes=settings.max_upload_bytes,
         page_store=PageStore(settings.page_store_dir),
         api_keys=keys,

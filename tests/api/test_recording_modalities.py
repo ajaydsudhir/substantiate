@@ -2,6 +2,7 @@
 No database, no model: a fake read port stands in for the stored run."""
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -161,3 +162,14 @@ def test_a_recording_without_a_span_field_still_loads(tmp_path: Path) -> None:
 
     assert loaded.format_version == 1
     assert loaded.evidence[0].span is None
+
+
+def test_a_session_upload_is_refused_by_the_recorder() -> None:
+    """Recording copies evidence into a public file, so an upload must not reach it."""
+    port, investigation = _stored(Modality.TEXT, "question about uploads")
+    (view,) = port._views.values()
+    upload = replace(view.source, session_id=uuid4())
+    port._views = {key: replace(view, source=upload) for key in port._views}
+
+    with pytest.raises(ValueError, match="session upload"):
+        recording.write_recording(port, investigation.id)

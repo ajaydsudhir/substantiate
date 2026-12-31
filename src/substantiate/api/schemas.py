@@ -293,6 +293,8 @@ class SourceOut(_Out):
     credibility_rationale: str | None
     # The stored copy of the fetched page, served through its evidence. Null if none.
     snapshot_url: str | None = None
+    # The session's own PDF upload, for the PDF viewer. Null for every global source.
+    document_url: str | None = None
 
 
 class BoundingBoxOut(_Out):
@@ -365,6 +367,12 @@ class EvidenceOut(_Out):
                 credibility_rationale=view.source.credibility_rationale,
                 snapshot_url=(
                     f"/v1/evidence/{evidence.id}/snapshot" if has_snapshot else None
+                ),
+                document_url=(
+                    f"/v1/uploads/{view.source.snapshot_sha256}/document"
+                    if view.source.session_id is not None
+                    and view.source.snapshot_sha256 is not None
+                    else None
                 ),
             ),
             image=image,

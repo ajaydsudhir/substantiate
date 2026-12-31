@@ -109,7 +109,9 @@ def test_expiry_releases_uploads_of_the_sessions_it_closes(
         migrated_engine,
         ttl=timedelta(hours=1),
         now=datetime.now(UTC) + timedelta(days=2),
-        on_closed=lambda sid: release_session_uploads(migrated_engine, root, sid),
+        on_closed=lambda sid, _sources: release_session_uploads(
+            migrated_engine, root, sid
+        ),
     )
 
     assert closed == 1

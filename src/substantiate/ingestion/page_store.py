@@ -13,6 +13,7 @@ Writes go to a temporary file first, so a reader never sees a partial image.
 
 import hashlib
 import os
+import shutil
 from pathlib import Path
 from uuid import UUID
 
@@ -46,6 +47,10 @@ class PageStore:
         """Store a crop under its content hash. The same bytes give the same path."""
         digest = hashlib.sha256(png).hexdigest()
         return self._write(f"{source_id}/crops/{digest}.png", png)
+
+    def remove_source(self, source_id: UUID) -> None:
+        """Delete everything stored for one source: its pages, crops and snapshot."""
+        shutil.rmtree(self._inside(str(source_id)), ignore_errors=True)
 
     def save_snapshot(self, source_id: UUID, body: bytes, extension: str) -> str:
         """Keep a source's fetched bytes. A new snapshot replaces the old one."""

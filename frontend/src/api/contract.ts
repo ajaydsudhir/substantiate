@@ -37,6 +37,7 @@ export const SourceSchema = z.object({
   credibility_tier: nullableText,
   credibility_rationale: nullableText,
   snapshot_url: nullableText,
+  document_url: nullableText,
 });
 
 export const CitedEvidenceSchema = z.object({

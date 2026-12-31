@@ -21,6 +21,7 @@ function evidence(modality: string): EvidenceOut {
       credibility_rationale: null,
       published_on: null,
       snapshot_url: null,
+      document_url: null,
     },
     image: null,
   };
