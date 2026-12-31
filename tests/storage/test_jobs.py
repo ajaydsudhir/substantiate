@@ -155,3 +155,48 @@ def test_purge_removes_job_with_its_investigation(db: Session) -> None:
         .where(JobRow.investigation_id == investigation_id)
     )
     assert remaining == 0
+
+
+def test_retried_job_is_not_claimed_before_not_before(db: Session) -> None:
+    investigation_id = _enqueue(db)
+    lease = jobs.claim(db, "worker-a", T0, LEASE)
+    assert lease is not None
+    assert jobs.retry(
+        db,
+        lease,
+        T0,
+        error="TransientError",
+        not_before=T0 + timedelta(seconds=30),
+    )
+    db.commit()
+
+    too_early = jobs.claim(db, "worker-b", T0 + timedelta(seconds=29), LEASE)
+    db.commit()
+    due = jobs.claim(db, "worker-b", T0 + timedelta(seconds=30), LEASE)
+    db.commit()
+
+    assert too_early is None
+    assert due is not None
+    assert due.investigation_id == investigation_id
+    assert due.attempts == 2
+    row = db.get(JobRow, due.job_id)
+    assert row is not None
+    assert row.last_error == "TransientError"
+
+
+def test_stale_token_cannot_requeue_a_job(db: Session) -> None:
+    _enqueue(db)
+    lease = jobs.claim(db, "worker-a", T0, LEASE)
+    assert lease is not None
+    stale = jobs.Lease(
+        job_id=lease.job_id,
+        investigation_id=lease.investigation_id,
+        token=uuid4(),
+        attempts=lease.attempts,
+        source=lease.source,
+    )
+
+    assert not jobs.retry(db, stale, T0, error="x", not_before=T0)
+    row = db.get(JobRow, lease.job_id)
+    assert row is not None
+    assert row.state == jobs.RUNNING

@@ -95,6 +95,9 @@ class Settings(BaseSettings):
     worker_lease_seconds: int = Field(default=120, gt=0)
     worker_heartbeat_seconds: int = Field(default=30, gt=0)
     worker_poll_seconds: float = Field(default=2.0, gt=0)
+    # A job is tried this many times for transient errors; retry waits base * 2**(n-1).
+    worker_max_attempts: int = Field(default=3, ge=1)
+    worker_retry_base_seconds: int = Field(default=30, gt=0)
     # Spending limit for all investigations started in one UTC day. A run counts at its
     # per-investigation cap until it has finished. Set KILL_SWITCH=true to refuse every
     # question at once.

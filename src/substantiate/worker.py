@@ -14,7 +14,7 @@ import signal
 import socket
 import threading
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -26,6 +26,7 @@ from substantiate.api.composition import build_run_investigation, run_cap_usd
 from substantiate.api.service import RunInvestigation, cancel_run, store_result
 from substantiate.domain.budget import Usage
 from substantiate.llm.keys import MissingKeyError
+from substantiate.llm.types import TransientError
 from substantiate.logging_setup import bind_log_ids, configure_logging
 from substantiate.orchestration.run import CancelledRun, InvestigationResult, PausedRun
 from substantiate.settings import Settings
@@ -135,6 +136,33 @@ def _cancel_requested(engine: Engine, investigation_id: UUID) -> bool:
         return SessionRepository(db).cancel_requested(investigation_id)
 
 
+def _retry(
+    engine: Engine,
+    lease: jobs.Lease,
+    clock: Clock,
+    *,
+    error: str,
+    base_seconds: int,
+) -> bool:
+    """Requeue a job that hit a transient error, after exponential backoff. The
+    investigation stays running, so it keeps its session slot. False when the lease
+    was lost, in which case nothing is requeued."""
+    now = clock()
+    delay = base_seconds * 2 ** (lease.attempts - 1)
+    with Session(engine) as db:
+        if not jobs.retry(
+            db, lease, now, error=error, not_before=now + timedelta(seconds=delay)
+        ):
+            db.rollback()
+            log.warning("lease lost before retry; job not requeued")
+            return False
+        db.commit()
+    log.info(
+        "investigation retry scheduled", attempt=lease.attempts, delay_seconds=delay
+    )
+    return True
+
+
 def process_next(
     engine: Engine,
     run: RunInvestigation,
@@ -198,8 +226,22 @@ def process_next(
             cancelled=lambda: _cancel_requested(engine, lease.investigation_id),
         )
     except Exception as error:
-        log.warning("investigation failed", reason=_reason(error))
-        _settle(engine, lease, clock, error=_reason(error), reserved_usd=reserved)
+        reason = _reason(error)
+        if isinstance(error, TransientError):
+            if lease.attempts < settings.worker_max_attempts:
+                # Finished nodes are checkpointed and their paid calls cached, so the
+                # next attempt resumes without paying for them again.
+                _retry(
+                    engine,
+                    lease,
+                    clock,
+                    error=reason,
+                    base_seconds=settings.worker_retry_base_seconds,
+                )
+                return True
+            reason = f"{reason} after {lease.attempts} attempts"
+        log.warning("investigation failed", reason=reason)
+        _settle(engine, lease, clock, error=reason, reserved_usd=reserved)
     else:
         if isinstance(outcome, CancelledRun):
             _settle(engine, lease, clock, cancelled=outcome, reserved_usd=reserved)

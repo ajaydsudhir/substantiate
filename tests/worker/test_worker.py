@@ -11,6 +11,7 @@ from substantiate.api.service import InvestigationService
 from substantiate.domain.budget import Usage
 from substantiate.domain.enums import AnswerStatus
 from substantiate.domain.investigation import Investigation
+from substantiate.llm.types import TransientError
 from substantiate.orchestration.run import CancelledRun, InvestigationResult
 from substantiate.settings import Settings
 from substantiate.storage import jobs
@@ -237,3 +238,44 @@ def test_worker_refuses_to_start_with_heartbeat_not_below_lease(test_url: str) -
 
     with pytest.raises(ValueError):
         run_forever(engine, run, settings, threading.Event())
+
+
+def test_transient_errors_back_off_then_dead_letter_after_three_attempts(
+    migrated_engine: Engine, test_url: str
+) -> None:
+    """Attempts run at T0, T0+30 s and T0+90 s (30 s, then 60 s back-off). The third
+    transient failure dead-letters the job; the investigation is marked failed."""
+    investigation_id = _queued(migrated_engine)
+    now = [T0]
+    runs: list[datetime] = []
+
+    def run(inv_id, session_id, query, on_stage, source, **_options):  # type: ignore[no-untyped-def]
+        runs.append(now[0])
+        raise TransientError("provider busy")
+
+    settings = _settings(test_url)
+
+    def tick(at: datetime) -> bool:
+        now[0] = at
+        return process_next(migrated_engine, run, settings, "w1", clock=lambda: now[0])
+
+    assert tick(T0) is True
+    job = _job(migrated_engine, investigation_id)
+    assert job.state == jobs.QUEUED
+    assert job.not_before == T0 + timedelta(seconds=30)
+    assert _investigation(migrated_engine, investigation_id).status == "running"
+
+    assert tick(T0 + timedelta(seconds=29)) is False  # not due yet
+    assert tick(T0 + timedelta(seconds=30)) is True
+    assert _job(migrated_engine, investigation_id).not_before == T0 + timedelta(
+        seconds=90
+    )
+
+    assert tick(T0 + timedelta(seconds=90)) is True
+    job = _job(migrated_engine, investigation_id)
+    assert job.state == jobs.FAILED  # dead-lettered
+    assert job.attempts == 3
+    row = _investigation(migrated_engine, investigation_id)
+    assert row.status == "failed"
+    assert row.failure == "TransientError after 3 attempts"
+    assert runs == [T0, T0 + timedelta(seconds=30), T0 + timedelta(seconds=90)]

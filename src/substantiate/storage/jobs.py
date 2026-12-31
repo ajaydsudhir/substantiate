@@ -57,10 +57,11 @@ def claim(db: Session, worker: str, now: datetime, lease_seconds: int) -> Lease 
     locked, so concurrent workers each get a different job.
     """
     claimable = select(JobRow.id).where(
+        or_(JobRow.not_before.is_(None), JobRow.not_before <= now),
         or_(
             JobRow.state == QUEUED,
             and_(JobRow.state == RUNNING, JobRow.lease_expires_at < now),
-        )
+        ),
     )
     next_job = (
         claimable.order_by(JobRow.created_at)
@@ -111,6 +112,38 @@ def renew(db: Session, lease: Lease, now: datetime, lease_seconds: int) -> bool:
         .execution_options(synchronize_session=False)
     ).first()
     return renewed is not None
+
+
+def retry(
+    db: Session,
+    lease: Lease,
+    now: datetime,
+    *,
+    error: str,
+    not_before: datetime,
+) -> bool:
+    """Requeue the job to run again no earlier than `not_before`. False if the
+    token is stale: a stale worker cannot requeue a job another worker owns."""
+    requeued = db.execute(
+        update(JobRow)
+        .where(
+            JobRow.id == lease.job_id,
+            JobRow.lease_token == lease.token,
+            JobRow.state == RUNNING,
+        )
+        .values(
+            state=QUEUED,
+            lease_owner=None,
+            lease_token=None,
+            lease_expires_at=None,
+            not_before=not_before,
+            last_error=error,
+            updated_at=now,
+        )
+        .returning(JobRow.id)
+        .execution_options(synchronize_session=False)
+    ).first()
+    return requeued is not None
 
 
 def finish(
