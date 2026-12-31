@@ -1,12 +1,12 @@
 """EPO Open Patent Services (OPS): bibliographic search with titles and applicants.
 
 Terms and limits (OPS v3.2 documentation 1.3.19 and the EPO terms and fair-use pages,
-read 2026-12-31): a consumer key and secret are exchanged for a bearer token
-(POST /3.2/auth/accesstoken, Basic auth, grant_type=client_credentials). Free use is
-up to 4 GB of data per week. The fair-use charter asks for about 10 searches per minute
-per IP address; this connector uses one request per 6 seconds. The OPS terms of use
-were NOT verified in full (only the summary pages were read). Owner to confirm before
-public use. Records cite EPO OPS and the publication number.
+read 2026-12-31): a consumer key and secret are exchanged for a bearer token (POST
+/3.2/auth/accesstoken, Basic auth, grant_type=client_credentials). Free use is up to 4
+GB of data per week. The fair-use charter asks for about 10 searches per minute per IP
+address; this connector uses one request per 6 seconds. The OPS terms of use were NOT
+verified in full (only the summary pages were read). Owner to confirm before public use.
+Records cite EPO OPS and the publication number.
 
 The search is CQL `ti=` (title index), with the biblio constituent so each hit carries
 its title and applicant in the same response. Search runs only when the query names a
