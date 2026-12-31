@@ -422,3 +422,12 @@ Status: script built and tested without keys. The paid comparison is deferred ch
 * Offline checks passed: relaxed numeric match, image signature detection, the structured-output path, and rejection of malformed labels and empty replies. A real model reply was not checked.
 * Model ids: Gemini `gemini-2.5-flash-lite` is the AI Studio id. The DeepInfra id is in the public model list, but its price is not on the pricing page (see ADR 0008).
 * Not done: the paid run, the hand check of the 20 charts, the comparison table, and the first check of the SciClaimEval figure paths.
+
+## 35. Phase 8 connectors: live checks and terms (2026-12-31)
+
+* Live GET checks with a generic User-Agent (`Substantiate-Research`, placeholder contact): Hugging Face search and datasets server (200), Zenodo (200), Wikipedia (200), Wikidata (200), Stack Exchange without a key (200, quota 298 left), GDELT DOC API (429 on the first try, 200 after a 12 s wait).
+* Captured responses are trimmed to two items each: `tests/retrieval/fixtures/datasets_news/`.
+* Nominatim refused the placeholder contact with HTTP 403. The contact is a setting, so the provider is tested with a fake contact, not live.
+* Not run: Kaggle, Brave and Exa (no key in this environment), and any Nominatim call from a real contact.
+* Stack Exchange and Wikimedia terms pages could not be read here. Their rows in `THIRD_PARTY.md` stay "to be verified".
+* Rate limits checked in the tests with a fake clock: GDELT 5 s between calls, Nominatim 1 s, cached places make no second request.
