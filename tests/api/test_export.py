@@ -37,6 +37,7 @@ def test_json_export_holds_the_whole_record(
     assert body["investigation"]["query"] == "does tool X support JSON?"
     assert body["claims"][0]["relationships"][0]["relationship_type"] == "supports"
     assert [event["stage"] for event in body["trace"]] == ["plan", "answer"]
+    assert body["skipped_sources"] == []
     [evidence] = body["evidence"]
     assert evidence["id"] == str(seeded["evidence"])
     assert evidence["source"]["origin"] == "doi:10.1000/tool-x"

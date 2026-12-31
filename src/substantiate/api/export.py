@@ -27,11 +27,33 @@ router = APIRouter(tags=["export"])
 EXCERPT_CHARS = 240
 
 
+class SkippedSourceOut(BaseModel):
+    """A source the run did not search because its credential is not set (ADR 0029)."""
+
+    source: str
+    reason: str
+    variable: str
+
+
 class ExportOut(BaseModel):
     investigation: InvestigationOut
     claims: list[ClaimOut]
     trace: list[TraceEventOut]
     evidence: list[EvidenceOut]
+    skipped_sources: list[SkippedSourceOut]
+
+
+def skipped_sources(trace: list[TraceEventOut]) -> list[SkippedSourceOut]:
+    """The trace events that say a source was not searched, with the reason."""
+    return [
+        SkippedSourceOut(
+            source=str(event.decision.get("source", "")),
+            reason=str(event.decision.get("reason", "")),
+            variable=str(event.decision.get("variable", "")),
+        )
+        for event in trace
+        if event.decision.get("outcome") == "not searched"
+    ]
 
 
 def build_export(
@@ -46,11 +68,13 @@ def build_export(
                 if view is not None:
                     views[verdict.evidence_id] = view
     ordered = list(views.values())
+    trace = [TraceEventOut.of(e) for e in port.trace(record.investigation.id)]
     export = ExportOut(
         investigation=InvestigationOut.of(record, cost_cap_usd=cost_cap_usd),
         claims=[ClaimOut.of(claim, verdicts) for claim, verdicts in claims],
-        trace=[TraceEventOut.of(e) for e in port.trace(record.investigation.id)],
+        trace=trace,
         evidence=[EvidenceOut.of(view, has_image=False) for view in ordered],
+        skipped_sources=skipped_sources(trace),
     )
     return export, ordered
 
@@ -94,6 +118,13 @@ def render_markdown(export: ExportOut, views: list[EvidenceView]) -> str:
             f"{', ' + where if where else ''}"
         )
         lines.append(f"    > {excerpt}")
+    if export.skipped_sources:
+        lines += ["", "## Skipped sources", ""]
+        for skipped in export.skipped_sources:
+            lines.append(
+                f"- {skipped.source}: not searched ({skipped.reason}; "
+                f"set {skipped.variable})"
+            )
     return "\n".join(lines) + "\n"
 
 
