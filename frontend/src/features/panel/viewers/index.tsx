@@ -61,11 +61,17 @@ function body(evidence: EvidenceOut) {
 }
 
 /** The stored passage with its page image. Each kind has its own body. */
-export function EvidenceViewer({ evidence }: { evidence: EvidenceOut }) {
+export function EvidenceViewer({
+  evidence,
+  sessionId = null,
+}: {
+  evidence: EvidenceOut;
+  sessionId?: string | null;
+}) {
   return (
     <>
       {body(evidence)}
-      <PageImage evidence={evidence} />
+      <PageImage evidence={evidence} sessionId={sessionId} />
     </>
   );
 }

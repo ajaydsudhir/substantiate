@@ -16,12 +16,14 @@ import { SnapshotLink } from "./SnapshotLink";
  */
 export function EvidenceView({
   evidenceId,
+  sessionId,
   onBack,
 }: {
   evidenceId: string;
+  sessionId: string | null;
   onBack: () => void;
 }) {
-  const { data: evidence, error } = useEvidence(evidenceId);
+  const { data: evidence, error } = useEvidence(evidenceId, sessionId);
 
   if (error) {
     return (
@@ -63,7 +65,7 @@ export function EvidenceView({
         {MODALITY_LABEL[evidence.modality] ?? "Other"}
         {location ? ` · ${location}` : ""} · Extracted by {evidence.extraction_method}
       </p>
-      <EvidenceViewer evidence={evidence} />
+      <EvidenceViewer evidence={evidence} sessionId={sessionId} />
       <div className="flex flex-wrap items-center gap-3">
         {href ? (
           <a
@@ -77,7 +79,7 @@ export function EvidenceView({
         ) : (
           <span className="text-dense text-fg-subtle">{source.origin}</span>
         )}
-        <SnapshotLink snapshotUrl={source.snapshot_url} />
+        <SnapshotLink snapshotUrl={source.snapshot_url} sessionId={sessionId} />
         <CopyCitation text={storedSourceText(source)} />
       </div>
     </article>

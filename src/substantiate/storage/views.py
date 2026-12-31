@@ -37,6 +37,8 @@ class EvidenceView:
     source: SourceView
     # The span of the first place that has one, else the time range of a media segment.
     span: Span | None = None
+    # None: a global passage. Set: an upload, visible only to this session.
+    session_id: UUID | None = None
 
 
 def evidence_view(db: Session, evidence_id: UUID) -> EvidenceView | None:
@@ -51,6 +53,7 @@ def evidence_view(db: Session, evidence_id: UUID) -> EvidenceView | None:
     evidence = evidence_from_row(evidence_row)
     return EvidenceView(
         evidence=evidence,
+        session_id=evidence_row.session_id,
         span=_span_of(db, evidence_id, evidence.location.time_range),
         source=SourceView(
             id=source_row.id,

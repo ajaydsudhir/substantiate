@@ -84,12 +84,21 @@ export function useAsk() {
   });
 }
 
-/** One stored passage with its source and, when stored, its page location. Key header only. */
-export function useEvidence(id: string | null) {
+/**
+ * One stored passage with its source and, when stored, its page location. An upload is
+ * readable only with its own session, so the session id is sent with the request.
+ */
+export function useEvidence(id: string | null, sessionId: string | null = null) {
   return useQuery({
-    queryKey: ["evidence", id],
+    queryKey: ["evidence", id, sessionId],
     queryFn: async () =>
-      checked(EvidenceSchema, await apiFetch<unknown>(`/v1/evidence/${id}`), "evidence"),
+      checked(
+        EvidenceSchema,
+        await apiFetch<unknown>(`/v1/evidence/${id}`, {
+          sessionId: sessionId ?? undefined,
+        }),
+        "evidence",
+      ),
     enabled: id !== null,
     retry: false,
   });
@@ -99,7 +108,10 @@ export function useEvidence(id: string | null) {
  * A page image as a blob URL. The URL is revoked when the view closes, so the image
  * never outlives the view (frontend plan 6.5).
  */
-export function useEvidenceImageUrl(evidenceId: string | null): {
+export function useEvidenceImageUrl(
+  evidenceId: string | null,
+  sessionId: string | null = null,
+): {
   url: string | null;
   error: boolean;
 } {
@@ -111,7 +123,7 @@ export function useEvidenceImageUrl(evidenceId: string | null): {
     if (evidenceId === null) return;
     let objectUrl: string | null = null;
     let cancelled = false;
-    apiFetchBlob(`/v1/evidence/${evidenceId}/image`)
+    apiFetchBlob(`/v1/evidence/${evidenceId}/image`, sessionId ?? undefined)
       .then((blob) => {
         if (cancelled) return;
         objectUrl = URL.createObjectURL(blob);
@@ -125,7 +137,7 @@ export function useEvidenceImageUrl(evidenceId: string | null): {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       setState({ url: null, error: false });
     };
-  }, [evidenceId]);
+  }, [evidenceId, sessionId]);
   return evidenceId === null ? { url: null, error: false } : state;
 }
 

@@ -43,7 +43,7 @@ describe("SnapshotLink", () => {
     await user.click(screen.getByRole("button", { name: "Stored copy" }));
 
     await waitFor(() => expect(click).toHaveBeenCalled());
-    expect(apiFetchBlob).toHaveBeenCalledWith("/v1/evidence/e1/snapshot");
+    expect(apiFetchBlob).toHaveBeenCalledWith("/v1/evidence/e1/snapshot", undefined);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:test");
     click.mockRestore();
   });

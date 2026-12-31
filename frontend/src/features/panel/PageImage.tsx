@@ -12,8 +12,17 @@ function regionText(box: BoundingBox): string {
  * The stored page image for a passage. The passage region is drawn over the image when the
  * API gives its pixel box; otherwise the region is stated as PDF-point coordinates.
  */
-export function PageImage({ evidence }: { evidence: EvidenceOut }) {
-  const { url, error } = useEvidenceImageUrl(evidence.image ? evidence.id : null);
+export function PageImage({
+  evidence,
+  sessionId = null,
+}: {
+  evidence: EvidenceOut;
+  sessionId?: string | null;
+}) {
+  const { url, error } = useEvidenceImageUrl(
+    evidence.image ? evidence.id : null,
+    sessionId,
+  );
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
 
   if (!evidence.image) {
