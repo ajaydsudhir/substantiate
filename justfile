@@ -15,6 +15,11 @@ typecheck:
 test: web-build
     uv run pytest --ignore=tests/smoke
 
+# Regression gate (12.3): checks metrics against evaluation/thresholds.json. UNSET limits
+# pass and print UNSET until R3 sets them, so this gates nothing for those metrics yet.
+regression-gate:
+    uv run python -m substantiate.evaluation.thresholds check tests/fixtures/evaluation/baseline_metrics.json
+
 # Start local Postgres only (see compose.yaml). MLflow is optional: `docker compose --profile mlflow up -d`
 up:
     docker compose up -d postgres

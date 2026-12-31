@@ -5,7 +5,11 @@ direction: `max` means the value must not exceed the limit, `min` means it must
 not fall below it. A `null` limit is unset: the check reports UNSET, never PASS.
 R3 fills the limits from the full ablation run (docs/results/thresholds.md).
 
-    uv run python -m substantiate.evaluation.thresholds check metrics.json
+    uv run python -m substantiate.evaluation.thresholds check metrics.json \
+        [thresholds.json]
+
+Exit 1 on FAIL or MISSING. UNSET passes and is printed: the gate checks nothing for
+that metric until its limit is set.
 """
 
 from __future__ import annotations
@@ -72,11 +76,15 @@ def check(
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2 or argv[0] != "check":
-        print("usage: python -m substantiate.evaluation.thresholds check METRICS.json")
+    if len(argv) not in (2, 3) or argv[0] != "check":
+        print(
+            "usage: python -m substantiate.evaluation.thresholds check METRICS.json "
+            "[THRESHOLDS.json]"
+        )
         return 2
     values = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
-    results = check(values, load())
+    path = Path(argv[2]) if len(argv) == 3 else DEFAULT_PATH
+    results = check(values, load(path))
     for name, outcome in results.items():
         print(f"{outcome.value:8} {name}")
     failed = [n for n, o in results.items() if o in (Outcome.FAIL, Outcome.MISSING)]

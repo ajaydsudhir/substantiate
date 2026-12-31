@@ -185,6 +185,9 @@ jobs:
           SUBSTANTIATE_TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/substantiate_test
         run: uv run pytest --ignore=tests/smoke
 
+      - name: Regression gate (thresholds; UNSET limits pass until R3)
+        run: uv run python -m substantiate.evaluation.thresholds check tests/fixtures/evaluation/baseline_metrics.json
+
       # Starts the real API (production_app) on the service database, then runs the smoke
       # checks against it. The API key only has to exist for the app to start: the question
       # check is skipped in CI because it calls the model providers, which cost money.
