@@ -1,0 +1,65 @@
+{
+ "items": [
+  {
+   "tags": [
+    "python",
+    "list",
+    "if-statement",
+    "list-comprehension"
+   ],
+   "owner": {
+    "account_id": 99085,
+    "reputation": 95189,
+    "user_id": 267831,
+    "user_type": "registered",
+    "accept_rate": 79,
+    "profile_image": "https://www.gravatar.com/avatar/8c8bbcdad511dd10864846ac30af1b06?s=256&d=identicon&r=PG",
+    "display_name": "AP257",
+    "link": "https://stackoverflow.com/users/267831/ap257"
+   },
+   "is_answered": true,
+   "view_count": 2244593,
+   "protected_date": 1561856281,
+   "accepted_answer_id": 4260304,
+   "answer_count": 13,
+   "score": 1749,
+   "last_activity_date": 1743087001,
+   "creation_date": 1290542204,
+   "last_edit_date": 1743087001,
+   "question_id": 4260280,
+   "content_license": "CC BY-SA 4.0",
+   "link": "https://stackoverflow.com/questions/4260280/if-else-in-a-list-comprehension",
+   "title": "if/else in a list comprehension"
+  },
+  {
+   "tags": [
+    "python",
+    "list-comprehension",
+    "map-function"
+   ],
+   "owner": {
+    "account_id": 18909,
+    "reputation": 15023,
+    "user_id": 43818,
+    "user_type": "registered",
+    "accept_rate": 100,
+    "profile_image": "https://www.gravatar.com/avatar/a96bf04878e16651296550632196053d?s=256&d=identicon&r=PG",
+    "display_name": "TimothyAWiseman",
+    "link": "https://stackoverflow.com/users/43818/timothyawiseman"
+   },
+   "is_answered": true,
+   "view_count": 363345,
+   "accepted_answer_id": 1247490,
+   "answer_count": 14,
+   "score": 1000,
+   "last_activity_date": 1673829537,
+   "creation_date": 1249688611,
+   "last_edit_date": 1673828473,
+   "question_id": 1247486,
+   "content_license": "CC BY-SA 4.0",
+   "link": "https://stackoverflow.com/questions/1247486/list-comprehension-vs-map",
+   "title": "List comprehension vs map"
+  }
+ ],
+ "quota_remaining": 298
+}

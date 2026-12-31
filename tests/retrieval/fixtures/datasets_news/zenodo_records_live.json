@@ -1,0 +1,287 @@
+{
+ "hits": {
+  "total": 127299,
+  "hits": [
+   {
+    "created": "2025-07-28T14:17:27.497105+00:00",
+    "modified": "2025-07-28T14:17:27.875665+00:00",
+    "id": 16537543,
+    "conceptrecid": "16537542",
+    "doi": "10.5281/zenodo.16537543",
+    "conceptdoi": "10.5281/zenodo.16537542",
+    "doi_url": "https://doi.org/10.5281/zenodo.16537543",
+    "metadata": {
+     "title": "SYMBA D6.1 - Report on system mapping and SYMBA forum activities",
+     "doi": "10.5281/zenodo.16537543",
+     "publication_date": "2025-07-28",
+     "description": "<p>A report summarizing the SYMBA forum and cross-exchange activities with ongoing EU projects and&nbsp;initiatives such as elaboration of a collaborative strategy, organization of 2 interactive workshops.</p>",
+     "access_right": "open",
+     "creators": [
+      {
+       "name": "CLIMATE KIC",
+       "affiliation": null
+      }
+     ],
+     "resource_type": {
+      "title": "Project deliverable",
+      "type": "publication",
+      "subtype": "deliverable"
+     },
+     "license": {
+      "id": "cc-by-4.0"
+     },
+     "grants": [
+      {
+       "code": "101135562",
+       "internal_id": "10.13039/501100000780::101135562",
+       "funder": {
+        "name": "European Commission",
+        "doi": "10.13039/501100000780",
+        "acronym": "EC"
+       },
+       "title": "Securing local supplY chains via the development of new Methods to assess the circularity and symbiosis of the Bio-bAsed industrial ecosystem enhancing the EU competitiveness and resource independence",
+       "acronym": "SYMBA",
+       "program": "HORIZON.2.6",
+       "url": "https://cordis.europa.eu/projects/101135562",
+       "doi": "10.3030/101135562"
+      }
+     ],
+     "communities": [
+      {
+       "id": "symbaproject"
+      },
+      {
+       "id": "eu"
+      }
+     ],
+     "relations": {
+      "version": [
+       {
+        "index": 0,
+        "is_last": true,
+        "parent": {
+         "pid_type": "recid",
+         "pid_value": "16537542"
+        }
+       }
+      ]
+     }
+    },
+    "title": "SYMBA D6.1 - Report on system mapping and SYMBA forum activities",
+    "links": {
+     "self": "https://zenodo.org/api/records/16537543",
+     "self_html": "https://zenodo.org/records/16537543",
+     "preview_html": "https://zenodo.org/records/16537543?preview=1",
+     "doi": "https://doi.org/10.5281/zenodo.16537543",
+     "self_doi": "https://doi.org/10.5281/zenodo.16537543",
+     "self_doi_html": "https://zenodo.org/doi/10.5281/zenodo.16537543",
+     "reserve_doi": "https://zenodo.org/api/records/16537543/draft/pids/doi",
+     "parent": "https://zenodo.org/api/records/16537542",
+     "parent_html": "https://zenodo.org/records/16537542",
+     "parent_doi": "https://doi.org/10.5281/zenodo.16537542",
+     "parent_doi_html": "https://zenodo.org/doi/10.5281/zenodo.16537542",
+     "self_iiif_manifest": "https://zenodo.org/api/iiif/record:16537543/manifest",
+     "self_iiif_sequence": "https://zenodo.org/api/iiif/record:16537543/sequence/default",
+     "files": "https://zenodo.org/api/records/16537543/files",
+     "media_files": "https://zenodo.org/api/records/16537543/media-files",
+     "thumbnails": {
+      "10": "https://zenodo.org/api/iiif/record:16537543:D6.1%20(versione%20sottomessa).pdf/full/%5E10,/0/default.jpg",
+      "50": "https://zenodo.org/api/iiif/record:16537543:D6.1%20(versione%20sottomessa).pdf/full/%5E50,/0/default.jpg",
+      "100": "https://zenodo.org/api/iiif/record:16537543:D6.1%20(versione%20sottomessa).pdf/full/%5E100,/0/default.jpg",
+      "250": "https://zenodo.org/api/iiif/record:16537543:D6.1%20(versione%20sottomessa).pdf/full/%5E250,/0/default.jpg",
+      "750": "https://zenodo.org/api/iiif/record:16537543:D6.1%20(versione%20sottomessa).pdf/full/%5E750,/0/default.jpg",
+      "1200": "https://zenodo.org/api/iiif/record:16537543:D6.1%20(versione%20sottomessa).pdf/full/%5E1200,/0/default.jpg"
+     },
+     "latest": "https://zenodo.org/api/records/16537543/versions/latest",
+     "latest_html": "https://zenodo.org/records/16537543/latest",
+     "versions": "https://zenodo.org/api/records/16537543/versions",
+     "draft": "https://zenodo.org/api/records/16537543/draft",
+     "access_links": "https://zenodo.org/api/records/16537543/access/links",
+     "access_grants": "https://zenodo.org/api/records/16537543/access/grants",
+     "access_users": "https://zenodo.org/api/records/16537543/access/users",
+     "access_request": "https://zenodo.org/api/records/16537543/access/request",
+     "access": "https://zenodo.org/api/records/16537543/access",
+     "communities": "https://zenodo.org/api/records/16537543/communities",
+     "communities-suggestions": "https://zenodo.org/api/records/16537543/communities-suggestions",
+     "request_deletion": "https://zenodo.org/api/records/16537543/request-deletion",
+     "file_modification": "https://zenodo.org/api/records/16537543/file-modification",
+     "quota_increase": "https://zenodo.org/api/records/16537543/quota-increase",
+     "requests": "https://zenodo.org/api/records/16537543/requests"
+    },
+    "updated": "2025-07-28T14:17:27.875665+00:00",
+    "recid": "16537543",
+    "revision": 4,
+    "files": [
+     {
+      "id": "b9bfe652-6994-4e15-9690-d705e0053a54",
+      "key": "D6.1 (versione sottomessa).pdf",
+      "size": 2202807,
+      "checksum": "md5:c2d30d06a692ad356dd2253dccfb5084",
+      "links": {
+       "self": "https://zenodo.org/api/records/16537543/files/D6.1%20(versione%20sottomessa).pdf/content"
+      }
+     }
+    ],
+    "swh": null,
+    "owners": [
+     {
+      "id": "191327"
+     }
+    ],
+    "status": "published",
+    "stats": {
+     "downloads": 437,
+     "unique_downloads": 378,
+     "views": 164,
+     "unique_views": 140,
+     "version_downloads": 437,
+     "version_unique_downloads": 378,
+     "version_unique_views": 140,
+     "version_views": 164
+    },
+    "state": "done",
+    "submitted": true
+   },
+   {
+    "created": "2025-07-28T14:20:31.172431+00:00",
+    "modified": "2025-07-28T14:20:32.279554+00:00",
+    "id": 16537575,
+    "conceptrecid": "16537574",
+    "doi": "10.5281/zenodo.16537575",
+    "conceptdoi": "10.5281/zenodo.16537574",
+    "doi_url": "https://doi.org/10.5281/zenodo.16537575",
+    "metadata": {
+     "title": "SYMBA D6.2 - 1st Report on summary of Hubs for Circularity community activities",
+     "doi": "10.5281/zenodo.16537575",
+     "publication_date": "2025-07-28",
+     "description": "<p>&nbsp;A first report with the summary of all the activities carried out with the Hubs for Circularity community such as 4 virtual meetings with the H4C community, 4 trainings/webinar sessions on awareness and synergies, and 3&nbsp;webinars between H4C and SYMBA partners.</p>",
+     "access_right": "open",
+     "creators": [
+      {
+       "name": "CLIMATE KIC",
+       "affiliation": null
+      }
+     ],
+     "resource_type": {
+      "title": "Project deliverable",
+      "type": "publication",
+      "subtype": "deliverable"
+     },
+     "license": {
+      "id": "cc-by-4.0"
+     },
+     "grants": [
+      {
+       "code": "101135562",
+       "internal_id": "10.13039/501100000780::101135562",
+       "funder": {
+        "name": "European Commission",
+        "doi": "10.13039/501100000780",
+        "acronym": "EC"
+       },
+       "title": "Securing local supplY chains via the development of new Methods to assess the circularity and symbiosis of the Bio-bAsed industrial ecosystem enhancing the EU competitiveness and resource independence",
+       "acronym": "SYMBA",
+       "program": "HORIZON.2.6",
+       "url": "https://cordis.europa.eu/projects/101135562",
+       "doi": "10.3030/101135562"
+      }
+     ],
+     "communities": [
+      {
+       "id": "symbaproject"
+      },
+      {
+       "id": "eu"
+      }
+     ],
+     "relations": {
+      "version": [
+       {
+        "index": 0,
+        "is_last": true,
+        "parent": {
+         "pid_type": "recid",
+         "pid_value": "16537574"
+        }
+       }
+      ]
+     }
+    },
+    "title": "SYMBA D6.2 - 1st Report on summary of Hubs for Circularity community activities",
+    "links": {
+     "self": "https://zenodo.org/api/records/16537575",
+     "self_html": "https://zenodo.org/records/16537575",
+     "preview_html": "https://zenodo.org/records/16537575?preview=1",
+     "doi": "https://doi.org/10.5281/zenodo.16537575",
+     "self_doi": "https://doi.org/10.5281/zenodo.16537575",
+     "self_doi_html": "https://zenodo.org/doi/10.5281/zenodo.16537575",
+     "reserve_doi": "https://zenodo.org/api/records/16537575/draft/pids/doi",
+     "parent": "https://zenodo.org/api/records/16537574",
+     "parent_html": "https://zenodo.org/records/16537574",
+     "parent_doi": "https://doi.org/10.5281/zenodo.16537574",
+     "parent_doi_html": "https://zenodo.org/doi/10.5281/zenodo.16537574",
+     "self_iiif_manifest": "https://zenodo.org/api/iiif/record:16537575/manifest",
+     "self_iiif_sequence": "https://zenodo.org/api/iiif/record:16537575/sequence/default",
+     "files": "https://zenodo.org/api/records/16537575/files",
+     "media_files": "https://zenodo.org/api/records/16537575/media-files",
+     "thumbnails": {
+      "10": "https://zenodo.org/api/iiif/record:16537575:D6.2%20(versione%20sottomessa).pdf/full/%5E10,/0/default.jpg",
+      "50": "https://zenodo.org/api/iiif/record:16537575:D6.2%20(versione%20sottomessa).pdf/full/%5E50,/0/default.jpg",
+      "100": "https://zenodo.org/api/iiif/record:16537575:D6.2%20(versione%20sottomessa).pdf/full/%5E100,/0/default.jpg",
+      "250": "https://zenodo.org/api/iiif/record:16537575:D6.2%20(versione%20sottomessa).pdf/full/%5E250,/0/default.jpg",
+      "750": "https://zenodo.org/api/iiif/record:16537575:D6.2%20(versione%20sottomessa).pdf/full/%5E750,/0/default.jpg",
+      "1200": "https://zenodo.org/api/iiif/record:16537575:D6.2%20(versione%20sottomessa).pdf/full/%5E1200,/0/default.jpg"
+     },
+     "latest": "https://zenodo.org/api/records/16537575/versions/latest",
+     "latest_html": "https://zenodo.org/records/16537575/latest",
+     "versions": "https://zenodo.org/api/records/16537575/versions",
+     "draft": "https://zenodo.org/api/records/16537575/draft",
+     "access_links": "https://zenodo.org/api/records/16537575/access/links",
+     "access_grants": "https://zenodo.org/api/records/16537575/access/grants",
+     "access_users": "https://zenodo.org/api/records/16537575/access/users",
+     "access_request": "https://zenodo.org/api/records/16537575/access/request",
+     "access": "https://zenodo.org/api/records/16537575/access",
+     "communities": "https://zenodo.org/api/records/16537575/communities",
+     "communities-suggestions": "https://zenodo.org/api/records/16537575/communities-suggestions",
+     "request_deletion": "https://zenodo.org/api/records/16537575/request-deletion",
+     "file_modification": "https://zenodo.org/api/records/16537575/file-modification",
+     "quota_increase": "https://zenodo.org/api/records/16537575/quota-increase",
+     "requests": "https://zenodo.org/api/records/16537575/requests"
+    },
+    "updated": "2025-07-28T14:20:32.279554+00:00",
+    "recid": "16537575",
+    "revision": 4,
+    "files": [
+     {
+      "id": "a9199f70-e603-4ae0-b300-bb6cd816caf1",
+      "key": "D6.2 (versione sottomessa).pdf",
+      "size": 962465,
+      "checksum": "md5:e042469cbd3ac6cd0a952990f07daa56",
+      "links": {
+       "self": "https://zenodo.org/api/records/16537575/files/D6.2%20(versione%20sottomessa).pdf/content"
+      }
+     }
+    ],
+    "swh": null,
+    "owners": [
+     {
+      "id": "191327"
+     }
+    ],
+    "status": "published",
+    "stats": {
+     "downloads": 365,
+     "unique_downloads": 331,
+     "views": 101,
+     "unique_views": 95,
+     "version_downloads": 365,
+     "version_unique_downloads": 331,
+     "version_unique_views": 95,
+     "version_views": 101
+    },
+    "state": "done",
+    "submitted": true
+   }
+  ]
+ }
+}

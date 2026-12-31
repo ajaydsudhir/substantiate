@@ -1,0 +1,14 @@
+{
+ "splits": [
+  {
+   "dataset": "rajpurkar/squad",
+   "config": "plain_text",
+   "split": "train"
+  },
+  {
+   "dataset": "rajpurkar/squad",
+   "config": "plain_text",
+   "split": "validation"
+  }
+ ]
+}

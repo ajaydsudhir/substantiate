@@ -1,0 +1,20 @@
+{
+ "query": {
+  "search": [
+   {
+    "ns": 0,
+    "title": "Ada Lovelace",
+    "pageid": 974,
+    "snippet": "Augusta <span class=\"searchmatch\">Ada</span> King, Countess of <span class=\"searchmatch\">Lovelace</span> (née Byron; 10 December 1815 – 27 November 1852), also known as <span class=\"searchmatch\">Ada</span> <span class=\"searchmatch\">Lovelace</span>, was an English mathematician and",
+    "timestamp": "2026-12-13T22:39:51Z"
+   },
+   {
+    "ns": 0,
+    "title": "Ada Lovelace (microarchitecture)",
+    "pageid": 71803512,
+    "snippet": "<span class=\"searchmatch\">Ada</span> <span class=\"searchmatch\">Lovelace</span>, also referred to simply as <span class=\"searchmatch\">Lovelace</span>, is a graphics processing unit (GPU) microarchitecture developed by Nvidia as the successor to the Ampere",
+    "timestamp": "2026-05-08T14:05:16Z"
+   }
+  ]
+ }
+}

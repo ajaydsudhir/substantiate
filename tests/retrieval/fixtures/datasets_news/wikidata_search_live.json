@@ -1,0 +1,54 @@
+{
+ "search": [
+  {
+   "id": "Q7259",
+   "title": "Q7259",
+   "pageid": 8463,
+   "concepturi": "http://www.wikidata.org/entity/Q7259",
+   "repository": "wikidata",
+   "url": "//www.wikidata.org/wiki/Q7259",
+   "display": {
+    "label": {
+     "value": "Ada Lovelace",
+     "language": "en"
+    },
+    "description": {
+     "value": "English mathematician (1815–1852)",
+     "language": "en"
+    }
+   },
+   "label": "Ada Lovelace",
+   "description": "English mathematician (1815–1852)",
+   "match": {
+    "type": "label",
+    "language": "en",
+    "text": "Ada Lovelace"
+   }
+  },
+  {
+   "id": "Q114068528",
+   "title": "Q114068528",
+   "pageid": 108781584,
+   "concepturi": "http://www.wikidata.org/entity/Q114068528",
+   "repository": "wikidata",
+   "url": "//www.wikidata.org/wiki/Q114068528",
+   "display": {
+    "label": {
+     "value": "Ada Lovelace",
+     "language": "en"
+    },
+    "description": {
+     "value": "GPU microarchitecture designed by Nvidia",
+     "language": "en"
+    }
+   },
+   "label": "Ada Lovelace",
+   "description": "GPU microarchitecture designed by Nvidia",
+   "match": {
+    "type": "label",
+    "language": "en",
+    "text": "Ada Lovelace"
+   }
+  }
+ ]
+}
