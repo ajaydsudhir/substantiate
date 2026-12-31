@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ops:world-patent-data xmlns:ops="http://ops.epo.org" xmlns:ftxt="http://www.epo.org/fulltext">
+  <ftxt:fulltext-documents>
+    <ftxt:fulltext-document country="EP" doc-number="1000001" kind="A1">
+      <claims lang="en">
+        <claim num="1">
+          <claim-text>A microlens array for an optical interconnect, the microlenses
+ being injection moulded.</claim-text>
+        </claim>
+      </claims>
+    </ftxt:fulltext-document>
+  </ftxt:fulltext-documents>
+</ops:world-patent-data>

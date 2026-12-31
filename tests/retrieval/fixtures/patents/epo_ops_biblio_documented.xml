@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ops:world-patent-data xmlns:ops="http://ops.epo.org" xmlns="http://www.epo.org/exchange">
+  <ops:biblio-search total-result-count="2">
+    <ops:search-result>
+      <exchange-documents>
+        <exchange-document country="EP" doc-number="1000001" kind="A1" system="ops.epo.org">
+          <bibliographic-data>
+            <parties>
+              <applicants>
+                <applicant sequence="1" data-format="epodoc">
+                  <applicant-name>
+                    <name>IBM [US]</name>
+                  </applicant-name>
+                </applicant>
+              </applicants>
+            </parties>
+            <invention-title lang="en">INJECTION MOLDED MICROLENSES FOR
+ OPTICAL INTERCONNECTS</invention-title>
+          </bibliographic-data>
+        </exchange-document>
+        <exchange-document country="WO" doc-number="2020000002" kind="A1" system="ops.epo.org">
+          <bibliographic-data>
+            <invention-title lang="de">SOLARZELLE</invention-title>
+            <invention-title lang="en">SOLAR CELL MODULE</invention-title>
+          </bibliographic-data>
+        </exchange-document>
+      </exchange-documents>
+    </ops:search-result>
+  </ops:biblio-search>
+</ops:world-patent-data>

@@ -139,3 +139,19 @@ def test_govinfo_key_enables_law_provider_only_when_set() -> None:
     assert "govinfo" not in _names(blank)
     assert _names(with_key) == [*KEYLESS, "govinfo"]
     assert _domains(with_key)["govinfo"] is Domain.LAW
+
+
+def test_patent_providers_need_their_credentials() -> None:
+    client = httpx.Client()
+    none = _names(_domain_providers(_settings(), client))
+    assert "epo_ops" not in none and "patentsview" not in none
+    only_key = _names(_domain_providers(_settings(epo_consumer_key=KEY), client))
+    assert "epo_ops" not in only_key  # EPO needs the secret as well
+    both = _names(
+        _domain_providers(
+            _settings(epo_consumer_key=KEY, epo_consumer_secret=KEY), client
+        )
+    )
+    assert "epo_ops" in both
+    pv = _names(_domain_providers(_settings(patentsview_api_key=KEY), client))
+    assert "patentsview" in pv

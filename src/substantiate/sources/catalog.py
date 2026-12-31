@@ -502,6 +502,39 @@ BALLDONTLIE = SourceDescriptor(
     terms_checked=TERMS_CHECKED,
 )
 
+EPO_OPS = SourceDescriptor(
+    id="epo_ops",
+    name="EPO Open Patent Services (bibliographic search)",
+    domain=Domain.PATENTS,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEY,
+    credential_env="EPO_CONSUMER_KEY",
+    licence=(
+        "Consumer key and secret (EPO_CONSUMER_KEY and EPO_CONSUMER_SECRET) exchanged "
+        "for a bearer token. Free up to 4 GB per week; fair-use charter about 10 "
+        "searches per minute per IP. OPS terms NOT FULLY VERIFIED. Owner to confirm."
+    ),
+    terms_url="https://www.epo.org/service-support/ordering/ops-terms-and-conditions.html",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
+PATENTSVIEW = SourceDescriptor(
+    id="patentsview",
+    name="PatentsView (USPTO patents)",
+    domain=Domain.PATENTS,
+    modalities=frozenset({Modality.STRUCTURED_RECORD}),
+    access=Access.KEY,
+    credential_env="PATENTSVIEW_API_KEY",
+    licence=(
+        "CC BY 4.0; attribute PatentsView. Header X-Api-Key, 45 requests per minute "
+        "per key. Key issuance may be suspended: check before relying on it."
+    ),
+    terms_url="https://patentsview.org/about/terms-privacy",
+    rate_limit_per_second=1,
+    terms_checked=TERMS_CHECKED,
+)
+
 CATALOG: tuple[SourceDescriptor, ...] = (
     SEC_EDGAR,
     FRED,
@@ -532,4 +565,6 @@ CATALOG: tuple[SourceDescriptor, ...] = (
     FOOTBALL_DATA,
     MLB_STATS,
     BALLDONTLIE,
+    EPO_OPS,
+    PATENTSVIEW,
 )

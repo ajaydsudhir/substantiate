@@ -91,6 +91,7 @@ from substantiate.retrieval.providers.crates import CratesProvider
 from substantiate.retrieval.providers.crossref import CrossrefProvider
 from substantiate.retrieval.providers.ecb import EcbProvider
 from substantiate.retrieval.providers.ecfr import EcfrProvider
+from substantiate.retrieval.providers.epo_ops import EpoOpsProvider
 from substantiate.retrieval.providers.eric import EricProvider
 from substantiate.retrieval.providers.eurlex import EurLexProvider
 from substantiate.retrieval.providers.eurostat import EurostatProvider
@@ -107,6 +108,7 @@ from substantiate.retrieval.providers.npm import NpmProvider
 from substantiate.retrieval.providers.openalex import OpenAlexProvider
 from substantiate.retrieval.providers.openfda import OpenFdaProvider
 from substantiate.retrieval.providers.openstax import OpenStaxProvider
+from substantiate.retrieval.providers.patentsview import PatentsViewProvider
 from substantiate.retrieval.providers.polygon import PolygonProvider
 from substantiate.retrieval.providers.pubmed import PubMedProvider
 from substantiate.retrieval.providers.pypi import PyPIProvider
@@ -324,6 +326,20 @@ def _domain_providers(
     if football_key:
         providers.append(
             (Domain.SPORTS, FootballDataProvider(http, token=football_key))
+        )
+    epo_key = _secret(settings.epo_consumer_key)
+    epo_secret = _secret(settings.epo_consumer_secret)
+    if epo_key and epo_secret:
+        providers.append(
+            (
+                Domain.PATENTS,
+                EpoOpsProvider(http, consumer_key=epo_key, consumer_secret=epo_secret),
+            )
+        )
+    patentsview_key = _secret(settings.patentsview_api_key)
+    if patentsview_key:
+        providers.append(
+            (Domain.PATENTS, PatentsViewProvider(http, api_key=patentsview_key))
         )
     balldontlie_key = _secret(settings.balldontlie_api_key)
     if balldontlie_key:
