@@ -13,8 +13,17 @@ import re
 from collections import defaultdict
 from io import BytesIO
 
-from docling.datamodel.base_models import DocumentStream
-from docling.document_converter import DocumentConverter
+from docling.datamodel.accelerator_options import AcceleratorDevice, AcceleratorOptions
+from docling.datamodel.base_models import DocumentStream, InputFormat
+from docling.datamodel.object_detection_engine_options import (
+    OnnxRuntimeObjectDetectionEngineOptions,
+)
+from docling.datamodel.pipeline_options import (
+    LayoutObjectDetectionOptions,
+    PdfPipelineOptions,
+)
+from docling.datamodel.stage_model_specs import OBJECT_DETECTION_LAYOUT_HERON
+from docling.document_converter import DocumentConverter, PdfFormatOption
 from docling.exceptions import ConversionError
 from docling_core.types.doc import (
     CodeItem,
@@ -35,7 +44,22 @@ class PdfParseError(ParseError):
 @functools.cache
 def _converter() -> DocumentConverter:
     # Building the converter loads the layout models, so it is built once.
-    return DocumentConverter()
+    # The layout model runs on ONNX Runtime. The Transformers build of the same
+    # RT-DETR checkpoint reported missing weights and failed with "Cannot copy out
+    # of meta tensor" under transformers 5 (the version the ml group locks).
+    # CPU on purpose. With CUDA, Docling's table model ran half-precision weights on
+    # float input and every table failed (FloatTensor vs HalfTensor). The layout model
+    # is ONNX on CPU too.
+    options = PdfPipelineOptions(
+        accelerator_options=AcceleratorOptions(device=AcceleratorDevice.CPU),
+        layout_options=LayoutObjectDetectionOptions(
+            model_spec=OBJECT_DETECTION_LAYOUT_HERON.model_spec,
+            engine_options=OnnxRuntimeObjectDetectionEngineOptions(),
+        ),
+    )
+    return DocumentConverter(
+        format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
+    )
 
 
 def convert_pdf(body: bytes, name: str = "document.pdf") -> DoclingDocument:
