@@ -79,6 +79,15 @@
             "title": "Low Cost",
             "type": "boolean"
           },
+          "mode": {
+            "default": "normal",
+            "enum": [
+              "normal",
+              "fast"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
           "query": {
             "maxLength": 500,
             "minLength": 1,
@@ -720,6 +729,14 @@
         "additionalProperties": false,
         "description": "The investigation with its claims. Served by the read route, not the export.",
         "properties": {
+          "activity": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Activity",
+            "type": "array"
+          },
           "answer": {
             "anyOf": [
               {
@@ -787,6 +804,18 @@
             ],
             "title": "Failure"
           },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
           "gaps": {
             "items": {
               "type": "string"
@@ -798,6 +827,11 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "options": {
+            "additionalProperties": true,
+            "title": "Options",
+            "type": "object"
           },
           "query": {
             "title": "Query",
@@ -851,6 +885,14 @@
           "steps": {
             "title": "Steps",
             "type": "integer"
+          },
+          "supported_claims": {
+            "title": "Supported Claims",
+            "type": "integer"
+          },
+          "total_claims": {
+            "title": "Total Claims",
+            "type": "integer"
           }
         },
         "required": [
@@ -868,8 +910,13 @@
           "cost_cap_usd",
           "failure",
           "created_at",
+          "options",
+          "finished_at",
+          "activity",
           "claims",
-          "sentences"
+          "sentences",
+          "supported_claims",
+          "total_claims"
         ],
         "title": "InvestigationDetailOut",
         "type": "object"
@@ -1466,10 +1513,15 @@
             },
             "title": "Base",
             "type": "array"
+          },
+          "base_ready": {
+            "title": "Base Ready",
+            "type": "boolean"
           }
         },
         "required": [
           "base",
+          "base_ready",
           "add_ons"
         ],
         "title": "SourceStatusOut",
