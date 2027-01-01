@@ -72,3 +72,14 @@ def test_every_key_setting_is_listed_as_base_or_add_on() -> None:
     missing = sorted(var for var in key_like if var not in listed)
 
     assert missing == []
+
+
+def test_base_ready_is_true_only_when_every_base_key_is_set() -> None:
+    all_base = frozenset(BASE_KEYS.values())
+    with _client(all_base) as client:
+        ready = client.get("/v1/sources/status", headers=HEADERS).json()
+    with _client(all_base - {"TAVILY_API_KEY"}) as client:
+        partly = client.get("/v1/sources/status", headers=HEADERS).json()
+
+    assert ready["base_ready"] is True
+    assert partly["base_ready"] is False

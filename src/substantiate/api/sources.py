@@ -57,6 +57,8 @@ class KeyStatusOut(BaseModel):
 
 class SourceStatusOut(BaseModel):
     base: list[KeyStatusOut]
+    # True when every base key is set on the server, so a browser need not ask for any.
+    base_ready: bool
     add_ons: list[KeyStatusOut]
 
 
@@ -71,4 +73,8 @@ def sources_status(request: Request) -> SourceStatusOut:
         KeyStatusOut(variable=var, domain=domain, configured=var in configured)
         for var, domain in ADD_ONS.items()
     ]
-    return SourceStatusOut(base=base, add_ons=add_ons)
+    return SourceStatusOut(
+        base=base,
+        base_ready=all(row.configured for row in base),
+        add_ons=add_ons,
+    )
