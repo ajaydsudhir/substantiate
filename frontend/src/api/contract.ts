@@ -67,6 +67,14 @@ export const AnswerSentenceSchema = z.object({
   text,
 });
 
+export const ActivityEventSchema = z.object({
+  event: text,
+  node: text,
+  agent: nullableText,
+  claim: nullableText,
+  at: text,
+});
+
 export const InvestigationDetailSchema = z.object({
   id,
   session_id: id,
@@ -84,6 +92,11 @@ export const InvestigationDetailSchema = z.object({
   gaps: z.array(text),
   claims: z.array(AnswerClaimSchema),
   sentences: z.array(AnswerSentenceSchema),
+  options: z.record(z.string(), z.union([z.boolean(), z.string()])),
+  activity: z.array(ActivityEventSchema),
+  finished_at: nullableText,
+  supported_claims: z.number().int(),
+  total_claims: z.number().int(),
 });
 
 /** The progress event payload, and the snapshot it describes. */
@@ -91,6 +104,7 @@ export const ProgressSchema = z.object({
   status: text,
   stage: nullableText,
   steps: z.number().int(),
+  activity_count: z.number().int(),
 });
 
 export const TraceEventSchema = z.object({
@@ -170,6 +184,7 @@ const KeyStatusSchema = z.object({
 });
 export const SourceStatusSchema = z.object({
   base: z.array(KeyStatusSchema),
+  base_ready: z.boolean(),
   add_ons: z.array(KeyStatusSchema),
 });
 

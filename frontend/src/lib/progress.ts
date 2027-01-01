@@ -2,6 +2,8 @@ export interface Progress {
   status: string;
   stage: string | null;
   steps: number;
+  /** Live-activity events so far. A node start changes this and no other field. */
+  activity_count: number;
 }
 
 /**
@@ -13,6 +15,8 @@ export function isNewProgress(last: Progress | null, next: Progress): boolean {
   if (last === null) return true;
   if (next.steps > last.steps) return true;
   if (next.steps < last.steps) return false;
+  if (next.activity_count !== last.activity_count)
+    return next.activity_count > last.activity_count;
   return next.status !== last.status || next.stage !== last.stage;
 }
 

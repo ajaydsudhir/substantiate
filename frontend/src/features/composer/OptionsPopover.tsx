@@ -3,6 +3,7 @@ import { Button } from "../../components/ui/Button";
 import { Checkbox } from "../../components/ui/Checkbox";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "../../components/ui/Popover";
 import { Select } from "../../components/ui/Select";
+import { SpeedMode } from "./SpeedMode";
 import type { AskOptions } from "../../lib/ask-body";
 
 interface OptionsPopoverProps {
@@ -21,9 +22,14 @@ export function OptionsPopover({ options, onChange }: OptionsPopoverProps) {
         </Button>
       </PopoverTrigger>
       <PopoverContent className="flex flex-col gap-4">
+        <SpeedMode
+          value={options.mode}
+          onChange={(mode) => onChange({ ...options, mode })}
+        />
         <div className="flex flex-col gap-1">
           <Checkbox
             label="Review conflicts"
+            disabled={options.mode === "fast"}
             checked={options.review}
             onChange={(event) => onChange({ ...options, review: event.target.checked })}
           />
@@ -34,6 +40,7 @@ export function OptionsPopover({ options, onChange }: OptionsPopoverProps) {
         <div className="flex flex-col gap-1">
           <Checkbox
             label="Review before answer"
+            disabled={options.mode === "fast"}
             checked={options.reviewBeforeAnswer}
             onChange={(event) =>
               onChange({ ...options, reviewBeforeAnswer: event.target.checked })

@@ -1,9 +1,11 @@
-import type { AskIn, ProviderKeysIn } from "../api/types";
+import type { AskIn, AskMode, ProviderKeysIn } from "../api/types";
 
 export interface AskOptions {
   review: boolean;
   reviewBeforeAnswer: boolean;
   lowCost: boolean;
+  /** Fast answers within five minutes with the evidence so far. Normal has no time limit. */
+  mode: AskMode;
   source: "all" | "github";
 }
 
@@ -11,6 +13,7 @@ export const DEFAULT_OPTIONS: AskOptions = {
   review: false,
   reviewBeforeAnswer: false,
   lowCost: false,
+  mode: "normal",
   source: "all",
 };
 
@@ -24,8 +27,13 @@ export function buildAskBody(
   keys: ProviderKeysIn,
 ): AskIn {
   const body: AskIn = { query };
-  if (options.review) body.review = true;
-  if (options.reviewBeforeAnswer) body.review_before_answer = true;
+  // Fast mode takes no review pause, so the review options are not sent with it.
+  if (options.mode === "fast") {
+    body.mode = "fast";
+  } else {
+    if (options.review) body.review = true;
+    if (options.reviewBeforeAnswer) body.review_before_answer = true;
+  }
   if (options.lowCost) body.low_cost = true;
   if (options.source !== "all") body.source = options.source;
   const setKeys = keysIfSet(keys);

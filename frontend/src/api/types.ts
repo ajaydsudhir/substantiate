@@ -15,6 +15,7 @@ export interface AskIn {
   query: string;
   keys?: ProviderKeysIn | null;
   low_cost?: boolean;
+  mode?: AskMode;
   review?: boolean;
   review_before_answer?: boolean;
   source?: string;
@@ -48,6 +49,18 @@ export interface AnswerClaim {
   evidence: CitedEvidence[];
 }
 
+/** Normal: no time limit. Fast: the answer within five minutes (see the server's time_gate_seconds). */
+export type AskMode = "normal" | "fast";
+
+/** One live-activity event: a node started or finished, with the agent that works in it. */
+export interface ActivityEvent {
+  event: "start" | "end" | string;
+  node: string;
+  agent: string | null;
+  claim: string | null;
+  at: string;
+}
+
 /** Money stays a decimal string. It is never parsed as a float (frontend plan 7.4). */
 export interface InvestigationDetail {
   id: string;
@@ -66,6 +79,15 @@ export interface InvestigationDetail {
   cost_cap_usd: string | null;
   failure: string | null;
   created_at: string;
+  /** What the person chose: scope, review, low-cost and time gate. */
+  options: Record<string, boolean | string>;
+  /** Set when the run ends. Null while it runs. */
+  finished_at: string | null;
+  /** Claims whose verification status is supported, out of all claims. */
+  supported_claims: number;
+  total_claims: number;
+  /** Live activity, oldest first. Capped on the server. */
+  activity: ActivityEvent[];
 }
 
 export interface BoundingBox {

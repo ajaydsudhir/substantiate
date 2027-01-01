@@ -5,6 +5,7 @@ import { Button } from "../../components/ui/Button";
 import { Checkbox } from "../../components/ui/Checkbox";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
+import { SpeedMode } from "../composer/SpeedMode";
 import { KEY_STATUS, KEYS_NOTE } from "../../copy/strings";
 import type { AskOptions } from "../../lib/ask-body";
 import { baseKeyState, type BaseKeyState } from "../../lib/key-status";
@@ -168,6 +169,10 @@ export function SettingsView({ onBack }: { onBack: () => void }) {
           label="Low-cost mode"
           checked={defaults.lowCost}
           onChange={(event) => setDefaults({ ...defaults, lowCost: event.target.checked })}
+        />
+        <SpeedMode
+          value={defaults.mode}
+          onChange={(mode) => setDefaults({ ...defaults, mode })}
         />
         <label htmlFor="default-source" className="flex items-center gap-2 text-ui">
           Source

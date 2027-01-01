@@ -5,13 +5,22 @@ import type { InvestigationDetail } from "../../api/types";
 import { AnswerText } from "../../components/ai/AnswerText";
 import { SourcesRow } from "../../components/ai/SourcesRow";
 import { conflictOf } from "../../lib/evidence";
+import { summarizeActivity, type ActivityRow } from "../../lib/activity";
+import { LiveActivity } from "./LiveActivity";
 import { StatusLine } from "../../components/ai/StatusLine";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { ANSWER_STATUS, RUN_LABEL, stageLabel } from "../../copy/strings";
+import {
+  AGENT_LABEL,
+  ANSWER_STATUS,
+  RUN_LABEL,
+  STAGE_LABEL,
+  stageLabel,
+} from "../../copy/strings";
 import { answerCopyText } from "../../lib/copy-text";
 import { formatElapsed } from "../../lib/elapsed";
+import { durationText, optionLabels, supportedText } from "../../lib/run-summary";
 import { formatUsd } from "../../lib/money";
 import { buildSentenceViews } from "../../lib/answer-view";
 import { setQueryParams, useQueryParams } from "../../lib/query-params";
@@ -27,9 +36,19 @@ function costText(detail: InvestigationDetail): string {
   return cap ? `Cost ${spent} of ${cap} cap` : `Cost ${spent} · No cap recorded`;
 }
 
-function statusItems(detail: InvestigationDetail, state: RunState, now: number): string[] {
+function statusItems(
+  detail: InvestigationDetail,
+  state: RunState,
+  now: number,
+  current: ActivityRow | null,
+): string[] {
   switch (state) {
     case "running":
+      if (current) {
+        const agent = AGENT_LABEL[current.agent] ?? current.agent;
+        const step = STAGE_LABEL[current.node] ?? current.node;
+        return [`${agent} · ${step} · ${formatElapsed(current.startedAt, now)}`];
+      }
       return [`${stageLabel(detail.stage)} · ${formatElapsed(detail.created_at, now)}`];
     case "paused":
       return [RUN_LABEL.paused];
@@ -41,8 +60,10 @@ function statusItems(detail: InvestigationDetail, state: RunState, now: number):
       return [
         ANSWER_STATUS[detail.answer_status ?? ""] ?? "Answer status not recorded",
         detail.answer_confidence ? `Confidence: ${detail.answer_confidence}` : "",
+        supportedText(detail.supported_claims, detail.total_claims) ?? "",
+        durationText(detail.created_at, detail.finished_at) ?? "",
         costText(detail),
-      ];
+      ].filter((item) => item !== "");
     default:
       return [RUN_LABEL.submitting];
   }
@@ -89,16 +110,35 @@ export function InvestigationItem({ id, sessionId }: { id: string; sessionId: st
   }
 
   const sources = deriveSources(detail.claims);
+  const activity = summarizeActivity(detail.activity);
   const conflicted = detail.claims.find((claim) => conflictOf(claim) !== null) ?? null;
   const text = answerCopyText(detail);
+  const chips = optionLabels(detail.options);
 
   return (
     <article
       aria-label={detail.query}
       className="flex flex-col gap-4 border-b border-border pb-6"
     >
-      <header className="flex flex-col gap-1">
-        <h2 className="text-section font-medium">{detail.query}</h2>
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h2 className="text-section font-medium">{detail.query}</h2>
+          <Button onClick={() => void copy(detail.query)}>
+            {copied === "copied" ? "Copied" : "Copy question"}
+          </Button>
+        </div>
+        {chips.length > 0 ? (
+          <ul aria-label="Options used" className="flex flex-wrap gap-1">
+            {chips.map((chip) => (
+              <li
+                key={chip}
+                className="rounded-full border border-border px-2 py-0.5 text-dense text-fg-muted"
+              >
+                {chip}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <time className="text-meta text-fg-subtle" dateTime={detail.created_at}>
           {new Date(detail.created_at).toLocaleTimeString([], {
             hour: "2-digit",
@@ -107,7 +147,8 @@ export function InvestigationItem({ id, sessionId }: { id: string; sessionId: st
         </time>
       </header>
 
-      <StatusLine items={statusItems(detail, state, now)} />
+      <StatusLine items={statusItems(detail, state, now, activity.current)} />
+      {state === "running" ? <LiveActivity rows={activity.rows} now={now} /> : null}
 
       {state === "answered" ? (
         <>

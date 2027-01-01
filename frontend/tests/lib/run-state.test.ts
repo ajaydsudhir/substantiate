@@ -20,6 +20,11 @@ function detail(status: string): InvestigationDetail {
     cost_cap_usd: null,
     failure: null,
     created_at: "2026-01-01T00:00:00Z",
+    options: {},
+    finished_at: null,
+    supported_claims: 0,
+    total_claims: 0,
+    activity: [],
   };
 }
 

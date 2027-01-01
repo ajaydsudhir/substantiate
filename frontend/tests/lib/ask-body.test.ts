@@ -9,7 +9,13 @@ describe("buildAskBody", () => {
   it("sends exactly the options that differ from their defaults", () => {
     const body = buildAskBody(
       "q",
-      { review: true, reviewBeforeAnswer: false, lowCost: true, source: "github" },
+      {
+        review: true,
+        reviewBeforeAnswer: false,
+        lowCost: true,
+        mode: "normal",
+        source: "github",
+      },
       {},
     );
     expect(body).toEqual({ query: "q", review: true, low_cost: true, source: "github" });
@@ -24,11 +30,41 @@ describe("buildAskBody", () => {
   });
 });
 
+describe("buildAskBody speed mode", () => {
+  it("sends mode fast only when fast is chosen", () => {
+    expect(buildAskBody("q", { ...DEFAULT_OPTIONS, mode: "fast" }, {})).toEqual({
+      query: "q",
+      mode: "fast",
+    });
+    expect(buildAskBody("q", DEFAULT_OPTIONS, {})).not.toHaveProperty("mode");
+  });
+
+  it("drops the review options in fast mode, since fast takes no review pause", () => {
+    const body = buildAskBody(
+      "q",
+      {
+        ...DEFAULT_OPTIONS,
+        mode: "fast",
+        review: true,
+        reviewBeforeAnswer: true,
+      },
+      {},
+    );
+    expect(body).toEqual({ query: "q", mode: "fast" });
+  });
+});
+
 describe("buildAskBody numbers", () => {
   it("never turns a value into a float: the body holds only strings, booleans and the query", () => {
     const body = buildAskBody(
       "q",
-      { review: true, reviewBeforeAnswer: true, lowCost: true, source: "github" },
+      {
+        review: true,
+        reviewBeforeAnswer: true,
+        lowCost: true,
+        mode: "normal",
+        source: "github",
+      },
       { anthropic_api_key: "sk-test" },
     );
     const json = JSON.parse(JSON.stringify(body)) as Record<string, unknown>;

@@ -44,6 +44,7 @@ function activeChips(options: AskOptions): Chip[] {
   if (options.reviewBeforeAnswer)
     chips.push({ key: "review-before", label: "Review before answer" });
   if (options.lowCost) chips.push({ key: "low-cost", label: "Low-cost" });
+  if (options.mode === "fast") chips.push({ key: "fast", label: "Fast · 5 min" });
   if (options.source === "github") chips.push({ key: "github", label: "Source: GitHub" });
   return chips;
 }
@@ -112,6 +113,8 @@ export function Composer({ sessionId, disabledReason, costCapUsd }: ComposerProp
           return { ...current, reviewBeforeAnswer: false };
         case "low-cost":
           return { ...current, lowCost: false };
+        case "fast":
+          return { ...current, mode: "normal" };
         default:
           return { ...current, source: "all" };
       }
