@@ -11,7 +11,7 @@ import { stepStatus } from "../../lib/timeline";
 
 /**
  * The run's steps in order: status, stage, cost, and each step's recorded values. A stage the
- * UI does not know is shown under its raw name (frontend plan 11.1).
+ * UI does not know is shown under its raw name.
  */
 export function ActivityTimeline({
   investigationId,

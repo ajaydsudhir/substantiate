@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-/** Tracks a CSS media query. Breakpoints follow frontend plan 7.1. */
+/** Tracks a CSS media query. Breakpoints are fixed. */
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     (onChange) => {

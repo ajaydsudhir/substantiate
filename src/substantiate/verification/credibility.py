@@ -4,7 +4,7 @@ Known source types get their tier from `assign_tier` (domain, commit 48) with no
 model call. Only a source the rule cannot place (tier unrated) gets a short
 model-written rationale. The model never sets the tier: its reply schema has no
 tier field, and extra keys are rejected, so a reply that tries to set one is
-malformed. Tier: cheap (architecture section 7).
+malformed. Tier: cheap.
 """
 
 from dataclasses import dataclass

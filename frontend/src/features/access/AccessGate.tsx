@@ -10,7 +10,7 @@ import { PROVIDER_FIELDS, type ProviderField } from "../../lib/provider-keys";
 
 /**
  * Shown when no access key is set. The key is checked against the server before it is
- * stored (frontend plan 6.5). If the server already holds every base key, the gate opens
+ * stored. If the server already holds every base key, the gate opens
  * the workspace at once. Otherwise it asks only for the base keys the server lacks.
  */
 export function AccessGate() {

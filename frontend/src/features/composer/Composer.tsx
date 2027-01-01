@@ -66,7 +66,7 @@ export function Composer({ sessionId, disabledReason, costCapUsd }: ComposerProp
   const counterVisible = text.length >= QUERY_MAX_CHARS * 0.9;
   const canSend = text.trim().length > 0 && !submitting && disabledReason === null;
 
-  // Grows with the text up to six lines, then scrolls (frontend plan 7.4).
+  // Grows with the text up to six lines, then scrolls.
   useLayoutEffect(() => {
     const area = areaRef.current;
     if (!area) return;

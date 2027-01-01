@@ -1,6 +1,6 @@
 /**
  * Formats a decimal USD string for display. Works on the string, never on a float, so a
- * value such as "0.002253" keeps every digit (frontend plan 7.4).
+ * value such as "0.002253" keeps every digit.
  * At least two decimals; trailing zeros beyond two are dropped.
  */
 export function formatUsd(value: string | null | undefined): string | null {

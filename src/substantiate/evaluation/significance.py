@@ -10,7 +10,7 @@ contains 0 is reported as no detectable difference at this size. Small subsets
 give wide intervals; the table shows n so that is visible.
 
     uv run python -m substantiate.evaluation.significance \
-        --out docs/results/significance.md
+        --out data/runs/significance.md
 
 Seeded: the same files give the same table.
 """

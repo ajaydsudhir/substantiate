@@ -12,7 +12,11 @@ export function composer(page: Page) {
 export async function signIn(page: Page): Promise<void> {
   await page.goto("/app/");
   await page.getByLabel("Access key").fill(KEY);
-  await page.getByRole("button", { name: "Continue" }).click();
+  // Continue checks the key. When the server lacks base keys, "Open workspace" follows.
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  const open = page.getByRole("button", { name: "Open workspace", exact: true });
+  await open.or(composer(page)).first().waitFor();
+  if (await open.isVisible()) await open.click();
   await expect(composer(page)).toBeVisible();
 }
 

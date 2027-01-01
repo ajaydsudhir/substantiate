@@ -4,7 +4,7 @@ import { TIER_LABEL } from "../../copy/strings";
 import type { KnowledgeSource } from "../../lib/knowledge";
 import { safeHref } from "../../lib/safe-link";
 
-/** Everything this session holds about one source. Opens from any source row (frontend plan 9.1). */
+/** Everything this session holds about one source. Opens from any source row. */
 export function SourceInspector({
   source,
   onBack,

@@ -1,6 +1,6 @@
 # Model ids for each tier, in fallback order. Ids use LiteLLM provider prefixes.
 # Cheap and strong are measured choices (plan commit 141, ADR 0012). Vision keeps
-# its starting choice from architecture section 7 (ADR 0008). The local tier is absent
+# its starting choice (ADR 0008). The local tier is absent
 # until the bake-off in ADR 0004 passes.
 tiers:
   cheap:

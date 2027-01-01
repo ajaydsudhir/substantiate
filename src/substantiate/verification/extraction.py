@@ -11,7 +11,7 @@ supporting citation is rejected.
 
 Accepted candidates become Claim objects with their verdicts as evidence links.
 Passage text is untrusted: it goes through neutralise() before it reaches a prompt.
-Tier: cheap (architecture section 7).
+Tier: cheap.
 """
 
 from collections.abc import Callable, Sequence

@@ -2,7 +2,7 @@
 
 The status statement and the gap list are fixed text, so the model cannot soften
 an uncertain answer into a confident one. The body is drafted from the supported
-claims only (strong tier, architecture section 7), and each drafted sentence names
+claims only (strong tier), and each drafted sentence names
 the claims it states. The orchestration node drops any sentence that names a claim
 it cannot cite. Under status `none` no body is shown at all, because nothing was
 verified.

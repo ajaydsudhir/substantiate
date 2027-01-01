@@ -110,12 +110,12 @@ markers = [
 
 [[tool.ty.overrides]]
 # Spike code imports heavy packages (torch, litellm, ...) that CI does not
-# install. Only the import-not-found rule is relaxed for spikes/; every other
+# install. Only the import-not-found rule is relaxed for spikes/paperqa2/; every other
 # type error in spike code is still reported.
 # The ingestion modules that import the optional `ml` group (Docling, PyTorch,
 # sentence-transformers) get the same relaxation; CI does not install that group.
 include = [
-    "spikes/**",
+    "spikes/paperqa2/**",
     "src/substantiate/ingestion/parsers/pdf*.py",
     "tests/ingestion/test_pdf*.py",
     "src/substantiate/ingestion/embedding.py",

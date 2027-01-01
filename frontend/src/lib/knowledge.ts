@@ -28,7 +28,7 @@ interface Accumulator {
 
 /**
  * Every passage cited by this session's answers, grouped by source. A source and a passage
- * each appear once, however many claims or runs cite them (frontend plan 9.1).
+ * each appear once, however many claims or runs cite them.
  */
 export function deriveKnowledge(details: InvestigationDetail[]): KnowledgeSource[] {
   const bySource = new Map<string, Accumulator>();

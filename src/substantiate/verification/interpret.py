@@ -2,7 +2,7 @@
 
 The model picks one of four query types. The evidence requirement for each
 type is a fixed template, so the model never decides how much evidence is
-enough. Tier: cheap (architecture section 7, routine work).
+enough. Tier: cheap (routine work).
 """
 
 from collections.abc import Mapping

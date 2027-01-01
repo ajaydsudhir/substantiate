@@ -6,7 +6,7 @@ arrival order. Every other key has one writer per step. The domain models are
 the record: this state holds them while a run is in progress, and
 `investigation_from_state` maps the run to the domain `Investigation`.
 
-Only this package imports LangGraph (architecture section 3, import-linter contract).
+Only this package imports LangGraph (import-linter contract in pyproject.toml).
 """
 
 import operator

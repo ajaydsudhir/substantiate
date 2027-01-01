@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-// Route state lives in the query string (frontend plan 6.1). Navigation updates it without
+// Route state lives in the query string. Navigation updates it without
 // a reload, and popstate (back and forward) is handled by the same subscription.
 const NAVIGATE_EVENT = "substantiate:navigate";
 

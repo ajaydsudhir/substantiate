@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { readTokenBlock } from "./tokens";
 
-// WCAG 2.2 relative luminance and contrast ratio (frontend plan 10.1).
+// WCAG 2.2 relative luminance and contrast ratio.
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   const [r, g, b] = channels.map((c) =>

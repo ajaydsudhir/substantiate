@@ -29,7 +29,7 @@ import { useLayout } from "../state/layout";
 import { useWorkspace } from "../state/workspace";
 import { useShortcuts } from "./shortcuts";
 
-/** The three-panel workspace (frontend plan 7.1). Sidebar, conversation and evidence. */
+/** The three-panel workspace. Sidebar, conversation and evidence. */
 export function Workspace() {
   const params = useQueryParams();
   const desktop = useMediaQuery(DESKTOP_QUERY);
@@ -69,7 +69,7 @@ export function Workspace() {
       null,
   );
   const latestState = runStateOf(latest.data);
-  // The latest run is followed through the event stream while it runs (frontend plan 6.5).
+  // The latest run is followed through the event stream while it runs.
   useLiveRun(lastId, sessionId, latest.data?.status === "running");
   const streamState = useConnection((state) => state.state);
   // Replay mode is read from health when the API says so. Recorded answers are then labelled.
@@ -87,7 +87,7 @@ export function Workspace() {
         ? "Wait for the current answer before asking again."
         : null;
 
-  // A run that pauses for review moves the panel to Review (frontend plan 7.3).
+  // A run that pauses for review moves the panel to Review.
   const pausedStatus = latest.data?.status === "awaiting_review";
   useEffect(() => {
     if (!pausedStatus) return;

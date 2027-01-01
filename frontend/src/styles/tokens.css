@@ -1,5 +1,5 @@
 /*
- * Semantic tokens (frontend plan 10.1 and 10.2). The only file where raw colour values
+ * Semantic tokens. The only file where raw colour values
  * live. Components use token names through the Tailwind theme in index.css.
  * tests/contrast.test.ts checks every text and state pair in both themes.
  */

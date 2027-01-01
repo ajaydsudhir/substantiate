@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /**
  * One decision the person can make. It states what is requested, the target, and the
- * consequence in one sentence, so the permission boundary is explicit (frontend plan 11.2).
+ * consequence in one sentence, so the permission boundary is explicit.
  */
 export function ApprovalCard({
   requested,

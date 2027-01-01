@@ -20,7 +20,7 @@ export interface AnswerTextProps {
 
 /**
  * The answer as text. Model text is rendered as React text nodes, never as HTML, so markup
- * in an answer shows as written (frontend plan 6.7).
+ * in an answer shows as written.
  */
 export function AnswerText({ sentences, activeClaimId, onSelectClaim }: AnswerTextProps) {
   return (

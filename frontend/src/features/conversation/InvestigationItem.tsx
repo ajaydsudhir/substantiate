@@ -69,7 +69,7 @@ function statusItems(
   }
 }
 
-/** One question with its status, sources, answer, gaps and actions (frontend plan 7.2). */
+/** One question with its status, sources, answer, gaps and actions. */
 export function InvestigationItem({ id, sessionId }: { id: string; sessionId: string }) {
   const { data: detail, error } = useInvestigation(id, sessionId);
   const params = useQueryParams();

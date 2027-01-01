@@ -17,7 +17,7 @@ import { SourceInspector } from "./SourceInspector";
 
 /**
  * This session's sources and passages, grouped by source. Loaded as a lazy chunk from the
- * right panel. Collections and the Knowledge Center are gated (frontend plan 6.4).
+ * right panel. Collections and the Knowledge Center are gated.
  */
 export default function KnowledgeView({
   sessionId,

@@ -3,7 +3,7 @@
 The model proposes questions and their claim types. It does not state answers.
 Claims are drafted later from retrieved evidence. Until that step exists, each
 question becomes a claim with the query type's evidence requirement (commit 131).
-Tier: cheap (architecture section 7).
+Tier: cheap.
 """
 
 from collections.abc import Callable

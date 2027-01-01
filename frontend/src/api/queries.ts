@@ -106,7 +106,7 @@ export function useEvidence(id: string | null, sessionId: string | null = null) 
 
 /**
  * A page image as a blob URL. The URL is revoked when the view closes, so the image
- * never outlives the view (frontend plan 6.5).
+ * never outlives the view.
  */
 export function useEvidenceImageUrl(
   evidenceId: string | null,

@@ -14,7 +14,7 @@ function isTyping(target: EventTarget | null): boolean {
   );
 }
 
-/** Keyboard map from frontend plan 15. Shortcuts that would type into a field do nothing there. */
+/** Keyboard map. Shortcuts that would type into a field do nothing there. */
 export function useShortcuts(handlers: ShortcutHandlers): void {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

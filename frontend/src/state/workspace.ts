@@ -16,7 +16,7 @@ interface WorkspaceState {
   dropSessions: (ids: readonly string[]) => void;
 }
 
-/** This tab's sessions. sessionStorage ends them with the tab (frontend plan 5.3). */
+/** This tab's sessions. sessionStorage ends them with the tab. */
 export const useWorkspace = create<WorkspaceState>()(
   persist(
     (set) => ({

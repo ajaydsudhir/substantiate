@@ -1,6 +1,6 @@
 import type { InvestigationDetail } from "../api/types";
 
-/** Run states of frontend plan 7.6. `submitting` exists before the first snapshot arrives. */
+/** Run states. `submitting` exists before the first snapshot arrives. */
 export type RunState =
   "idle" | "submitting" | "running" | "paused" | "answered" | "failed" | "cancelled";
 

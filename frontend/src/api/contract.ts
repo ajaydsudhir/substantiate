@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Zod schemas for the responses the UI reads. Each mirrors the properties of its model in
- * docs/openapi.json; tests/api/contract.test.ts fails when the two drift (frontend plan 6.5).
+ * docs/openapi.json; tests/api/contract.test.ts fails when the two drift.
  */
 
 const id = z.uuid();

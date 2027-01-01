@@ -18,7 +18,7 @@ gives no quoted passage, so `text` is None. Non-URL entries such as "N/A" are
 skipped.
 
 Licence: the code is Apache-2.0. The data has no licence; the maintainers ask
-for corrections by comment or email (spikes/README.md section 32a). Keep a
+for corrections by comment or email. Keep a
 dated snapshot and do not redistribute it.
 """
 

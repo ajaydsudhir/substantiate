@@ -11,7 +11,7 @@ interface OptionsPopoverProps {
   onChange: (next: AskOptions) => void;
 }
 
-/** The only place options live. Each option has one sentence of consequence (frontend plan 7.4). */
+/** The only place options live. Each option has one sentence of consequence. */
 export function OptionsPopover({ options, onChange }: OptionsPopoverProps) {
   return (
     <PopoverRoot>

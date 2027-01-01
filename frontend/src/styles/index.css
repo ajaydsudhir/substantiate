@@ -92,7 +92,7 @@
   }
 }
 
-/* Printing the report: A4, only the report is shown, and no part is clipped (frontend plan 9.2). */
+/* Printing the report: A4, only the report is shown, and no part is clipped. */
 @page {
   size: A4;
   margin: 16mm;

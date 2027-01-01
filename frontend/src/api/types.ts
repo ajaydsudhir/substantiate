@@ -61,7 +61,7 @@ export interface ActivityEvent {
   at: string;
 }
 
-/** Money stays a decimal string. It is never parsed as a float (frontend plan 7.4). */
+/** Money stays a decimal string. It is never parsed as a float. */
 export interface InvestigationDetail {
   id: string;
   session_id: string;

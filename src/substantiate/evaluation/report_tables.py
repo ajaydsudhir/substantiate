@@ -1,7 +1,7 @@
 """Step 271: report tables from the evidence-first run summaries.
 
 Reads the summary files written by `evidence_first.main` (git-ignored, under
-`data/runs`) and writes one markdown file per table set to `docs/results/tables`.
+`data/runs`) and writes one markdown file per table set to `data/runs/tables`.
 Every number in the output is copied from a summary file, so the README can point
 to the table. The output is sorted and carries no timestamp, so running this twice
 gives identical files.
@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 RUNS = Path("data/runs")
-OUT = Path("docs/results/tables")
+OUT = Path("data/runs/tables")
 # (label, summary file, the one-line reading shown above the table)
 RUNS_TO_TABLE: tuple[tuple[str, str, str], ...] = (
     (

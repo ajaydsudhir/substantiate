@@ -13,7 +13,7 @@ const STALE_AFTER_MS = 60_000;
  * Follows a running investigation through its event stream. Each new step refetches the
  * snapshot and trace, so the screen never holds a second copy of the progress. A dropped
  * stream refetches the snapshot, then reconnects with backoff. After five failures the
- * connection is offline (frontend plan 6.5).
+ * connection is offline.
  */
 export function useLiveRun(
   investigationId: string | null,

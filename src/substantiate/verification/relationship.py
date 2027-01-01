@@ -3,7 +3,7 @@
 The model returns a relationship type and one explanation. The verdict is
 stored with the model id and prompt version that produced it (the domain model
 requires both for model verdicts), so later runs can be compared with it.
-Tier: cheap by default (architecture section 7). Escalation is commit 138.
+Tier: cheap by default. Escalation is commit 138.
 """
 
 from typing import Final

@@ -85,6 +85,10 @@ web-build:
 web-dev:
     cd frontend && npm ci --no-audit --no-fund && npm run dev
 
+# Capture the README screenshots into docs/ from the running replay server (start `just replay` first)
+screenshots:
+    cd frontend && node scripts/screenshots.mjs
+
 # Frontend lint, types and unit tests (the same as CI)
 web-check:
     cd frontend && npm ci --no-audit --no-fund && npm run lint && npm run typecheck && npm test

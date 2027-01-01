@@ -2,7 +2,7 @@ import type { AnswerClaim, InvestigationDetail } from "../api/types";
 
 /**
  * Plain text for the Copy action: the answer with claim numbers, then the sources. Never HTML
- * (frontend plan 7.3). Claim numbers follow the order each claim first appears in the answer.
+ *. Claim numbers follow the order each claim first appears in the answer.
  */
 export function answerCopyText(detail: InvestigationDetail): string {
   const known = new Set(detail.claims.map((claim) => claim.id));

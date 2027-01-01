@@ -1,6 +1,6 @@
 import { cx } from "./cx";
 
-/** Placeholder block. Decorative: loading text names the real stage (frontend plan 7.6). */
+/** Placeholder block. Decorative: loading text names the real stage. */
 export function Skeleton({ className }: { className?: string }) {
   return (
     <div

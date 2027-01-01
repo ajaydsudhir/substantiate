@@ -61,7 +61,7 @@ export function Sidebar({ onCollapse, onAction }: SidebarProps) {
   const activeSession = params.get("s");
   const sessions = useWorkspace((state) => state.sessions);
   const providerKeys = useCredentials((state) => state.providerKeys);
-  // The search box is local to the tab. It is not part of the route (frontend plan 5.3).
+  // The search box is local to the tab. It is not part of the route.
   const [search, setSearch] = useState("");
 
   const filtered = sessions.filter((session) =>

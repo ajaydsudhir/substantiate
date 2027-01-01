@@ -85,7 +85,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   }
 
   if (response.status === 401) {
-    // A refused key is removed at once, so it is never kept (frontend plan 6.5).
+    // A refused key is removed at once, so it is never kept.
     useCredentials.getState().setAccessKey(null);
   }
 

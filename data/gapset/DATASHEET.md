@@ -11,7 +11,7 @@ The gap set is a small benchmark of 30 AI/ML research questions. It tests whethe
 - 15 topics, 2 items per topic. Topics are claims disputed, outdated, overstated or reported in the literature (`data/gapset/topics.json`).
 - Sources: arXiv records and one Nature DOI named in `data/gapset/README.md`. Each source was fetched and snapshotted before drafting (`data/raw/gapset/snapshots/`, git-ignored). The manifest is `data/gapset/snapshots.manifest.json`.
 - One source (Nature DOI, `model-collapse`) was refused by robots.txt and is cited by no item.
-- Drafts (`data/gapset/drafts.jsonl`) were written by a model (`anthropic/claude-haiku-5-5`) from the snapshots. Each draft quote had to occur verbatim in its snapshot. Spend: 0.0145 USD.
+- Drafts (a working file, not published) were written by a model (`anthropic/claude-haiku-5-5`) from the snapshots. Each draft quote had to occur verbatim in its snapshot. Spend: 0.0145 USD.
 
 ## Snapshot limitation (important)
 
@@ -33,10 +33,10 @@ Per quote, the owner records `supported`, `partly`, `not supported` or `unclear`
 ## Annotation procedure
 
 1. The model drafted items from snapshots (above).
-2. The model proposed status and gold corrections from the abstracts (`data/gapset/proposals.md`).
+2. The model proposed status and gold corrections from the abstracts (a working file, not published).
 3. The owner reviewed each item, accepted or edited the proposal, and recorded verdicts in `review.md`.
 4. Overrides applied: `emergent-abilities-01`, `chain-of-thought-reasoning-01` set to `limited`; `sufficient-context-02` set to `insufficient` with abstract-only gold.
-5. `items.jsonl` was generated from `review.md`, with `drafts.jsonl` for the question and metadata, and checked by the loader (`GapSetAdapter`, 30 items, all quotes verbatim).
+5. `items.jsonl` was generated from `review.md`, with the working drafts for the question and metadata, and checked by the loader (`GapSetAdapter`, 30 items, all quotes verbatim).
 
 ## Agreement and second annotator
 

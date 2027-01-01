@@ -1,7 +1,7 @@
 """Keyword retrieval: BM25 with bm25s, in the application process (ADR 0005).
 
-The tokenizer, stopword list and Porter stemmer match `spikes/reranker_bench.py`,
-so the first-stage numbers from spike 28 apply here. The index is held in memory
+The tokenizer, stopword list and Porter stemmer match the benchmark tokenizer
+(ADR 0005), so the first-stage benchmark numbers apply here. The index is held in memory
 and built from the evidence passed in; it does not scale past the benchmark
 subsets (ADR 0005, drop conditions).
 """

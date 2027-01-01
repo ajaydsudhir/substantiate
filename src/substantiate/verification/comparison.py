@@ -8,7 +8,7 @@ Strictness: the same verdicts are read two ways. Strict counts only `supports`
 as supported. Lenient also counts `partially_supports`. The gap between the two
 rates is the sensitivity to strictness. A 2026 citation-faithfulness audit
 reports unsupported-citation rates from 3% to 18% from strictness alone, so each
-figure must name the verifier, prompt version and reading (architecture 14).
+figure must name the verifier, prompt version and reading.
 
 Batch: the planned paid run uses the batch helper (commit 67) to halve cost. This
 module scores synchronously, so it also works offline with fakes and in tests.

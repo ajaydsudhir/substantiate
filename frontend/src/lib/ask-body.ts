@@ -19,7 +19,7 @@ export const DEFAULT_OPTIONS: AskOptions = {
 
 /**
  * The body of an ask. Only fields that differ from the default are sent, and keys are sent
- * only when one is set (frontend plan 7.4, Stage 5 test).
+ * only when one is set.
  */
 export function buildAskBody(
   query: string,

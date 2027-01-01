@@ -3,7 +3,7 @@
 `evaluation/thresholds.json` is tracked so CI can read it. Each metric has a
 direction: `max` means the value must not exceed the limit, `min` means it must
 not fall below it. A `null` limit is unset: the check reports UNSET, never PASS.
-R3 fills the limits from the full ablation run (docs/results/thresholds.md).
+R3 fills the limits from the full ablation run (see the README benchmark section).
 
     uv run python -m substantiate.evaluation.thresholds check metrics.json \
         [thresholds.json]

@@ -12,7 +12,7 @@ import { deriveSources } from "../../lib/sources";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { useWorkspace, type SessionEntry } from "../../state/workspace";
 
-// The knowledge view is a separate chunk, loaded only when its tab opens (frontend plan 9.1).
+// The knowledge view is a separate chunk, loaded only when its tab opens.
 const KnowledgeView = lazy(() => import("../knowledge/KnowledgeView"));
 const NO_INVESTIGATIONS: string[] = [];
 

@@ -1,5 +1,5 @@
 /* global console, process */
-// Initial JavaScript of the workspace shell, gzipped, against the budget in frontend plan 12.1.
+// Initial JavaScript of the workspace shell, gzipped, against the budget.
 // Lazy chunks (for example the knowledge view) are not initial: they load when their tab opens.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

@@ -115,7 +115,7 @@ def _run(state: InvestigationState, client=None) -> dict[str, Any]:
 
 def _add_node(graph: Any, name: str, node: Any) -> None:
     # Worker nodes take a Send payload; ty rejects that against a TypedDict graph
-    # (see spikes/langgraph_worker.py). Runtime is fine.
+    # (see docs/adr.md, ADR 0010). Runtime is fine.
     graph.add_node(name, node)
 
 

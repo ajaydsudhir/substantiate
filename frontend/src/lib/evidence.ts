@@ -7,7 +7,7 @@ export interface RelationCounts {
   insufficient: number;
 }
 
-/** Counts of each relation for one claim (frontend plan 8.2). */
+/** Counts of each relation for one claim. */
 export function relationCounts(evidence: CitedEvidence[]): RelationCounts {
   const counts: RelationCounts = {
     supporting: 0,
@@ -32,7 +32,7 @@ export interface Conflict {
 
 /**
  * A claim is in conflict when some passage contradicts it and another passage supports it.
- * A conflict is shown beside the answer, never hidden behind it (frontend plan 8.4).
+ * A conflict is shown beside the answer, never hidden behind it.
  */
 export function conflictOf(claim: AnswerClaim): Conflict | null {
   const contradicting = claim.evidence.filter(

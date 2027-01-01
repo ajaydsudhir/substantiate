@@ -122,7 +122,7 @@ class Settings(BaseSettings):
     max_body_bytes: int = Field(default=16_384, gt=0)
     rate_limit_per_minute: int = Field(default=60, gt=0)
     # Health records (HL7 v2, FHIR, DICOM) are refused unless this is on. O3 in
-    # docs/plan.md; the owner must name the approved provider first.
+    # docs/adr.md (health records); the owner must name the approved provider first.
     health_records_enabled: bool = False
 
     def key_set(self) -> frozenset[str]:

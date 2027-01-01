@@ -14,7 +14,7 @@ import { useCredentials } from "../../state/credentials";
 import { usePreferences } from "../../state/preferences";
 import { useTheme, type ThemeMode } from "../../state/theme";
 
-/** Access, provider keys for each run, and the default options (frontend plan 5.2). */
+/** Access, provider keys for each run, and the default options. */
 export function SettingsView({ onBack }: { onBack: () => void }) {
   const accessKey = useCredentials((state) => state.accessKey);
   const savedKeys = useCredentials((state) => state.providerKeys);

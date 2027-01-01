@@ -12,7 +12,7 @@ import { cx } from "../ui/cx";
 interface Signal {
   icon: LucideIcon;
   text: string;
-  /** Icon colour. The text is always shown with its icon (frontend plan 8.5). */
+  /** Icon colour. The text is always shown with its icon. */
   tone: string;
 }
 

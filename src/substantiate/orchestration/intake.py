@@ -1,4 +1,4 @@
-"""Intake nodes: interpret the query, then decompose it into claims (architecture 4.1).
+"""Intake nodes: interpret the query, then decompose it into claims.
 
 Both nodes are serial and spend from `remaining(state)`. A model failure is not
 caught here: without a query type or claims the investigation cannot continue,

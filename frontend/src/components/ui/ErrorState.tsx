@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** What happened, what to do, and a retry where the API allows it (frontend plan 10.6). */
+/** What happened, what to do, and a retry where the API allows it. */
 export function ErrorState({
   title,
   detail,

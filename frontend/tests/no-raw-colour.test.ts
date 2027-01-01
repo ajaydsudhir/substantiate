@@ -18,7 +18,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-// Components use token names only. Raw hex belongs in tokens.css (frontend plan 7.7, 10.2).
+// Components use token names only. Raw hex belongs in tokens.css.
 describe("colour", () => {
   it("uses no raw hex outside the token file", () => {
     const offenders = sourceFiles(SRC)

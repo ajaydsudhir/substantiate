@@ -12,7 +12,7 @@ import { SnapshotLink } from "./SnapshotLink";
 
 /**
  * One stored passage with its source. Tier and type describe the source only; the view never
- * says a passage is "verified" (frontend plan 8.3).
+ * says a passage is "verified".
  */
 export function EvidenceView({
   evidenceId,

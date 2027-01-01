@@ -12,7 +12,7 @@ rather than a paragraph; they are dropped from the text evidence.
 
 Licence: CC BY 4.0 (dataset card). The loader loads the raw files, because the
 Hugging Face repository ships a loading script that current `datasets` does
-not run (ADR 0007 notes, spikes/README.md section 32).
+not run (ADR 0007).
 """
 
 import json

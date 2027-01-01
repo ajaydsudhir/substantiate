@@ -9,7 +9,7 @@ from substantiate.domain.budget import Budget, Usage
 
 
 class Tier(StrEnum):
-    """Cost tiers from architecture section 7. Each maps to models in tiers.yaml."""
+    """Cost tiers. Each maps to models in tiers.yaml."""
 
     LOCAL = "local"
     CHEAP = "cheap"

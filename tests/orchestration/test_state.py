@@ -98,7 +98,7 @@ def test_parallel_writes_to_list_keys_are_appended_not_replaced() -> None:
             "spent": Usage(calls=1),
         }
 
-    # ty 1.x falsely rejects plain TypedDict states; see spikes/langgraph_worker.py.
+    # ty 1.x falsely rejects plain TypedDict states; see docs/adr.md, ADR 0010.
     graph = StateGraph(InvestigationState)  # ty: ignore[invalid-argument-type]
     graph.add_node("web", lambda state: bundle("web"))
     graph.add_node("scholarly", lambda state: bundle("scholarly"))
@@ -116,7 +116,7 @@ def test_parallel_writes_to_list_keys_are_appended_not_replaced() -> None:
 
 
 def test_claims_key_is_replaced_by_the_last_write() -> None:
-    # ty 1.x falsely rejects plain TypedDict states; see spikes/langgraph_worker.py.
+    # ty 1.x falsely rejects plain TypedDict states; see docs/adr.md, ADR 0010.
     graph = StateGraph(InvestigationState)  # ty: ignore[invalid-argument-type]
     graph.add_node("first", lambda state: {"claims": []})
     graph.add_node("second", lambda state: {"iteration": 1})

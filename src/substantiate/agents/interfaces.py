@@ -1,4 +1,4 @@
-"""Worker contract and bounds (architecture section 4.3).
+"""Worker contract and bounds.
 
 A worker takes one task and a budget, searches and reads sources, and returns
 the evidence it stored with a short reason. It writes no conclusions: the

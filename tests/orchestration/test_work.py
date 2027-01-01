@@ -133,7 +133,7 @@ def _state(
 
 def _add_node(graph: Any, name: str, node: Any) -> None:
     # Worker nodes take a Send payload and verify takes a typed state; ty rejects both
-    # against a TypedDict graph (see spikes/langgraph_worker.py). Runtime is fine.
+    # against a TypedDict graph (see docs/adr.md, ADR 0010). Runtime is fine.
     graph.add_node(name, node)
 
 

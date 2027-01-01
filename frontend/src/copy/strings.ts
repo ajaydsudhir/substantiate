@@ -1,4 +1,4 @@
-// User-facing strings (frontend plan 4: plain and specific, no marketing text).
+// User-facing strings (plain and specific, no marketing text).
 
 /** Plain meaning of each answer status (enum in the API: AnswerStatus). */
 export const ANSWER_STATUS: Record<string, string> = {
@@ -91,7 +91,7 @@ export const RELATIONSHIP_LABEL: Record<string, string> = {
   insufficient_information: "Insufficient information",
 };
 
-/** Provenance of a source. It describes the source only: it never says "verified" (frontend plan 8.3). */
+/** Provenance of a source. It describes the source only: it never says "verified". */
 export const TIER_LABEL: Record<string, string> = {
   primary: "Primary source",
   secondary: "Secondary source",
@@ -125,7 +125,7 @@ export const SOURCE_TYPE_LABEL: Record<string, string> = {
 /** Shown beside the toolbar when low-cost mode is on (backend step 259). */
 export const LOW_COST_BANNER = "Low-cost mode: cheap models, lower limits";
 
-/** Reasons for controls the v1.0 API cannot serve (frontend plan 7.4). */
+/** Reasons for controls the v1.0 API cannot serve. */
 export const UNAVAILABLE_REASON = {
   attachment: "Not available in v1.0: the API has no upload route.",
   voice: "Not available in v1.0: the API has no voice route.",

@@ -95,7 +95,7 @@ def _loader(*items: tuple[Evidence, SourceFacts]):
 
 def _add_node(graph: Any, name: str, node: Any) -> None:
     # Worker and verify nodes take a Send payload or typed state; ty rejects that
-    # against a TypedDict graph (see spikes/langgraph_worker.py). Runtime is fine.
+    # against a TypedDict graph (see docs/adr.md, ADR 0010). Runtime is fine.
     graph.add_node(name, node)
 
 

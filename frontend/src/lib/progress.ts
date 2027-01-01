@@ -9,7 +9,7 @@ export interface Progress {
 /**
  * Whether a progress event is news. A later step is news. The same step is news only when its
  * status or stage changed (a run that pauses for review keeps its step count). Older or repeated
- * events are dropped, so a reconnect never shows a stage twice (frontend plan 6.5).
+ * events are dropped, so a reconnect never shows a stage twice.
  */
 export function isNewProgress(last: Progress | null, next: Progress): boolean {
   if (last === null) return true;

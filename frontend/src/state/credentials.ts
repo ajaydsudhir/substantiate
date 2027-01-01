@@ -12,7 +12,7 @@ interface CredentialsState {
 
 /**
  * Keys live in sessionStorage only: they end with the tab, and they never reach the URL,
- * localStorage, logs or error reports (frontend plan 6.2).
+ * localStorage, logs or error reports.
  */
 export const useCredentials = create<CredentialsState>()(
   persist(
