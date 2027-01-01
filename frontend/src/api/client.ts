@@ -32,6 +32,8 @@ interface RequestOptions {
   anonymous?: boolean;
   /** Required for investigation-scoped routes. */
   sessionId?: string;
+  /** A key to check before it is stored (the access gate). Overrides the stored key. */
+  accessKey?: string;
 }
 
 /** FastAPI returns a string detail, a list of field errors for 422, or for a refused
@@ -60,7 +62,7 @@ function serverMessage(payload: unknown): string | null {
  */
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  const key = useCredentials.getState().accessKey;
+  const key = options.accessKey ?? useCredentials.getState().accessKey;
   if (key && !options.anonymous) {
     headers[API_KEY_HEADER] = key;
   }
