@@ -1,5 +1,6 @@
 import type { EvidenceOut } from "../../../api/types";
 import { PdfPassage } from "./pdf";
+import { HighlightedText } from "../HighlightedText";
 import { PageImage } from "../PageImage";
 import { CodeViewer } from "./code";
 import { FactView } from "./fact";
@@ -36,7 +37,7 @@ export function viewerKind(modality: string): ViewerKind {
   return KIND_BY_MODALITY[modality] ?? "passage";
 }
 
-function body(evidence: EvidenceOut) {
+function body(evidence: EvidenceOut, query: string | null) {
   const { content, location, source } = evidence;
   switch (viewerKind(evidence.modality)) {
     case "table":
@@ -51,10 +52,11 @@ function body(evidence: EvidenceOut) {
       return <TranscriptView content={content} />;
     default: {
       const quote = parseLegalQuote(content);
-      if (quote !== null) return <QuoteView quote={quote} origin={source.origin} />;
+      if (quote !== null)
+        return <QuoteView quote={quote} origin={source.origin} query={query} />;
       return (
         <blockquote className="border-l-2 border-border-strong pl-3 text-ui text-fg whitespace-pre-wrap">
-          {content}
+          <HighlightedText text={content} query={query} />
         </blockquote>
       );
     }
@@ -65,23 +67,29 @@ function body(evidence: EvidenceOut) {
 export function EvidenceViewer({
   evidence,
   sessionId = null,
+  query = null,
 }: {
   evidence: EvidenceOut;
   sessionId?: string | null;
+  /** The question the passage answers. Its words are marked in the text. */
+  query?: string | null;
 }) {
+  // An uploaded PDF shows its own page, opened at the cited page, with the passage box.
+  // The extracted text is not shown for it: the PDF is the evidence.
+  if (evidence.source.document_url) {
+    return (
+      <PdfPassage
+        documentUrl={evidence.source.document_url}
+        sessionId={sessionId}
+        page={evidence.location.page}
+        span={evidence.span}
+      />
+    );
+  }
   return (
     <>
-      {body(evidence)}
-      {evidence.source.document_url ? (
-        <PdfPassage
-          documentUrl={evidence.source.document_url}
-          sessionId={sessionId}
-          page={evidence.location.page}
-          span={evidence.span}
-        />
-      ) : (
-        <PageImage evidence={evidence} sessionId={sessionId} />
-      )}
+      {body(evidence, query)}
+      <PageImage evidence={evidence} sessionId={sessionId} />
     </>
   );
 }

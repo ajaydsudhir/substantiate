@@ -17,10 +17,13 @@ import { SnapshotLink } from "./SnapshotLink";
 export function EvidenceView({
   evidenceId,
   sessionId,
+  query,
   onBack,
 }: {
   evidenceId: string;
   sessionId: string | null;
+  /** The question of the run. Its words are marked in the passage text. */
+  query: string | null;
   onBack: () => void;
 }) {
   const { data: evidence, error } = useEvidence(evidenceId, sessionId);
@@ -65,7 +68,7 @@ export function EvidenceView({
         {MODALITY_LABEL[evidence.modality] ?? "Other"}
         {location ? ` · ${location}` : ""} · Extracted by {evidence.extraction_method}
       </p>
-      <EvidenceViewer evidence={evidence} sessionId={sessionId} />
+      <EvidenceViewer evidence={evidence} sessionId={sessionId} query={query} />
       <div className="flex flex-wrap items-center gap-3">
         {href ? (
           <a

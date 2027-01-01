@@ -1,9 +1,12 @@
+import { useState } from "react";
 import type { AnswerClaim } from "../../api/types";
 import { HUMAN_CONFIRMED_LABEL, RELATIONSHIP_LABEL, TIER_LABEL } from "../../copy/strings";
 import { citedSourceText } from "../../lib/citation";
+import { claimCopyText } from "../../lib/copy-text";
 import { conflictOf, relationCounts } from "../../lib/evidence";
 import { safeHref } from "../../lib/safe-link";
 import { ClaimStatus } from "../../components/ai/ClaimStatus";
+import { Button } from "../../components/ui/Button";
 import { ConflictPair } from "./ConflictPair";
 import { CopyCitation } from "../../components/ai/CopyCitation";
 
@@ -26,7 +29,10 @@ export function ClaimEvidenceCard({
         ) : (
           <ClaimStatus status={claim.verification_status} />
         )}
-        <p className="text-ui text-fg">{claim.text}</p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <p className="text-ui text-fg">{claim.text}</p>
+          <CopyClaim text={claimCopyText(claim)} />
+        </div>
         <p className="text-dense text-fg-muted">
           {counts.supporting} supporting · {counts.partial} partial · {counts.contradicting}{" "}
           contradicting · {counts.insufficient} insufficient
@@ -90,5 +96,26 @@ export function ClaimEvidenceCard({
         </ul>
       )}
     </section>
+  );
+}
+
+/** Copies the claim and its sources. The result is announced in a status region. */
+function CopyClaim({ text }: { text: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+  }
+  return (
+    <span className="flex items-center gap-2">
+      <Button onClick={() => void copy()}>Copy claim</Button>
+      <span role="status" className="text-dense text-fg-muted">
+        {state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : ""}
+      </span>
+    </span>
   );
 }

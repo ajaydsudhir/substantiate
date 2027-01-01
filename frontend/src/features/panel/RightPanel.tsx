@@ -70,6 +70,7 @@ export function RightPanel({
             <EvidenceView
               evidenceId={evidenceId}
               sessionId={sessionId}
+              query={detail?.query ?? null}
               onBack={() => setQueryParams({ e: null })}
             />
           ) : claim ? (

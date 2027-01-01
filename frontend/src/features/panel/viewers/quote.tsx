@@ -1,4 +1,5 @@
 import { safeHref } from "../../../lib/safe-link";
+import { HighlightedText } from "../HighlightedText";
 
 export interface LegalQuote {
   caseName: string;
@@ -26,7 +27,15 @@ export function parseLegalQuote(content: string): LegalQuote | null {
 }
 
 /** A court opinion: court, date, case and the excerpt, with a link to the opinion. */
-export function QuoteView({ quote, origin }: { quote: LegalQuote; origin: string }) {
+export function QuoteView({
+  quote,
+  origin,
+  query = null,
+}: {
+  quote: LegalQuote;
+  origin: string;
+  query?: string | null;
+}) {
   const href = safeHref(origin);
   return (
     <div className="flex flex-col gap-2">
@@ -42,7 +51,7 @@ export function QuoteView({ quote, origin }: { quote: LegalQuote; origin: string
       </dl>
       {quote.excerpt ? (
         <blockquote className="border-l-2 border-border-strong pl-3 text-ui text-fg">
-          {quote.excerpt}
+          <HighlightedText text={quote.excerpt} query={query} />
         </blockquote>
       ) : null}
       {href ? (

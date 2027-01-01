@@ -66,3 +66,30 @@ describe("EvidenceViewer", () => {
     expect(container.querySelector("b")).toBeNull();
   });
 });
+
+describe("EvidenceViewer query marks", () => {
+  it("marks the question's words in the passage text", () => {
+    const { container } = render(
+      <EvidenceViewer evidence={evidence("text")} query="How much revenue rose?" />,
+    );
+
+    const marks = [...container.querySelectorAll("mark")].map((node) => node.textContent);
+    expect(marks).toEqual(["Revenue", "rose"]);
+  });
+});
+
+describe("uploaded PDF evidence", () => {
+  function pdfEvidence(): EvidenceOut {
+    const base = evidence("text");
+    return {
+      ...base,
+      source: { ...base.source, document_url: "/v1/uploads/abc/document" },
+    };
+  }
+
+  it("shows the PDF page, not the extracted passage text", () => {
+    render(<EvidenceViewer evidence={pdfEvidence()} sessionId="s1" />);
+    expect(screen.getByLabelText("Page 3 of the uploaded document")).toBeInTheDocument();
+    expect(screen.queryByText("Revenue rose 12 percent in 2024.")).toBeNull();
+  });
+});

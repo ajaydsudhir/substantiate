@@ -1,4 +1,4 @@
-import type { InvestigationDetail } from "../api/types";
+import type { AnswerClaim, InvestigationDetail } from "../api/types";
 
 /**
  * Plain text for the Copy action: the answer with claim numbers, then the sources. Never HTML
@@ -20,5 +20,14 @@ export function answerCopyText(detail: InvestigationDetail): string {
   const lines = [sentences.join(" ")];
   if (sources.size > 0)
     lines.push("", "Sources:", ...[...sources].map((source) => `- ${source}`));
+  return lines.join("\n");
+}
+
+/** Plain text for one claim: its text, then the sources cited for it. Never HTML. */
+export function claimCopyText(claim: AnswerClaim): string {
+  const lines = [claim.text];
+  const sources = [...new Set(claim.evidence.map((evidence) => evidence.display))];
+  if (sources.length > 0)
+    lines.push("", "Sources:", ...sources.map((source) => `- ${source}`));
   return lines.join("\n");
 }
