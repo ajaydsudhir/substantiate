@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from typing import Any
 from uuid import UUID, uuid4
 
 from substantiate.agents.interfaces import (
@@ -220,19 +221,24 @@ def test_streamed_run_reports_each_stage_and_matches_the_plain_run() -> None:
             today=lambda: TODAY,
         )
 
-    stages: list[str] = []
+    events: list[dict[str, Any]] = []
     streamed = run_investigation(
         QUERY,
         limits=LIMITS,
         iteration_limit=3,
         graph=build(),
-        on_stage=stages.append,
+        on_stage=events.append,
     )
     plain = run_investigation(QUERY, limits=LIMITS, iteration_limit=3, graph=build())
 
-    assert stages[0] == "interpret"
-    assert stages[-1] == "answer"
-    assert "verify" in stages
+    ends = [e["node"] for e in events if e["event"] == "end"]
+    starts = [e["node"] for e in events if e["event"] == "start"]
+    assert ends[0] == "interpret"
+    assert ends[-1] == "answer"
+    assert "verify" in ends
+    # Every node that starts also finishes, in the same order.
+    assert starts == ends
+    assert {e["agent"] for e in events if e["node"] == "answer"} == {"writer"}
     assert streamed.answer == plain.answer
     assert streamed.answer_status == plain.answer_status
     assert len(streamed.relationships) == len(plain.relationships) > 0

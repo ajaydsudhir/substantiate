@@ -16,6 +16,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import structlog
+from pydantic import JsonValue
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
@@ -104,7 +105,13 @@ class InvestigationService:
         """True when runs go to worker processes (ADR 0024), not this process."""
         return self._queue_mode
 
-    def accept(self, session_id: UUID, query: str, now: datetime) -> UUID:
+    def accept(
+        self,
+        session_id: UUID,
+        query: str,
+        now: datetime,
+        options: dict[str, JsonValue] | None = None,
+    ) -> UUID:
         """Check the session, renew its expiry clock and record a running investigation.
 
         Synchronous: run it in a thread from async code. Launch the run with
@@ -130,6 +137,7 @@ class InvestigationService:
                     query=query,
                     status=InvestigationStatus.RUNNING,
                     created_at=now,
+                    options=options or {},
                 )
             )
             db.commit()
@@ -205,6 +213,7 @@ class InvestigationService:
         review: bool = False,
         review_before_answer: bool = False,
         low_cost: bool = False,
+        time_gate: bool = False,
         keys: Mapping[str, str] | None = None,
     ) -> None:
         """Start the run as a background task, or in queue mode hand it to a worker.
@@ -223,6 +232,7 @@ class InvestigationService:
                 review=review,
                 review_before_answer=review_before_answer,
                 low_cost=low_cost,
+                time_gate=time_gate,
                 keys=keys,
             )
         )
@@ -264,13 +274,18 @@ class InvestigationService:
         review: bool = False,
         review_before_answer: bool = False,
         low_cost: bool = False,
+        time_gate: bool = False,
         keys: Mapping[str, str] | None = None,
         resume: InvestigationState | None = None,
     ) -> None:
         bind_log_ids(investigation_id=str(investigation_id))
 
-        def on_stage(stage: str) -> None:
-            self._write(lambda repo: repo.record_stage(investigation_id, stage))
+        def on_stage(event: dict[str, Any]) -> None:
+            self._write(
+                lambda repo: repo.record_event(
+                    investigation_id, event, now=datetime.now(UTC)
+                )
+            )
 
         try:
             options: dict[str, Any] = {}
@@ -280,6 +295,8 @@ class InvestigationService:
                 options["review_before_answer"] = True
             if low_cost:
                 options["low_cost"] = True
+            if time_gate:
+                options["time_gate"] = True
             if keys:
                 options["keys"] = dict(keys)
             if resume is not None:

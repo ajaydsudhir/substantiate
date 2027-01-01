@@ -41,8 +41,8 @@ def fake_runner(
     *,
     cancelled=None,
 ) -> InvestigationResult:
-    on_stage("interpret")
-    on_stage("answer")
+    on_stage({"event": "end", "node": "interpret", "agent": "x", "claim": None})
+    on_stage({"event": "end", "node": "answer", "agent": "x", "claim": None})
     return _result()
 
 
@@ -232,7 +232,7 @@ def _recording_runner(sources: list[str]):
         cancelled=None,
     ) -> InvestigationResult:
         sources.append(source)
-        on_stage("answer")
+        on_stage({"event": "end", "node": "answer", "agent": "x", "claim": None})
         return _result()
 
     return runner
@@ -294,7 +294,7 @@ def _low_cost_runner(modes: list[bool]):
         cancelled=None,
     ) -> InvestigationResult:
         modes.append(low_cost)
-        on_stage("answer")
+        on_stage({"event": "end", "node": "answer", "agent": "x", "claim": None})
         return _result()
 
     return runner
@@ -366,3 +366,94 @@ def test_cancel_running_run_ends_as_cancelled_and_keeps_its_spend(make_client) -
     assert response.json()["status"] == "cancel_requested"
     assert body["status"] == "cancelled"
     assert Decimal(body["spent_usd"]) == Decimal("0.01")
+
+
+def _time_gate_runner(flags: list[int | None]):
+    def runner(
+        investigation_id: UUID,
+        session_id: UUID,
+        query: str,
+        on_stage,
+        source: str = "all",
+        *,
+        time_gate: bool = False,
+        cancelled=None,
+    ) -> InvestigationResult:
+        flags.append(time_gate)
+        on_stage({"event": "end", "node": "answer", "agent": "x", "claim": None})
+        return _result()
+
+    return runner
+
+
+def test_ask_with_time_gate_is_passed_to_the_runner(make_client) -> None:
+    flags: list[int | None] = []
+    client = make_client(_time_gate_runner(flags))
+    session_id = _open_session(client)
+
+    response = client.post(
+        f"/v1/sessions/{session_id}/ask", json={"query": "q", "mode": "fast"}
+    )
+
+    assert response.status_code == 202
+    _wait_for_runs(flags, 1)
+    assert flags == [True]
+
+
+def _activity_runner(flags: list[bool]):
+    def runner(
+        investigation_id: UUID,
+        session_id: UUID,
+        query: str,
+        on_stage,
+        source: str = "all",
+        *,
+        time_gate: bool = False,
+        cancelled=None,
+    ) -> InvestigationResult:
+        flags.append(time_gate)
+        on_stage(
+            {"event": "start", "node": "investigate", "agent": "scout", "claim": "C1"}
+        )
+        on_stage(
+            {"event": "end", "node": "investigate", "agent": "scout", "claim": None}
+        )
+        on_stage({"event": "end", "node": "answer", "agent": "writer", "claim": None})
+        return _result()
+
+    return runner
+
+
+def test_fast_mode_reaches_the_runner_and_live_activity_is_stored(make_client) -> None:
+    flags: list[bool] = []
+    client = make_client(_activity_runner(flags))
+    session_id = _open_session(client)
+
+    response = client.post(
+        f"/v1/sessions/{session_id}/ask", json={"query": "q", "mode": "fast"}
+    )
+
+    assert response.status_code == 202
+    body = _wait_until_finished(client, session_id, response.json()["investigation_id"])
+    assert flags == [True]
+    assert body["options"]["mode"] == "fast"
+    assert [(e["event"], e["node"]) for e in body["activity"]] == [
+        ("start", "investigate"),
+        ("end", "investigate"),
+        ("end", "answer"),
+    ]
+    assert body["activity"][0]["agent"] == "scout"
+    assert body["activity"][0]["claim"] == "C1"
+    assert body["activity"][0]["at"]
+
+
+def test_fast_mode_refuses_review_pauses(make_client) -> None:
+    client = make_client(_activity_runner([]))
+    session_id = _open_session(client)
+
+    response = client.post(
+        f"/v1/sessions/{session_id}/ask",
+        json={"query": "q", "mode": "fast", "review": True},
+    )
+
+    assert response.status_code == 422

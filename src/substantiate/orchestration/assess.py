@@ -11,6 +11,7 @@ Draft checks are passed as true here. The answer node (commit 163) replaces them
 with the real citation check of the draft before anything is shown.
 """
 
+import time
 from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
@@ -48,6 +49,7 @@ from substantiate.orchestration.state import (
     InvestigationState,
     SourceFacts,
     remaining,
+    time_gate_expired,
 )
 
 PLAN_NODE: Final = "plan"
@@ -237,7 +239,17 @@ def assess_node(client: LLMClient | None, *, today: Callable[[], date]) -> Node:
                 in (Outcome.SUFFICIENT, Outcome.STALLED),
                 before_answer=bool(state.get("review_before_answer")),
             )
-        outcome = AWAITING_REVIEW if review else decision.outcome.value
+        # Past the time gate the run stops with what it has: a run still due more work
+        # is answered as stalled (qualified), and no claim is refreshed or investigated.
+        gate_passed = time_gate_expired(state, time.time())
+        if gate_passed:
+            stale = []
+        stop = (
+            Outcome.STALLED.value
+            if gate_passed and decision.outcome is Outcome.CONTINUE
+            else decision.outcome.value
+        )
+        outcome = AWAITING_REVIEW if review else stop
         return {
             "outcome": outcome,
             "review_request": review,
@@ -249,7 +261,11 @@ def assess_node(client: LLMClient | None, *, today: Callable[[], date]) -> Node:
                 trace_event(
                     state,
                     Stage.ASSESS,
-                    {"outcome": outcome, "gaps": len(decision.gaps)},
+                    {
+                        "outcome": outcome,
+                        "gaps": len(decision.gaps),
+                        "time_gate": gate_passed,
+                    },
                     spent.cost_usd if spent.calls else Decimal(0),
                     agent=AgentName.ORCHESTRATOR,
                 )

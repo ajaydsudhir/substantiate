@@ -22,7 +22,7 @@ def _settings(url: str) -> Settings:
 
 
 def _fake_run(investigation_id, session_id, query, on_stage, source="all", **_options):  # type: ignore[no-untyped-def]
-    on_stage("answer")
+    on_stage({"event": "end", "node": "answer", "agent": "x", "claim": None})
     return InvestigationResult(
         answer="ok",
         answer_status=AnswerStatus.LIMITED,

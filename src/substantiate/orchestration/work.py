@@ -94,6 +94,7 @@ def worker_node(
             visual_candidates=visual_for(claim) if visual_for else (),
             reason=reason or payload.get("reason", SearchReason.INITIAL),
             domains=tuple(payload.get("domains", ())),
+            deadline=payload.get("deadline"),
         )
         try:
             run = worker.run(task, budget=share)

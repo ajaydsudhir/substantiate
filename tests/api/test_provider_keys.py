@@ -52,7 +52,7 @@ def _recording_runner(seen: list[dict[str, Any]]):
         cancelled=None,
     ) -> InvestigationResult:
         seen.append(dict(keys or {}))
-        on_stage("answer")
+        on_stage({"event": "end", "node": "answer", "agent": "x", "claim": None})
         return _result()
 
     return runner

@@ -64,6 +64,10 @@ def _session_from_row(row: SessionRow) -> ResearchSession:
     )
 
 
+# Live-activity events kept per run. A long run drops its oldest events first.
+ACTIVITY_LIMIT = 200
+
+
 class SessionRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -184,13 +188,20 @@ class SessionRepository:
             )
         )
 
-    def record_stage(self, investigation_id: UUID, stage: str) -> None:
-        """Note that one more graph node finished, and which one it was."""
+    def record_event(
+        self, investigation_id: UUID, event: dict[str, Any], *, now: datetime
+    ) -> None:
+        """Note one live-activity event. An end event also counts the finished node."""
         row = self._session.get(InvestigationRow, investigation_id)
-        if row is not None:
-            row.stage = stage
+        if row is None:
+            return
+        stamped = {**event, "at": now.isoformat()}
+        # A new list, so the JSONB change is saved.
+        row.activity = [*(row.activity or []), stamped][-ACTIVITY_LIMIT:]
+        if event["event"] == "end":
+            row.stage = str(event["node"])
             row.steps += 1
-            self._session.flush()
+        self._session.flush()
 
     def finish(
         self,
@@ -215,6 +226,7 @@ class SessionRepository:
         if row is None:
             return False
         row.status = InvestigationStatus.ANSWERED.value
+        row.finished_at = datetime.now(UTC)
         row.answer = answer
         row.answer_status = answer_status
         row.gaps = list(gaps)
@@ -243,10 +255,33 @@ class SessionRepository:
         row = self._session.get(InvestigationRow, investigation_id)
         if row is not None:
             row.status = InvestigationStatus.FAILED.value
+            row.finished_at = datetime.now(UTC)
             row.failure = reason
             row.review_snapshot = None
             self._commit_to_day(row.created_at, reserved_usd)
             self._session.flush()
+
+    def fail_interrupted(self, *, reserved_usd: Decimal) -> int:
+        """Fail runs left RUNNING by a process that stopped. Paused runs are kept.
+
+        An in-process run has no task after a restart, so it can never finish. Each
+        is failed the way `fail` does, keeping its per-run cap on the day ledger.
+        Returns how many runs were failed.
+        """
+        rows = self._session.scalars(
+            select(InvestigationRow).where(
+                InvestigationRow.status == InvestigationStatus.RUNNING.value,
+                InvestigationRow.review_snapshot.is_(None),
+            )
+        ).all()
+        now = datetime.now(UTC)
+        for row in rows:
+            row.status = InvestigationStatus.FAILED.value
+            row.failure = "interrupted_by_restart"
+            row.finished_at = now
+            self._commit_to_day(row.created_at, reserved_usd)
+        self._session.flush()
+        return len(rows)
 
     def request_cancel(self, investigation_id: UUID) -> bool:
         """Ask a running run to stop at its next node boundary (task 7.5).
@@ -277,6 +312,7 @@ class SessionRepository:
         row = self._session.get(InvestigationRow, investigation_id)
         if row is not None:
             row.status = InvestigationStatus.CANCELLED.value
+            row.finished_at = datetime.now(UTC)
             row.spent_usd = spent_usd
             row.review_snapshot = None
             self._commit_to_day(row.created_at, spent_usd)
@@ -348,6 +384,7 @@ class SessionRepository:
                 "query_type": row.query_type,
                 "status": row.status,
                 "created_at": row.created_at,
+                "options": row.options or {},
             }
         )
         return InvestigationRecord(
@@ -362,6 +399,8 @@ class SessionRepository:
             spent_usd=row.spent_usd,
             failure=row.failure,
             review_pending=row.review_snapshot is not None,
+            finished_at=row.finished_at,
+            activity=tuple(row.activity or ()),
         )
 
     def add_investigation(self, investigation: Investigation) -> None:
@@ -375,6 +414,7 @@ class SessionRepository:
                 else None,
                 status=investigation.status.value,
                 created_at=investigation.created_at,
+                options=dict(investigation.options),
             )
         )
         self._session.flush()

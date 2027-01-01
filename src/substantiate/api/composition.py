@@ -18,6 +18,7 @@ import structlog
 from fastapi import FastAPI
 from pydantic import SecretStr
 from sqlalchemy import Engine, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from substantiate.agents.domain_route import DomainRoute
@@ -726,6 +727,7 @@ def build_run_investigation(
         review: bool = False,
         review_before_answer: bool = False,
         low_cost: bool = False,
+        time_gate: bool = False,
         keys: Mapping[str, str] | None = None,
         resume: InvestigationState | None = None,
         cancelled: Callable[[], bool] | None = None,
@@ -827,12 +829,25 @@ def build_run_investigation(
                 review=review,
                 review_before_answer=review_before_answer,
                 low_cost=low_cost,
+                time_gate_seconds=settings.time_gate_seconds if time_gate else None,
                 cancelled=cancelled,
             )
         finally:
             http.close()
 
     return run
+
+
+def _fail_interrupted_runs(engine: Engine, reserved_usd: Decimal) -> int:
+    """Best effort: a database that is down must not stop the API from starting."""
+    try:
+        with Session(engine) as db:
+            failed = SessionRepository(db).fail_interrupted(reserved_usd=reserved_usd)
+            db.commit()
+    except SQLAlchemyError:
+        log.warning("interrupted_runs_sweep_skipped")
+        return 0
+    return failed
 
 
 def production_app() -> FastAPI:
@@ -846,6 +861,12 @@ def production_app() -> FastAPI:
             "See the Quick start in README.md."
         )
     engine = make_engine(settings.database_url)
+    if settings.run_mode != "queue":
+        # In-process runs die with the process. Fail the ones it left behind, so they
+        # do not hold the session's Send button. Assumes one API process per database.
+        failed = _fail_interrupted_runs(engine, settings.investigation_cost_cap_usd)
+        if failed:
+            log.warning("interrupted_runs_failed", count=failed)
     # A malformed key stops the start here, not on the first upload.
     upload_key = (
         load_key(settings.substantiate_data_key.get_secret_value())

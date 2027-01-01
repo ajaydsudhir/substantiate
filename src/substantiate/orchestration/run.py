@@ -1,5 +1,6 @@
 """Single entry point: run one investigation on a compiled graph with its limits."""
 
+import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, cast
@@ -40,8 +41,36 @@ class InvestigationResult:
     generator_model: str | None = None
 
 
-# Receives the name of each graph node as it finishes, in run order.
-StageSink = Callable[[str], None]
+# One event per node start ("start") and node end ("end"). See `_activity_event`.
+StageSink = Callable[[dict[str, Any]], None]
+
+# Who works in each node, for the live activity view. Other nodes show their own name.
+AGENT_BY_NODE: dict[str, str] = {
+    "interpret": "orchestrator",
+    "decompose": "orchestrator",
+    "reuse": "orchestrator",
+    "plan": "orchestrator",
+    "assess": "orchestrator",
+    "contradiction": "orchestrator",
+    "investigate": "scout",
+    "refresh": "scout",
+    "verify": "verifier",
+    "extract": "verifier",
+    "answer": "writer",
+    "review": "orchestrator",
+}
+
+
+def _activity_event(kind: str, node: str, task_input: Any = None) -> dict[str, Any]:
+    """One live-activity event. The claim text comes from a worker's payload, if any."""
+    claim = task_input.get("claim") if isinstance(task_input, dict) else None
+    text = getattr(claim, "text", None)
+    return {
+        "event": kind,
+        "node": node,
+        "agent": AGENT_BY_NODE.get(node, node),
+        "claim": text[:200] if isinstance(text, str) else None,
+    }
 
 
 @dataclass(frozen=True)
@@ -81,15 +110,20 @@ def start_investigation(
     review: bool = False,
     review_before_answer: bool = False,
     low_cost: bool = False,
+    time_gate_seconds: int | None = None,
     cancelled: Callable[[], bool] | None = None,
 ) -> RunOutcome:
     """Run the graph for `query` until it answers or pauses for review.
 
     With `review=False` the run never pauses. `review_before_answer` also pauses before
-    the answer (ADR 0018). With `on_stage`, the graph streams: each finished node name
-    goes to the sink while the run is in progress.
+    the answer (ADR 0018). With `on_stage`, the graph streams: each node start and
+    finish goes to the sink while the run is in progress.
     """
     run_id = investigation_id or uuid4()
+    # The time gate counts wall-clock time from here, so it includes any review pause.
+    gate_deadline = (
+        None if time_gate_seconds is None else time.time() + time_gate_seconds
+    )
     state = initial_state(
         investigation_id=run_id,
         session_id=session_id or uuid4(),
@@ -99,6 +133,7 @@ def start_investigation(
         review=review,
         review_before_answer=review_before_answer,
         low_cost=low_cost,
+        gate_deadline=gate_deadline,
     )
     return advance_investigation(
         state,
@@ -151,7 +186,7 @@ def run_investigation(
 ) -> InvestigationResult:
     """Run the graph once for `query` with review off. Stops at the answer.
 
-    With `on_stage`, the graph streams: each finished node name goes to the sink
+    With `on_stage`, the graph streams: each node start and finish goes to the sink
     while the run is in progress. The result is the same either way.
     """
     outcome = start_investigation(
@@ -251,13 +286,19 @@ def _final_state(
     stream = graph.stream(
         graph_input,
         config,
-        stream_mode=["updates", "values"],
+        stream_mode=["updates", "values", "tasks"],
     )
     for mode, chunk in stream:
+        if mode == "tasks":
+            # A task start carries its input; a task result does not.
+            task = cast(dict[str, Any], chunk)
+            if on_stage is not None and "input" in task:
+                on_stage(_activity_event("start", str(task["name"]), task["input"]))
+            continue
         if mode == "updates":
             if on_stage is not None:
-                for node in chunk:
-                    on_stage(node)
+                for node in cast(dict[str, Any], chunk):
+                    on_stage(_activity_event("end", node))
             continue
         latest = cast(dict[str, Any], chunk)
         # A finished answer or a pause is kept: nothing more would run anyway.

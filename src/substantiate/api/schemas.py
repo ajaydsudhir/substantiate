@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Final, Literal, Self, cast
+from typing import Any, Final, Literal, Self, cast
 from uuid import UUID
 
 from pydantic import (
@@ -98,6 +98,11 @@ class AskIn(BaseModel):
     # Cheap models only, no vision worker, one iteration, and the lower
     # LOW_COST_CAP_USD cap. Never raises the normal cap.
     low_cost: bool = False
+    # "fast": the answer with its claims and evidence within settings.time_gate_seconds
+    # (300 s by default). No search route starts after that, and the run answers with
+    # the evidence collected so far. Fast mode takes no review pause.
+    # "normal": no time limit.
+    mode: Literal["normal", "fast"] = "normal"
     keys: ProviderKeysIn | None = None
 
     @field_validator("query")
@@ -112,6 +117,14 @@ class AskIn(BaseModel):
     def before_answer_needs_review(self) -> Self:
         if self.review_before_answer and not self.review:
             raise ValueError("review_before_answer needs review")
+        return self
+
+    @model_validator(mode="after")
+    def fast_takes_no_review(self) -> Self:
+        if self.mode == "fast" and (self.review or self.review_before_answer):
+            raise ValueError(
+                "fast mode takes no review pause; use normal mode to review"
+            )
         return self
 
 
@@ -197,6 +210,11 @@ class InvestigationOut(_Out):
     cost_cap_usd: Decimal | None
     failure: str | None
     created_at: datetime
+    # What the person chose for this question (scope, review, low-cost, time gate).
+    options: dict[str, Any]
+    finished_at: datetime | None
+    # Live activity, oldest first: each node start and finish, with agent and claim.
+    activity: list[dict[str, Any]]
 
     @classmethod
     def of(
@@ -218,6 +236,9 @@ class InvestigationOut(_Out):
             spent_usd=record.spent_usd,
             failure=record.failure,
             created_at=investigation.created_at,
+            options=dict(investigation.options),
+            finished_at=record.finished_at,
+            activity=[dict(item) for item in record.activity],
         )
 
 
@@ -459,3 +480,7 @@ class InvestigationDetailOut(InvestigationOut):
 
     claims: list[AnswerClaimOut]
     sentences: list[AnswerSentenceOut]
+    # Counts of claims whose verification status is "supported". A plain count of the
+    # evidence check, not a calibrated confidence (see domain/answer_confidence.py).
+    supported_claims: int
+    total_claims: int

@@ -92,6 +92,9 @@ class Settings(BaseSettings):
     tier_weight_unrated: float = Field(default=0.5, gt=0)
     # Cap for a question in low-cost mode (the UI toggle). Never above the normal cap.
     low_cost_cap_usd: Decimal = Field(default=Decimal("0.10"), gt=0)
+    # The time gate (the UI toggle): once this many seconds have passed since the run
+    # started, no new search round starts. The run answers with the evidence it has.
+    time_gate_seconds: int = Field(default=300, gt=0)
     # Search requests one run's reviewer may make after a pause (ADR 0018). When the
     # limit is reached, the run gets no more review pauses and ends with what it has.
     review_search_limit: int = Field(default=2, ge=0)

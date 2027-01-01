@@ -16,6 +16,7 @@ import threading
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 from uuid import UUID, uuid4
 
 import structlog
@@ -212,9 +213,11 @@ def process_next(
     heartbeat.start()
     try:
 
-        def on_stage(stage: str) -> None:
+        def on_stage(event: dict[str, Any]) -> None:
             with Session(engine) as db:
-                SessionRepository(db).record_stage(lease.investigation_id, stage)
+                SessionRepository(db).record_event(
+                    lease.investigation_id, event, now=datetime.now(UTC)
+                )
                 db.commit()
 
         outcome = run(

@@ -140,7 +140,7 @@ def run_load(
             if die:
                 killed_once.add(investigation_id)
         if die:
-            on_stage("load")
+            on_stage({"event": "end", "node": "load", "agent": None, "claim": None})
             raise SimulatedKill()
         result = run(investigation_id, session_id, query, on_stage, source, **options)
         with lock:

@@ -8,6 +8,7 @@ The Scout never reads a source in full (the Reader does), never judges support (
 Verifier does) and never writes a claim. This module imports no reader or verifier.
 """
 
+import time
 from collections.abc import Iterable, Mapping
 from decimal import Decimal
 from uuid import UUID
@@ -58,6 +59,10 @@ class Scout:
         rationales: list[str] = []
         spent = Usage()
         for route, worker in self._routes.items():
+            if task.deadline is not None and time.time() >= task.deadline:
+                # Fast mode: a route that has not started by the deadline is skipped.
+                gaps.append(f"{route} skipped for claim {task.claim_id}: time limit")
+                continue
             try:
                 run = worker.run(task, budget=share)
             except Exception as error:  # one route must not end the others

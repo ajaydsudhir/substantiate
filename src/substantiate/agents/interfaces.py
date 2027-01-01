@@ -77,6 +77,8 @@ class WorkerTask:
     reason: SearchReason = SearchReason.INITIAL
     # Domains the question touches; the domain route searches only their sources.
     domains: tuple[Domain, ...] = ()
+    # Wall-clock time (epoch seconds) after which no new search route starts. Fast mode.
+    deadline: float | None = None
 
     def __post_init__(self) -> None:
         if not self.query.strip():

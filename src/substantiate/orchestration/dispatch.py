@@ -11,6 +11,7 @@ together. When no claim is open, or nothing is left to spend, dispatch returns
 the name of the assess node so the loop can decide to stop.
 """
 
+import time
 from collections.abc import Callable, Mapping
 from decimal import Decimal
 from typing import Any, Final
@@ -29,6 +30,7 @@ from substantiate.orchestration.state import (
     BudgetExhausted,
     InvestigationState,
     remaining,
+    time_gate_expired,
 )
 
 # The Scout node runs the text routes (web, scholarly); see agents.scout.
@@ -106,6 +108,9 @@ def dispatch_for(
     weight = dict(weights or {})
 
     def route(state: InvestigationState) -> list[Send] | str:
+        # Past the time gate no new search round starts: answer the evidence so far.
+        if time_gate_expired(state, time.time()):
+            return ASSESS_NODE
         claims = dispatch_claims(state)
         pairs = [
             (claim, worker)
@@ -129,6 +134,7 @@ def dispatch_for(
                     "budget": _times(unit, count),
                     "hint": state.get("search_hints", {}).get(claim.id, ""),
                     "domains": state.get("domains", ()),
+                    "deadline": state.get("gate_deadline"),
                     "reason": (
                         SearchReason.GAP
                         if claim.verification_status is VerificationStatus.INSUFFICIENT

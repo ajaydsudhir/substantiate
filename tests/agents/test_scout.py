@@ -160,3 +160,41 @@ def test_scout_module_never_reads_a_source_in_full_or_judges_support() -> None:
         "substantiate.ingestion",
     )
     assert not [m for m in imported if m.startswith(forbidden)]
+
+
+def test_routes_after_the_deadline_do_not_start() -> None:
+    # Fast mode: the deadline has passed, so no route runs and the gap says why.
+    web, scholarly = FakeRoute("web"), FakeRoute("scholarly")
+    scout = Scout({"web": web, "scholarly": scholarly})
+    task = WorkerTask(
+        investigation_id=INVESTIGATION,
+        claim_id=uuid4(),
+        query="q",
+        deadline=0.0,
+    )
+
+    run = scout.run(task, budget=_budget())
+
+    assert web.budgets == [] and scholarly.budgets == []
+    assert run.bundle.evidence_ids == ()
+    assert len(run.gaps) == 2
+    assert all(
+        gap.endswith("skipped for claim " + str(task.claim_id) + ": time limit")
+        for gap in run.gaps
+    )
+
+
+def test_routes_before_the_deadline_run_normally() -> None:
+    web = FakeRoute("web", (uuid4(),))
+    scout = Scout({"web": web})
+    task = WorkerTask(
+        investigation_id=INVESTIGATION,
+        claim_id=uuid4(),
+        query="q",
+        deadline=10**12,
+    )
+
+    run = scout.run(task, budget=_budget())
+
+    assert len(web.budgets) == 1
+    assert len(run.bundle.evidence_ids) == 1

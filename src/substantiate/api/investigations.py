@@ -92,20 +92,34 @@ async def ask(session_id: UUID, body: AskIn, now: Now, request: Request) -> AskO
     service = get_service(request)
     supplied = body.keys.supplied() if body.keys else {}
     if service.queue_mode and (
-        supplied or body.review or body.review_before_answer or body.low_cost
+        supplied
+        or body.review
+        or body.review_before_answer
+        or body.low_cost
+        or body.mode == "fast"
     ):
         # Checked before accept: a refused ask creates no investigation and reserves
         # no spend. Workers hold only server keys (ADR 0024).
         raise HTTPException(
             status_code=422,
             detail=(
-                "queued runs use the server keys and take no review or low-cost "
-                "options; ask without them"
+                "queued runs use the server keys and take no review, low-cost or "
+                "fast-mode options; ask without them"
             ),
         )
     try:
         investigation_id = await asyncio.to_thread(
-            service.accept, session_id, body.query, now
+            service.accept,
+            session_id,
+            body.query,
+            now,
+            {
+                "source": body.source,
+                "mode": body.mode,
+                "review": body.review,
+                "review_before_answer": body.review_before_answer,
+                "low_cost": body.low_cost,
+            },
         )
     except SessionNotFound as error:
         raise HTTPException(status_code=404, detail="session not found") from error
@@ -123,6 +137,7 @@ async def ask(session_id: UUID, body: AskIn, now: Now, request: Request) -> AskO
         review=body.review,
         review_before_answer=body.review_before_answer,
         low_cost=body.low_cost,
+        time_gate=body.mode == "fast",
         keys=body.keys.supplied() if body.keys else None,
     )
     return AskOut(
@@ -166,8 +181,13 @@ def get_investigation(
         AnswerSentenceOut(claim_id=claim_id, text=by_id[claim_id].text)
         for claim_id in record.answer_claim_ids
     ]
+    supported = sum(1 for claim in claims if claim.verification_status == "supported")
     return InvestigationDetailOut(
-        **base.model_dump(), claims=claims, sentences=sentences
+        **base.model_dump(),
+        claims=claims,
+        sentences=sentences,
+        supported_claims=supported,
+        total_claims=len(claims),
     )
 
 
@@ -310,6 +330,8 @@ def _progress(record: InvestigationRecord) -> dict[str, object]:
         "status": status_of(record),
         "stage": record.stage,
         "steps": record.steps,
+        # A node start changes no other field, so the count tells the stream about it.
+        "activity_count": len(record.activity),
     }
 
 

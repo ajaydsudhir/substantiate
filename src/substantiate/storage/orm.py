@@ -234,6 +234,12 @@ class InvestigationRow(Base):
     cancel_requested: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("false")
     )
+    # What the person chose for this question: scope, review, low-cost and time gate.
+    options: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # When the run ended (answered, failed, cancelled). Duration: this minus created_at.
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Live activity: each node start and finish as it happened, newest last, capped.
+    activity: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
 
 
 class ClaimRow(Base):

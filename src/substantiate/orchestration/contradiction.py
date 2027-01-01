@@ -10,6 +10,7 @@ The route goes here before the answer even when the round stalled, because an
 answer must not hide an unchecked contradiction.
 """
 
+import time
 from decimal import Decimal
 from typing import Any
 
@@ -24,6 +25,7 @@ from substantiate.orchestration.state import (
     BudgetExhausted,
     InvestigationState,
     remaining,
+    time_gate_expired,
 )
 from substantiate.orchestration.work import worker_node
 
@@ -102,6 +104,9 @@ def investigate_node(worker: Worker) -> Node:
 
 def route_after_investigation_check(state: InvestigationState) -> str:
     """Conditional edge out of assess: investigate first, then the usual route."""
+    # Past the time gate the contradictions stay as they are: the answer marks them.
+    if time_gate_expired(state, time.time()):
+        return route_after_assess(state)
     if uninvestigated_contradictions(state):
         return INVESTIGATE_NODE
     return route_after_assess(state)

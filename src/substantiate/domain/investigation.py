@@ -52,6 +52,8 @@ class Investigation(_Model):
     query_type: QueryType | None = None
     status: InvestigationStatus = InvestigationStatus.RUNNING
     created_at: datetime
+    # Scope, review, low-cost and time-gate choices, shown with the question.
+    options: dict[str, JsonValue] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def require_timezone(self) -> Self:
@@ -103,3 +105,7 @@ class InvestigationRecord(_Model):
     failure: str | None = None
     # True while the run waits for a person's decision (ADR 0018).
     review_pending: bool = False
+    # Set when the run ends (answered, failed or cancelled).
+    finished_at: datetime | None = None
+    # Live activity events, oldest first (see orchestration.run._activity_event).
+    activity: tuple[dict[str, JsonValue], ...] = ()

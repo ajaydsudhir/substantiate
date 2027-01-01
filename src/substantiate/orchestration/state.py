@@ -122,6 +122,10 @@ class InvestigationState(TypedDict, total=False):
     review_before_answer: bool
     # Low-cost mode (see API `low_cost`). Kept so a resumed run uses the same models.
     low_cost: bool
+    # Wall-clock time (epoch seconds) after which the time gate stops new search
+    # rounds, or None when the gate is off. Kept in the state so a resumed run keeps
+    # its deadline.
+    gate_deadline: float | None
     # Keys of the decision points already reviewed, so a resumed run does not pause
     # again for the same point.
     reviewed: Annotated[list[str], operator.add]
@@ -153,6 +157,7 @@ def initial_state(
     review: bool = False,
     review_before_answer: bool = False,
     low_cost: bool = False,
+    gate_deadline: float | None = None,
 ) -> InvestigationState:
     if iteration_limit < 1:
         raise ValueError("iteration_limit must be at least 1")
@@ -170,9 +175,16 @@ def initial_state(
         review_enabled=review,
         review_before_answer=review_before_answer,
         low_cost=low_cost,
+        gate_deadline=gate_deadline,
         reviewed=[],
         review_request=None,
     )
+
+
+def time_gate_expired(state: InvestigationState, now: float) -> bool:
+    """True once the run's time gate has passed. Always False when the gate is off."""
+    deadline = state.get("gate_deadline")
+    return deadline is not None and now >= deadline
 
 
 def question_ids(state: InvestigationState) -> frozenset[UUID]:

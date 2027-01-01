@@ -284,7 +284,7 @@ def test_assess_writes_a_trace_event_and_the_advisory_spend() -> None:
     assert update["spent"].calls == 1
     (event,) = update["trace"]
     assert event.stage is Stage.ASSESS
-    assert event.decision == {"outcome": "sufficient", "gaps": 0}
+    assert event.decision == {"outcome": "sufficient", "gaps": 0, "time_gate": False}
 
 
 def test_loop_terminates_when_no_progress_is_made() -> None:
