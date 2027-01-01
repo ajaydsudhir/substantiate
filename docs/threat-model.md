@@ -1,6 +1,6 @@
 # Threat model
 
-This document covers the research system in this repository: the HTTP API, the Gradio interface, the ingestion of web pages and papers, the model calls, and the database. It lists what needs protecting, how each entry point is guarded, and what risk remains. Each mitigation names the code or test that implements it, so a reader can check it.
+This document covers the research system in this repository: the HTTP API, the React chat frontend, the ingestion of web pages and papers, the model calls, and the database. It lists what needs protecting, how each entry point is guarded, and what risk remains. Each mitigation names the code or test that implements it, so a reader can check it.
 
 Scope and status: the project is a pre-release research prototype. There are no user accounts. The public demo is the only deployment planned, and it runs on one host with demo keys.
 
@@ -52,7 +52,7 @@ Residual risk:
 
 - **Shared keys, no user identity.** Any valid key, with the session id of an investigation, reads that investigation and its evidence. Evidence is shared by all callers. The API is for one operator or one demo, not for multiple tenants.
 - **Open mode.** With no keys configured, the API accepts every request. This is for local development only. Production refuses to start without keys.
-- **Body limit in the application only.** The application stops a body at its limit, but the reverse proxy on the demo host should also cap body size (planned with the production compose file).
+- **Body limit in the application only.** The application stops a body at its limit, but the Caddy entry point in `docker/caddy/Caddyfile` does not cap body size yet. Add a proxy-level limit before a public deployment.
 - **Rate limit and failed-key throttle are per process.** Several workers would each keep their own counts. The demo runs one process.
 - **Any valid key with the session id can decide.** Decisions are traced with `actor: human`, the session id and the time, but there is no reviewer identity, because the API has no user accounts.
 - **Waiting runs are not limited.** Nothing caps how many runs in one session can wait for a decision. Each waiting run keeps its session slot and its per-run reservation under the daily cap until it is decided, closed or expired.
@@ -193,7 +193,7 @@ Residual risk:
 
 Residual risk:
 
-- **Plain HTTP inside the host.** TLS is terminated by the reverse proxy planned for the demo host. The application itself does not serve TLS.
+- **Plain HTTP inside the host.** TLS is terminated by Caddy in the self-hosted stack (`compose.prod.yaml`). The application itself does not serve TLS.
 - **Abuse of a public endpoint.** Rate limits and demo caps reduce, but do not remove, the chance of misuse. The live demo can be switched off, and the replay demo does not call any model or search API.
 
 ## Summary of open items
@@ -207,6 +207,6 @@ Residual risk:
 | DNS rebinding | A changed DNS answer can reach a private address | Connect to the checked address |
 | Copies on different origins | Corroboration is overstated for copied text | Document as a limit; no fix planned |
 | Judge prompt not tagged | Evaluation results can be manipulated by a crafted answer | Keep prompt for reproducibility; disclosed in limitations |
-| Agent and PaperQA answers report no model | The judge's provider check cannot run for them | Report the model from the agent loop (phase 12) |
-| Session close races expiry across processes | A question started at the same moment can outlive its close | Session row lock and locked re-check in the database (step 233) |
+| Agent and PaperQA answers report no model | The judge's provider check cannot run for them | Report the model from the agent loop |
+| Session close races expiry across processes | A question started at the same moment can outlive its close | Session row lock and locked re-check in the database |
 | Accepted advisories (orjson, pillow, transformers) | Known CVEs without a fix that the lock can take | Review when fixes are released |
