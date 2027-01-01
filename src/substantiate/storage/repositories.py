@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from substantiate.domain.evidence import BoundingBox, Evidence, Location, Source
@@ -78,22 +79,31 @@ class SourceRepository:
             return _source_from_row(existing), False
 
         tier = assign_tier(source.source_type, source.origin)
-        self._session.add(
-            SourceRow(
-                id=source.id,
-                source_type=source.source_type.value,
-                origin=source.origin,
-                lineage_key=key,
-                publisher=source.publisher,
-                published_on=source.published_on,
-                version=source.version,
-                snapshot_sha256=source.snapshot_sha256,
-                credibility_tier=tier.tier.value,
-                credibility_rationale=tier.rationale,
-                session_id=session_id,
-            )
+        row = SourceRow(
+            id=source.id,
+            source_type=source.source_type.value,
+            origin=source.origin,
+            lineage_key=key,
+            publisher=source.publisher,
+            published_on=source.published_on,
+            version=source.version,
+            snapshot_sha256=source.snapshot_sha256,
+            credibility_tier=tier.tier.value,
+            credibility_rationale=tier.rationale,
+            session_id=session_id,
         )
-        self._session.flush()
+        try:
+            with self._session.begin_nested():
+                self._session.add(row)
+        except IntegrityError:
+            # Parallel workers can store the same work between our lookup and insert.
+            # The other copy is committed by now, so it is the one to keep.
+            winner = self._session.scalar(
+                select(SourceRow).where(SourceRow.lineage_key == key)
+            )
+            if winner is None:
+                raise
+            return _source_from_row(winner), False
         return source, True
 
 
@@ -158,21 +168,33 @@ class EvidenceRepository:
             assert row is not None  # the id was just read from this table
             return evidence_from_row(row), False
 
-        self._session.add(
-            EvidenceRow(
-                id=evidence.id,
-                source_id=evidence.source_id,
-                parent_element_id=evidence.parent_element_id,
-                content=evidence.content,
-                modality=evidence.modality.value,
-                location=evidence.location.model_dump(mode="json"),
-                bbox=_bbox_json(evidence.bbox),
-                extraction_method=evidence.extraction_method,
-                content_hash=evidence.content_hash,
-                embedding=list(embedding) if embedding is not None else None,
-                session_id=session_id,
-            )
+        row = EvidenceRow(
+            id=evidence.id,
+            source_id=evidence.source_id,
+            parent_element_id=evidence.parent_element_id,
+            content=evidence.content,
+            modality=evidence.modality.value,
+            location=evidence.location.model_dump(mode="json"),
+            bbox=_bbox_json(evidence.bbox),
+            extraction_method=evidence.extraction_method,
+            content_hash=evidence.content_hash,
+            embedding=list(embedding) if embedding is not None else None,
+            session_id=session_id,
         )
+        try:
+            with self._session.begin_nested():
+                self._session.add(row)
+        except IntegrityError:
+            # Parallel workers can store the same passage between our lookup and insert.
+            # The stored copy is the one to use, as for a normal repeat.
+            winner = self.find_id(
+                evidence.content_hash, evidence.parent_element_id, session_id
+            )
+            if winner is None:
+                raise
+            stored = self._session.get(EvidenceRow, winner)
+            assert stored is not None  # the id was just read from this table
+            return evidence_from_row(stored), False
         self._session.flush()
         return evidence, True
 
